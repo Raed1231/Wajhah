@@ -3,6 +3,7 @@
 The selector is scripted, so these tests verify server composition, history,
 bounds and guards. Live selection/classification remains separate acceptance.
 """
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import base64
 import hashlib
 import hmac

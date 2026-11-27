@@ -1,5 +1,6 @@
 """Structural routing regressions; these tests never contact an AI provider."""
 
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 from copy import deepcopy
 import json
 import unittest

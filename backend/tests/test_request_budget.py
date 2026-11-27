@@ -1,4 +1,5 @@
 """Offline overall-budget regressions. Slow 25/60s cases require explicit opt-in."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import asyncio
 import json
 import os

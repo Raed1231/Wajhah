@@ -1,4 +1,5 @@
 """Provider evidence-ID enum and unchanged local guards; all HTTP is mocked."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 from copy import deepcopy
 import json
 from pathlib import Path

@@ -5,6 +5,7 @@ Staged execution also works with PYTHONPATH set to the existing backend director
 No real API client can be created by this suite.
 """
 
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 from copy import deepcopy
 import io
 import json

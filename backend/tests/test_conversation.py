@@ -1,4 +1,5 @@
 """Grounded follow-up regressions; all provider calls are deterministic doubles."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import asyncio
 import base64
 import json

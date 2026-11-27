@@ -4,6 +4,7 @@ Run from the backend directory: python -m unittest discover -s tests -v
 Wire tests use the real SDK with an in-memory HTTP transport and synthetic key;
 all other AI calls use an SDK double. No network call or real API key is needed.
 """
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import asyncio
 import importlib.util
 import io

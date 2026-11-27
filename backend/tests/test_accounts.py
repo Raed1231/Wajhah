@@ -1,3 +1,4 @@
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 from pathlib import Path
 import sys
 import unittest

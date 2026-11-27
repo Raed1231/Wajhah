@@ -57,8 +57,23 @@ without the chat history. Rules are in `/CLAUDE.md`.
   `svc.media.report` went `times_seen` 1 → 2 with a second distinct contributor; no untagged row was created
   (0 untagged rows in `shapes`). Note: the service id is only sent after the site hand-off (≤ 12 h, same host).
 
+- Real Gemini (gemini-3.5-flash-lite) on the e.gmedia report pages, 27 Nov: 13 cases × 3 runs, rebuilt from the
+  stored form shapes (`share=false`, synthetic complaint). Home → «تقديم طلب — بلاغ إعلامي» every time; each tab
+  points at the next tab / «التالي», never «حفظ» or «تقديم الطلب» while required fields are empty; next-tab
+  name kept when the text is rewritten; date from the complaint as YYYY-MM-DD, missing date → USER_ONLY;
+  no "https://" placeholders; required attachment said to be required; pledge checkbox left to the user.
+  Fixed after the first run: an off-topic complaint was still told to go on to the next tab (now: no pointer,
+  "go back to Wajhah"); list choices must quote the complaint in «» in the note or they are dropped
+  (the offender type went from guessed every time to guessed 1 in 6; a company or «مشهور» named in the
+  complaint is still chosen).
+- Free tier is 15 requests/minute. The advice item schema is at Gemini's size limit: one more string
+  property gives 400 "too many states" on every call (guarded by a test).
+
 ## Not yet proven
-- Real Gemini answers after the latest sanitize changes (next-tab wording, «حفظ» rule, placeholder drop).
+- Gemini still guesses a choice now and then when the quote is real but does not decide it (1 in 6 above).
+- The `answer` text to a user question is not checked by the «حفظ» rule: once it said «حفظ» only saves a draft,
+  which is wrong on e.gmedia (it saves a real request).
+- An English user sees the observed form's Arabic labels in the chat facts (the portal is Arabic); decide if fine.
 - Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
 
 ## Left to do (owner's priorities)

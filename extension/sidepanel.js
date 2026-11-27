@@ -17,6 +17,8 @@ const forcedTab = params.get('targetTab'); // development only: lets tests aim t
 
 let lastSnapshot = null;
 let busy = false;
+// A question asked while an analysis is running; it is sent as soon as that analysis ends.
+let pendingQuestion = '';
 let followAgain = false;
 let previousPage = null; // the page analysed before, to record how users reach the form
 
@@ -275,7 +277,13 @@ async function analyze(question) {
   } finally {
     busy = false;
     $('analyze').disabled = false;
-    if (followAgain) { followAgain = false; pageMayHaveChanged(); }
+    if (pendingQuestion) {
+      // The user's question comes before following the page: it is about the page they see now.
+      const question = pendingQuestion;
+      pendingQuestion = '';
+      $('question').value = '';
+      analyze(question);
+    } else if (followAgain) { followAgain = false; pageMayHaveChanged(); }
   }
 }
 
@@ -397,9 +405,10 @@ async function init() {
   $('ask').addEventListener('submit', (event) => {
     event.preventDefault();
     const question = $('question').value.trim();
-    // Keep the question in the box while an analysis is still running, so it is not lost.
     if (!question) return;
-    if (busy) { setStatus('انتظر لين يخلص التحليل الحالي، ثم اضغط «اسأل».'); return; }
+    // While an analysis is running the question waits in the box and is sent when it ends. A status line
+    // alone is not enough: the running analysis clears it when it finishes, and the question was lost.
+    if (busy) { pendingQuestion = question; setStatus('بسأل سؤالك أول ما يخلص التحليل الحالي.'); return; }
     $('question').value = '';
     analyze(question);
   });

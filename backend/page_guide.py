@@ -106,6 +106,8 @@ class FieldAdvice(StrictModel):
     action: Action
     suggested_value: Annotated[str, Field(max_length=1500)] = ''
     note: Annotated[str, Field(max_length=300)] = ''
+    # No more properties here: Gemini rejects the response schema as "too many states" with even one more
+    # string. A CHOOSE carries its evidence inside the note, between «», and sanitize() checks it.
 
 
 class GuideAnswer(StrictModel):
@@ -133,6 +135,7 @@ ATTACH = إرفاق ملف؛ SKIP = لا حاجة له؛ USER_ONLY = على ال
 - إذا ذكر نص الشكوى صراحةً قيمة حقل (اسم المنشأة أو الجهة المشكو منها، شارع، حي، مدينة، تاريخ…) فاقترحها بـ FILL أو CHOOSE ولا تجعله USER_ONLY. تبقى USER_ONLY بيانات المستخدم الشخصية وما لم تذكره الشكوى.
 - الحقل kind=date تُكتب قيمته بصيغة YYYY-MM-DD، وأي حقل نصي للتاريخ يُكتب كما ورد في الشكوى.
 - عند الاختيار من قائمة options اختر خيارًا فقط إذا كان يطابق موضوع الشكوى بوضوح. وإن لم يوجد خيار مطابق فاجعل الحقل USER_ONLY بدون suggested_value، واذكر في note أي الخيارين أو الثلاثة الأقرب وأن عليه الاختيار بنفسه.
+- مع كل CHOOSE اكتب في note سبب الاختيار مع نسخ الكلمات من نص الشكوى حرفيًا بين «» التي تحسم هذا الخيار دون غيره، مثل: لأن الشكوى تذكر «منصة تواصل اجتماعي». إن لم تجد كلمات تحسمه فلا تختر: اجعله USER_ONLY. لا تستنتج نوع الطرف (فرد أو منشأة أو جهة) من كلمات عامة مثل حساب أو جهة أو موقع؛ يلزم أن تسمّيه الشكوى صراحة (اسم شركة أو متجر أو قناة، أو شخص، مشهور…). الخيار الذي ليس في note اقتباس من الشكوى يُحذف.
 - خانات الإقرار والموافقة على الشروط وسياسة الخصوصية يضعها المستخدم بنفسه بعد قراءتها: USER_ONLY.
 - الحقل required=true لا تصفه أبدًا بأنه اختياري أو «إن وجد»، حتى المرفقات: إذا كان المرفق required=true فاذكر أنه مطلوب.
 - لا تكتب رموز ref (مثل b16 أو f3 أو c9) في أي نص موجّه للمستخدم؛ اذكر نص الزر أو الحقل فقط.
@@ -154,6 +157,7 @@ ATTACH = إرفاق ملف؛ SKIP = لا حاجة له؛ USER_ONLY = على ال
 
 
 MISMATCH_WORDS = re.compile(r'تخص|مختلف|غير مناسب|لا تناسب|الجهة الصحيحة')
+MISMATCH_NEXT_STEP = 'لا تكمل في هذا النموذج الآن. ارجع إلى وجهة وتأكد من الجهة المناسبة لشكواك قبل أي تعبئة.'
 MAP_LABEL = re.compile(r'خريط|خارط|الموقع|map|location', re.I)
 # Many portals end with a plain «حفظ» (save) that sends the request, as e.gmedia.gov.sa's form does.
 SUBMIT_WORDS = re.compile(r'إر\u0640*س\u0640*ا\u0640*ل|ارسال|إرسال|تقديم|\bحفظ\b|submit|send|\bsave\b', re.I)
@@ -162,6 +166,26 @@ INTERNAL_REF = re.compile(r'\s*\(?(?<![A-Za-z0-9])[bcf]\d{1,3}(?![A-Za-z0-9])\)?
 
 
 CONSENT_LABEL = re.compile(r'^\s*(أقر|أُقر|أوافق|أتعهد|اطلعت|قرأت)|الشروط\s*و?\s*الأحكام|سياسة\s*الخصوصية|الإقرار')
+
+
+PLACEHOLDER_OPTION = re.compile(r'^\s*(اختر|اختار|--+|select|choose|-)\b', re.I)
+_DIACRITICS = re.compile(r'[ً-ٰٟـ]')
+_PUNCT = re.compile(r'[^\w\s]')
+
+
+def _normalise(text: str) -> str:
+    text = _DIACRITICS.sub('', text or '').translate(str.maketrans('أإآىة', 'ااايه'))
+    return ' '.join(_PUNCT.sub(' ', text).lower().split())
+
+
+QUOTE = re.compile(r'«([^«»]{3,200})»')
+
+
+def _quotes_complaint(note: str, complaint: str) -> bool:
+    """True when the note quotes, between «», words that really are in the complaint
+    (spacing, diacritics and punctuation aside)."""
+    text = _normalise(complaint)
+    return any(len(quote) >= 3 and quote in text for quote in (_normalise(q) for q in QUOTE.findall(note or '')))
 
 
 STALE_NOTE = re.compile(r'شكواك|الشكوى|لم تذكر')
@@ -197,7 +221,7 @@ def _model_payload(request: GuideRequest):
     }, ensure_ascii=False, separators=(',', ':'))
 
 
-def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = True) -> dict:
+def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = True, complaint: str = '') -> dict:
     """Enforce locally what the prompt asks for; the model output is not trusted."""
     fields = {item.ref: item for item in snapshot.fields}
     cleaned, seen = [], set()
@@ -222,6 +246,13 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
                 value = ''
                 action = 'CHOOSE'
                 note = note or 'اختر من القائمة بما يناسب حالتك.'
+            elif value and has_complaint and not _quotes_complaint(note, complaint):
+                # A choice the complaint does not decide is a guess (the same complaint got «فرد» once
+                # and «منشأة» the next time). The user picks it; we show what there is to pick from.
+                choices = [option for option in field.options if option.strip() and not PLACEHOLDER_OPTION.match(option)]
+                listed = '، '.join(choices[:4]) + ('…' if len(choices) > 4 else '')
+                action, value = 'USER_ONLY', ''
+                note = 'شكواك لا تحسم هذا الاختيار؛ اختر بنفسك ما يناسب حالتك' + (f': {listed}.' if listed else '.')
         elif action == 'FILL' and field.max_length and len(value) > field.max_length:
             value = value[:field.max_length].rsplit(' ', 1)[0]
             note = (note + ' ' if note else '') + f'قُصّ النص ليناسب الحد ({field.max_length} حرفًا)؛ راجعه.'
@@ -249,13 +280,14 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
             note = ''  # the page says the field is empty, so "already filled" is wrong
         cleaned.append({'ref': item.ref, 'action': action, 'suggested_value': value, 'note': _clean_text(note)})
     warnings = [_clean_text(item) for item in answer.warnings]
-    if not answer.complaint_matches_page and snapshot.fields:  # login and navigation pages have nothing to clear
+    mismatch = not answer.complaint_matches_page and bool(snapshot.fields)  # login and navigation pages have nothing to clear
+    if mismatch:
         # Enforced here rather than trusted to the prompt: no suggested text or choice for a page
         # about a different matter, and the mismatch is always the first thing the user reads.
         for item in cleaned:
             if item['action'] in ('FILL', 'CHOOSE'):
                 item['action'], item['suggested_value'] = 'USER_ONLY', ''
-                item['note'] = ''  # the warning above says it once; repeating it under every field is noise
+            item['note'] = ''  # the warning says it once; a note like "please enter it" would push the user on
         if not warnings or not MISMATCH_WORDS.search(warnings[0]):
             warnings.insert(0, 'هذه الصفحة تخص موضوعًا مختلفًا عن شكواك؛ تأكد أنك في الجهة الصحيحة قبل أي تعبئة.')
         warnings = warnings[:4]
@@ -272,6 +304,10 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
             labels = {item.ref: item.text for item in (*snapshot.buttons, *snapshot.targets)}
             then = f'ثم اضغط «{labels[highlight]}».' if highlight in labels else 'ثم راجع النموذج.'
             next_step = f'عبّئ الحقول الإلزامية أولًا (بقي {_count_fields(len(pending))})، {then}'
+    if mismatch:
+        # Pointing at the next tab or the submit button would lead the user further into the wrong form.
+        highlight = ''
+        next_step = MISMATCH_NEXT_STEP
     page_type = answer.page_type
     if not snapshot.fields and page_type in ('TARGET_FORM', 'OTHER_FORM', 'LOGIN'):
         # A page with nothing to fill is not a form, whatever the model says.
@@ -295,7 +331,8 @@ def known_route(url: str, service_id: str | None = None) -> str:
 @router.post('/page-guide')
 async def page_guide(request: GuideRequest):
     answer = await generate(GuideAnswer, INSTRUCTIONS, _model_payload(request), 'ai_page_guide')
-    result = sanitize(answer, request.page, has_complaint=bool((request.complaint_text or '').strip()))
+    complaint = request.complaint_text or ''
+    result = sanitize(answer, request.page, has_complaint=bool(complaint.strip()), complaint=complaint)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None
         observations.record(request.page, result, request.contributor, came_from, request.service_id or '')

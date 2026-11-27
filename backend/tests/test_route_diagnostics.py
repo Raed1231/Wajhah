@@ -1,4 +1,5 @@
 """Synthetic offline classification/privacy tests; never contact an AI provider."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import ast
 from contextlib import ExitStack
 from copy import deepcopy

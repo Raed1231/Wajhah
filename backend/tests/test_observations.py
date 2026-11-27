@@ -1,4 +1,5 @@
 """The shared knowledge of authority forms: what is kept, who sees it, and where it is used."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import importlib
 import json
 import os

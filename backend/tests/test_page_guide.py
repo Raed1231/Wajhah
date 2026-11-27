@@ -1,4 +1,5 @@
 """/page-guide contract tests; they never contact an AI provider."""
+import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import json
 from pathlib import Path
 import sys
@@ -232,6 +233,61 @@ class PageGuideTests(unittest.TestCase):
             self.assertEqual(item['suggested_value'], '', item)
             self.assertNotIn(item['action'], ('FILL', 'CHOOSE'))
         self.assertIn('موضوعًا مختلفًا', body['warnings'][0])
+
+    def test_mismatched_complaint_does_not_lead_further_into_the_form(self):
+        # Live Gemini (27 Nov): a school-fees complaint on e.gmedia's report form got the warning, but was
+        # still told to fill the required fields and press the next tab «المرفقات».
+        page = snapshot(buttons=[{'ref': 'b1', 'text': 'تفاصيل البلاغ — القسم الحالي'}, {'ref': 'b2', 'text': 'المرفقات'},
+                                 {'ref': 'b3', 'text': 'التالي'}, {'ref': 'b4', 'text': 'تقديم الطلب'}])
+        self.output = {**MODEL_OUTPUT, 'complaint_matches_page': False, 'highlight_ref': 'b2',
+                       'next_step': 'بعد تعبئة هذا القسم اضغط «المرفقات».',
+                       'advice': [{'ref': 'f2', 'action': 'USER_ONLY', 'suggested_value': '',
+                                   'note': 'لم تذكر التفاصيل في الشكوى، يرجى إدخالها.'}],
+                       'warnings': ['هذه الصفحة تخص موضوعًا مختلفًا عن شكواك.']}
+        body = self.client.post('/page-guide', json={'page': page, 'complaint_text': 'المدرسة رفعت الرسوم'}).json()
+        self.assertEqual(body['highlight_ref'], '')
+        for pointer in ('المرفقات', 'التالي', 'تقديم', 'عبّئ'):
+            self.assertNotIn(pointer, body['next_step'])
+        self.assertIn('الجهة', body['next_step'])
+        self.assertEqual(body['advice'][0]['note'], '')  # no nudge to fill a form about another matter
+
+    def test_a_choice_needs_words_from_the_complaint(self):
+        # Live Gemini (27 Nov): for «حساب على منصة…» it chose «فرد» once and «منشأة» the next time: a guess.
+        page = snapshot(fields=[
+            {'ref': 'f1', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': False,
+             'options': ['اختر', 'Establishment - منشأة', 'Individual - فرد']},
+            {'ref': 'f2', 'label': 'فئة البلاغ', 'kind': 'select', 'required': True, 'filled': False,
+             'options': ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية']},
+            {'ref': 'f3', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False,
+             'options': ['التراخيص', 'المحتوى']}])
+        complaint = 'حساب على منصة تواصل اجتماعي ينشر إعلانات مضلّلة.'
+        cases = {
+            'no quote': ({'ref': 'f1', 'action': 'CHOOSE', 'suggested_value': 'Individual - فرد',
+                          'note': 'اختر فرد لأن المخالف حساب شخصي.'}, 'USER_ONLY'),
+            'invented quote': ({'ref': 'f1', 'action': 'CHOOSE', 'suggested_value': 'Establishment - منشأة',
+                                'note': 'لأن الشكوى تذكر «شركة مسجلة».'}, 'USER_ONLY'),
+            'quoted from the complaint': ({'ref': 'f2', 'action': 'CHOOSE', 'suggested_value': 'منصات',
+                                           'note': 'لأن الشكوى تذكر «على  منصة تواصل اجتماعي».'}, 'CHOOSE'),
+            'quote differs only in diacritics': ({'ref': 'f3', 'action': 'CHOOSE', 'suggested_value': 'المحتوى',
+                                                  'note': 'لأن الشكوى تذكر «إعلانات مضللة».'}, 'CHOOSE'),
+        }
+        for name, (item, expected) in cases.items():
+            with self.subTest(name):
+                self.output = {**MODEL_OUTPUT, 'advice': [item]}
+                result = self.client.post('/page-guide', json={'page': page, 'complaint_text': complaint}).json()['advice'][0]
+                self.assertEqual(result['action'], expected, result)
+                if expected == 'USER_ONLY':
+                    self.assertEqual(result['suggested_value'], '')
+                    self.assertIn('Individual - فرد', result['note'])  # the user is shown the choices
+                    self.assertNotIn('اختر،', result['note'])  # but not the placeholder
+                else:
+                    self.assertEqual(result['suggested_value'], item['suggested_value'])
+
+    def test_advice_schema_stays_small_enough_for_gemini(self):
+        # One more string property in an advice item made Gemini reject the response schema with
+        # 400 "too many states for serving" on every call (27 Nov). Probe live before growing it.
+        from page_guide import FieldAdvice
+        self.assertEqual(sorted(FieldAdvice.model_json_schema()['properties']), ['action', 'note', 'ref', 'suggested_value'])
 
     def test_matching_complaint_keeps_suggestions(self):
         self.output = {**MODEL_OUTPUT, 'complaint_matches_page': True}

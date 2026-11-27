@@ -44,7 +44,8 @@ def journey_answer(page, complaint):
         after = tabs[tabs.index(current) + 1] if current in tabs[:-1] else ''
         ref = next((t['ref'] for t in page.get('targets', []) if t['text'] == after), '')
         advice = [{'ref': f['ref'], 'action': 'CHOOSE' if f['kind'] == 'select' else 'USER_ONLY',
-                   'suggested_value': 'إعلان مضلل' if f['kind'] == 'select' else '', 'note': ''} for f in page['fields']]
+                   'suggested_value': 'إعلان مضلل' if f['kind'] == 'select' else '',
+                   'note': 'لأن البلاغ يذكر «بادعاءات مضللة».' if f['kind'] == 'select' else ''} for f in page['fields']]
         step = f'بعد ما تعبّي هذا القسم اضغط «{after}».' if after else 'راجع الأقسام كلها ثم قدّم بنفسك.'
         return {'page_type': 'TARGET_FORM', 'page_summary': f'نموذج البلاغ، القسم الحالي: {current}.', 'advice': advice, 'warnings': [],
                 'answer': '', 'next_step': step, 'highlight_ref': ref, 'complaint_matches_page': True}
@@ -65,7 +66,7 @@ def journey_answer(page, complaint):
         elif 'تفاصيل' in label:
             item.update(action='FILL', suggested_value=complaint)
         elif 'تصنيف' in label:
-            item.update(action='CHOOSE', suggested_value='الرسوم الدراسية')
+            item.update(action='CHOOSE', suggested_value='الرسوم الدراسية', note='لأن الشكوى تذكر «الرسوم الدراسية».')
         elif 'أقر' in label:
             item.update(note='حدّدها بنفسك بعد القراءة.')
         else:
@@ -89,7 +90,8 @@ def fake_answer(contents):
         elif 'عنوان الشكوى' in label:
             item.update(action='FILL', suggested_value=(complaint or 'شكوى')[:200])
         elif field['kind'] == 'select':
-            item.update(action='CHOOSE', suggested_value=(field['options'] + [''])[1] if len(field['options']) > 1 else 'قيمة خاطئة')
+            item.update(action='CHOOSE', suggested_value=(field['options'] + [''])[1] if len(field['options']) > 1 else 'قيمة خاطئة',
+                        note=f'لأن الشكوى تذكر «{(complaint or "")[:30]}».')
         elif field['kind'] in ('tel', 'email'):
             item.update(action='FILL', suggested_value='0500000000')  # invented on purpose
         elif field['kind'] == 'file':
