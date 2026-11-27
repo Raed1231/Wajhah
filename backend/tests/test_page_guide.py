@@ -1,0 +1,316 @@
+"""/page-guide contract tests; they never contact an AI provider."""
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+URL = 'https://tawasul.moe.gov.sa/Pages/NewTicket?id=SECRET123#frag'
+
+
+def snapshot(**overrides):
+    page = {
+        'url': URL, 'title': 'تذكرة شكوى', 'headings': ['تقديم شكوى'],
+        'fields': [
+            {'ref': 'f1', 'label': 'موضوع الشكوى', 'kind': 'text', 'required': True, 'filled': False, 'max_length': 40},
+            {'ref': 'f2', 'label': 'تفاصيل الشكوى', 'kind': 'textarea', 'required': True, 'filled': False},
+            {'ref': 'f3', 'label': 'رقم الجوال', 'kind': 'tel', 'required': True, 'filled': False},
+            {'ref': 'f4', 'label': 'الجهة المستقبلة', 'kind': 'select', 'required': True, 'filled': False,
+             'options': ['اختر', 'إدارة تعليم الرياض', 'الإدارة العامة']},
+            {'ref': 'f5', 'label': 'مرفق', 'kind': 'file', 'required': False, 'filled': False},
+            {'ref': 'f6', 'label': 'عنوان الشكوى', 'kind': 'text', 'required': False, 'filled': False},
+        ],
+        'buttons': [{'ref': 'b1', 'text': 'تقديم'}], 'messages': [],
+    }
+    page.update(overrides)
+    return page
+
+
+MODEL_OUTPUT = {
+    'page_summary': 'نموذج تذكرة شكوى.',
+    'advice': [
+        {'ref': 'f1', 'action': 'FILL', 'suggested_value': 'رفع الرسوم الدراسية دون توضيح للأهالي في المدرسة', 'note': ''},
+        {'ref': 'f2', 'action': 'FILL', 'suggested_value': 'المدرسة رفعت الرسوم دون توضيح.', 'note': ''},
+        {'ref': 'f3', 'action': 'FILL', 'suggested_value': '0500000000', 'note': 'مخترع'},
+        {'ref': 'f4', 'action': 'CHOOSE', 'suggested_value': 'جهة غير موجودة', 'note': ''},
+        {'ref': 'f5', 'action': 'FILL', 'suggested_value': 'x', 'note': ''},
+        {'ref': 'f6', 'action': 'FILL', 'suggested_value': 'رسوم دراسية', 'note': ''},
+        {'ref': 'ghost', 'action': 'FILL', 'suggested_value': 'لا وجود له', 'note': ''},
+    ],
+    'next_step': 'راجع الحقول ثم اضغط تقديم بنفسك.', 'answer': '', 'warnings': [],
+}
+
+
+class PageGuideTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import main
+        import ai_gateway
+        from fastapi.testclient import TestClient
+        cls.main, cls.gateway, cls.TestClient = main, ai_gateway, TestClient
+
+    def setUp(self):
+        self.client = self.TestClient(self.main.app)
+        self.addCleanup(self.client.close)
+        self.output, self.prompts = dict(MODEL_OUTPUT), []
+
+        async def generate_content(**kwargs):
+            self.prompts.append(kwargs['contents'])
+            return SimpleNamespace(text=json.dumps(self.output, ensure_ascii=False))
+        sdk = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
+        patcher = patch.object(self.gateway, 'get_client', return_value=sdk)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, **body):
+        return self.client.post('/page-guide', json={'page': snapshot(), 'complaint_text': 'المدرسة رفعت الرسوم', **body})
+
+    def advice(self, response):
+        return {item['ref']: item for item in response.json()['advice']}
+
+    def test_server_enforces_what_the_prompt_asks(self):
+        response = self.post()
+        self.assertEqual(response.status_code, 200, response.text)
+        advice = self.advice(response)
+        self.assertNotIn('ghost', advice)  # unknown refs are dropped
+        self.assertEqual(advice['f3']['action'], 'USER_ONLY')  # personal data is never suggested
+        self.assertEqual(advice['f3']['suggested_value'], '')
+        self.assertEqual(advice['f4']['action'], 'CHOOSE')  # value must come from options
+        self.assertEqual(advice['f4']['suggested_value'], '')
+        self.assertEqual(advice['f5']['action'], 'ATTACH')  # files are never filled
+        self.assertEqual(advice['f5']['suggested_value'], '')
+        self.assertLessEqual(len(advice['f1']['suggested_value']), 40)  # field max_length
+        self.assertIn('قُصّ', advice['f1']['note'])
+
+    def test_complaint_title_field_is_not_mistaken_for_an_address(self):
+        advice = self.advice(self.post())
+        self.assertEqual(advice['f6']['action'], 'FILL')
+        self.assertEqual(advice['f6']['suggested_value'], 'رسوم دراسية')
+
+    def test_placeholder_values_are_not_suggested(self):
+        for value in ('غير متوفر', 'لا يوجد', 'N/A', '-', 'غير معروف.'):
+            with self.subTest(value=value):
+                self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f6', 'action': 'FILL', 'suggested_value': value, 'note': ''}]}
+                advice = self.advice(self.post())
+                self.assertEqual(advice['f6']['action'], 'USER_ONLY')
+                self.assertEqual(advice['f6']['suggested_value'], '')
+                self.assertIn('لم تذكر', advice['f6']['note'])
+
+    def test_required_fields_are_never_called_optional(self):
+        self.output = {**MODEL_OUTPUT, 'advice': [
+            {'ref': 'f1', 'action': 'OPTIONAL', 'suggested_value': '', 'note': 'اختياري'},
+            {'ref': 'f5', 'action': 'ATTACH', 'suggested_value': '', 'note': 'أرفق المستندات إن وجدت.'},
+        ]}
+        page = snapshot()
+        page['fields'][4]['required'] = True  # the attachment is marked required on the page
+        advice = self.advice(self.client.post('/page-guide', json={'page': page}))
+        self.assertEqual(advice['f1']['action'], 'USER_ONLY')
+        self.assertIn('إلزامي', advice['f1']['note'])
+        self.assertEqual(advice['f5']['action'], 'ATTACH')
+        self.assertIn('مطلوب', advice['f5']['note'])
+        self.assertNotIn('إن وجدت', advice['f5']['note'])
+
+    def test_internal_refs_are_hidden_from_the_user(self):
+        self.output = {**MODEL_OUTPUT, 'next_step': 'اضغط على زر التالي (b1) بعد مراجعة الحقل f1 و c9.',
+                       'page_summary': 'نموذج (f2)', 'warnings': ['تأكد من b1'],
+                       'advice': [{'ref': 'f6', 'action': 'FILL', 'suggested_value': 'رسوم', 'note': 'اكتب في (f6) العنوان'}]}
+        body = self.post().json()
+        for text in (body['next_step'], body['page_summary'], body['warnings'][0], body['advice'][0]['note']):
+            self.assertNotRegex(text, r'\b[bcf]\d+\b')
+        self.assertIn('اضغط على زر التالي', body['next_step'])
+
+    def test_query_string_and_fragment_never_reach_the_model(self):
+        self.post()
+        self.assertNotIn('SECRET123', self.prompts[0])
+        self.assertNotIn('frag', self.prompts[0])
+        self.assertIn('https://tawasul.moe.gov.sa/Pages/NewTicket', self.prompts[0])
+
+    def test_only_official_hosts_are_accepted(self):
+        for url in ('https://evil.example.com/form', 'http://tawasul.moe.gov.sa/x',
+                    'https://tawasul.moe.gov.sa.evil.com/x', 'https://user:pw@tawasul.moe.gov.sa/x'):
+            with self.subTest(url=url):
+                response = self.client.post('/page-guide', json={'page': snapshot(url=url)})
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(self.prompts, [])
+
+    def test_unknown_request_fields_are_rejected(self):
+        # A snapshot must not be able to smuggle typed values.
+        page = snapshot()
+        page['fields'][0]['value'] = 'typed secret'
+        self.assertEqual(self.client.post('/page-guide', json={'page': page}).status_code, 422)
+
+    def test_highlight_ref_must_be_a_button_or_target(self):
+        page = snapshot(targets=[{'ref': 'c1', 'text': 'شكوى'}], buttons=[{'ref': 'b1', 'text': 'التالي'}])
+        for ref, expected in (('c1', 'c1'), ('b1', 'b1'), ('f1', ''), ('ghost', '')):
+            with self.subTest(ref=ref):
+                self.output = {**MODEL_OUTPUT, 'highlight_ref': ref}
+                response = self.client.post('/page-guide', json={'page': page})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()['highlight_ref'], expected)
+
+    def test_question_is_passed_as_untrusted_data(self):
+        self.output = {**MODEL_OUTPUT, 'answer': 'هذا الحقل اختياري.'}
+        response = self.post(question='هل لازم أعبي عنوان الشكوى؟')
+        self.assertEqual(response.json()['answer'], 'هذا الحقل اختياري.')
+        self.assertIn('untrusted_question', self.prompts[0])
+
+
+    def test_submit_not_suggested_while_required_fields_are_empty(self):
+        self.output = {**MODEL_OUTPUT, 'highlight_ref': 'b1', 'next_step': 'اضغط تقديم لإتمام الشكوى.'}
+        body = self.post().json()  # default page: required fields are empty and b1 is "تقديم"
+        self.assertEqual(body['highlight_ref'], '')
+        self.assertNotIn('تقديم', body['next_step'])
+        self.assertIn('الحقول الإلزامية', body['next_step'])
+
+    def test_submit_allowed_when_required_fields_are_filled(self):
+        page = snapshot()
+        for field in page['fields']:
+            field['filled'] = True
+        self.output = {**MODEL_OUTPUT, 'highlight_ref': 'b1', 'next_step': 'اضغط تقديم لإتمام الشكوى.'}
+        body = self.client.post('/page-guide', json={'page': page}).json()
+        self.assertEqual(body['highlight_ref'], 'b1')
+        self.assertIn('تقديم', body['next_step'])
+
+    def test_test_hosts_are_off_by_default_and_opt_in(self):
+        page = snapshot(url='https://zatca.gov.sa/ar/x')
+        self.assertEqual(self.client.post('/page-guide', json={'page': page}).status_code, 422)
+        with patch.dict('os.environ', {'WAJHAH_TEST_HOSTS': 'zatca.gov.sa'}):
+            self.assertEqual(self.client.post('/page-guide', json={'page': page}).status_code, 200)
+
+
+    def test_map_field_is_always_left_to_the_user(self):
+        page = snapshot()
+        page['fields'].append({'ref': 'f9', 'label': 'اختر الموقع على الخريطة', 'kind': 'other',
+                               'required': False, 'filled': False, 'hint': 'خريطة تفاعلية'})
+        self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f9', 'action': 'FILL', 'suggested_value': 'الرياض', 'note': ''}]}
+        item = self.client.post('/page-guide', json={'page': page}).json()['advice'][0]
+        self.assertEqual((item['action'], item['suggested_value']), ('USER_ONLY', ''))
+        self.assertIn('الخريطة', item['note'])
+
+
+    def test_acknowledgement_checkbox_is_left_to_the_user(self):
+        for label in ('أقر بصحة البيانات والمعلومات المدخلة', 'أوافق على الشروط والأحكام', 'أقر بالاطلاع والموافقة على سياسة الخصوصية'):
+            page = snapshot()
+            page['fields'].append({'ref': 'f9', 'label': label, 'kind': 'checkbox', 'required': False, 'filled': False})
+            self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f9', 'action': 'OPTIONAL', 'suggested_value': '', 'note': 'اختياري'}]}
+            item = self.client.post('/page-guide', json={'page': page}).json()['advice'][0]
+            self.assertEqual((item['action'], item['suggested_value']), ('USER_ONLY', ''), label)
+            self.assertNotIn('اختياري', item['note'])
+
+    def test_ordinary_checkbox_is_not_treated_as_an_acknowledgement(self):
+        page = snapshot()
+        page['fields'].append({'ref': 'f9', 'label': 'أرغب بالحصول على مكافأة', 'kind': 'checkbox', 'required': False, 'filled': False})
+        self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f9', 'action': 'OPTIONAL', 'suggested_value': '', 'note': 'اختياري'}]}
+        item = self.client.post('/page-guide', json={'page': page}).json()['advice'][0]
+        self.assertEqual(item['action'], 'OPTIONAL')
+
+    def test_pending_count_uses_correct_arabic_plural(self):
+        import page_guide
+        self.assertEqual([page_guide._count_fields(n) for n in (1, 2, 3, 10, 11)], ['حقل واحد', 'حقلان', '3 حقول', '10 حقول', '11 حقلًا'])
+
+    def test_without_a_complaint_no_value_is_suggested(self):
+        self.output = {**MODEL_OUTPUT, 'advice': [
+            {'ref': 'f1', 'action': 'FILL', 'suggested_value': 'موضوع مخترع', 'note': 'لم تذكر هذا في شكواك'},
+            {'ref': 'f4', 'action': 'CHOOSE', 'suggested_value': 'الإدارة العامة', 'note': 'الحقل معبأ مسبقًا'},
+        ]}
+        advice = self.client.post('/page-guide', json={'page': snapshot()}).json()['advice']
+        self.assertEqual([item['suggested_value'] for item in advice], ['', ''])
+        self.assertEqual([item['note'] for item in advice], ['', ''])
+
+    def test_prefilled_claim_is_dropped_for_an_empty_field(self):
+        self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f1', 'action': 'FILL', 'suggested_value': 'عنوان', 'note': 'الحقل معبأ مسبقًا'}]}
+        item = self.post().json()['advice'][0]
+        self.assertNotIn('مسبق', item['note'])
+
+    def test_mismatched_complaint_clears_every_suggestion(self):
+        self.output = {**MODEL_OUTPUT, 'complaint_matches_page': False, 'warnings': []}
+        body = self.post().json()
+        for item in body['advice']:
+            self.assertEqual(item['suggested_value'], '', item)
+            self.assertNotIn(item['action'], ('FILL', 'CHOOSE'))
+        self.assertIn('موضوعًا مختلفًا', body['warnings'][0])
+
+    def test_matching_complaint_keeps_suggestions(self):
+        self.output = {**MODEL_OUTPUT, 'complaint_matches_page': True}
+        values = [item['suggested_value'] for item in self.post().json()['advice']]
+        self.assertTrue(any(values))
+
+
+    def test_mismatch_flag_is_ignored_on_pages_without_fields(self):
+        page = snapshot(fields=[], buttons=[{'ref': 'b1', 'text': 'دخول عبر النفاذ'}])
+        self.output = {'page_summary': 'صفحة دخول.', 'advice': [], 'next_step': 'اضغط دخول.', 'answer': '',
+                       'warnings': [], 'complaint_matches_page': False}
+        body = self.client.post('/page-guide', json={'page': page}).json()
+        self.assertEqual(body['warnings'], [])
+
+    def test_page_type_is_returned(self):
+        self.output = {**MODEL_OUTPUT, 'page_type': 'TARGET_FORM'}
+        self.assertEqual(self.post().json()['page_type'], 'TARGET_FORM')
+
+    def test_a_page_without_fields_is_never_called_a_form(self):
+        page = snapshot(fields=[], targets=[{'ref': 'c1', 'text': 'تقديم شكوى'}])
+        for claimed, highlight, expected in (('TARGET_FORM', 'c1', 'NAVIGATION'), ('OTHER_FORM', '', 'INFO'), ('LOGIN', 'zz', 'INFO')):
+            with self.subTest(claimed=claimed):
+                self.output = {'page_summary': 'صفحة.', 'advice': [], 'next_step': 'اضغط «تقديم شكوى».', 'answer': '',
+                               'warnings': [], 'highlight_ref': highlight, 'page_type': claimed}
+                self.assertEqual(self.client.post('/page-guide', json={'page': page}).json()['page_type'], expected)
+
+    def test_a_form_about_another_matter_is_not_the_target_form(self):
+        self.output = {**MODEL_OUTPUT, 'complaint_matches_page': False, 'page_type': 'TARGET_FORM'}
+        self.assertEqual(self.post().json()['page_type'], 'OTHER_FORM')
+
+    def test_page_type_defaults_to_info(self):
+        self.output = {k: v for k, v in MODEL_OUTPUT.items() if k != 'page_type'}
+        self.assertEqual(self.post().json()['page_type'], 'INFO')
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+
+class SectionPointer(unittest.TestCase):
+    def test_pending_fields_keep_the_next_tab_in_the_text(self):
+        from page_guide import GuideAnswer, PageSnapshot, sanitize
+        snapshot = PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/request', 'title': 't', 'headings': [], 'messages': [],
+            'fields': [{'ref': 'f1', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False}],
+            'buttons': [{'ref': 'b1', 'text': 'حفظ'}],
+            'targets': [{'ref': 'c1', 'text': 'التصنيف — القسم الحالي'}, {'ref': 'c2', 'text': 'تفاصيل البلاغ'}]})
+        answer = GuideAnswer.model_validate({'page_summary': 's', 'complaint_matches_page': True, 'page_type': 'TARGET_FORM',
+            'advice': [], 'next_step': 'اختر التصنيف ثم اضغط إرسال', 'highlight_ref': 'c2', 'answer': '', 'warnings': []})
+        result = sanitize(answer, snapshot)
+        self.assertEqual(result['highlight_ref'], 'c2')
+        self.assertIn('ثم اضغط «تفاصيل البلاغ»', result['next_step'])
+
+    def test_an_unknown_service_id_is_ignored(self):
+        from page_guide import GuideRequest
+        page = {'url': 'https://e.gmedia.gov.sa/request', 'title': 't', 'headings': [], 'fields': [], 'buttons': [], 'targets': [], 'messages': []}
+        self.assertIsNone(GuideRequest.model_validate({'page': page, 'service_id': 'svc.not.real'}).service_id)
+        self.assertEqual(GuideRequest.model_validate({'page': page, 'service_id': 'svc.media.report'}).service_id, 'svc.media.report')
+
+    def test_a_bare_url_scheme_is_not_a_suggestion_and_required_attachments_are_said_once(self):
+        from page_guide import GuideAnswer, PageSnapshot, sanitize
+        snapshot = PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/request', 'title': 't', 'headings': [], 'messages': [], 'buttons': [], 'targets': [],
+            'fields': [{'ref': 'f1', 'label': 'رابط البلاغ', 'kind': 'text', 'required': False, 'filled': False},
+                       {'ref': 'f2', 'label': 'مرفق البلاغ الأول', 'kind': 'file', 'required': True, 'filled': False}]})
+        answer = GuideAnswer.model_validate({'page_summary': 's', 'complaint_matches_page': True, 'page_type': 'TARGET_FORM', 'answer': '', 'warnings': [],
+            'next_step': '', 'highlight_ref': '', 'advice': [
+                {'ref': 'f1', 'action': 'OPTIONAL', 'suggested_value': 'https://', 'note': 'اختياري.'},
+                {'ref': 'f2', 'action': 'ATTACH', 'suggested_value': '', 'note': 'مرفق البلاغ الأول مطلوب، أرفق ملفًا يدعم بلاغك.'}]})
+        advice = {item['ref']: item for item in sanitize(answer, snapshot)['advice']}
+        self.assertEqual(advice['f1']['suggested_value'], '')
+        self.assertEqual(advice['f2']['note'].count('مطلوب'), 1)
+
+    def test_save_is_not_pointed_at_while_required_fields_are_empty(self):
+        from page_guide import GuideAnswer, PageSnapshot, sanitize
+        snapshot = PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/request', 'title': 't', 'headings': [], 'messages': [],
+            'fields': [{'ref': 'f1', 'label': 'أقر بصحة البيانات', 'kind': 'checkbox', 'required': True, 'filled': False}],
+            'buttons': [{'ref': 'b1', 'text': 'حفظ'}], 'targets': [{'ref': 'c1', 'text': 'تعهُّد — القسم الحالي'}]})
+        answer = GuideAnswer.model_validate({'page_summary': 's', 'complaint_matches_page': True, 'page_type': 'TARGET_FORM', 'answer': '',
+            'warnings': [], 'advice': [], 'next_step': 'حدد الإقرار ثم اضغط حفظ.', 'highlight_ref': 'b1'})
+        result = sanitize(answer, snapshot)
+        self.assertEqual(result['highlight_ref'], '')
+        self.assertIn('بقي حقل واحد', result['next_step'])

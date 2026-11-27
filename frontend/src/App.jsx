@@ -5,6 +5,7 @@ import { startRequestProgress } from './request-state'
 import ServiceGuidance from './ServiceGuidance.jsx'
 import ComplaintDraft from './ComplaintDraft.jsx'
 import { draftContextChanged } from './draft-state.js'
+import { canHandOff, sendHandoff, watchExtension } from './extension-bridge.js'
 import Account from './Account.jsx'
 import { getProfile, loadSession, saveSession } from './account-api.js'
 import './App.css'
@@ -37,27 +38,49 @@ function AnalysisValue({ value }) {
   return <span dir="auto">{String(value)}</span>
 }
 
-function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled }) {
+function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled, complaintText }) {
   const status = result?.status
   const officialUrl = safeOfficialUrl(result?.official_url)
-  return <section className={`result-card ${status ? `result-${status.toLowerCase()}` : ''}`} aria-labelledby="result-heading" aria-busy={pending}>
-    <div className="section-kicker"><span className="small-line" />{t.resultLabel}</div>
+  const [extensionHosts, setExtensionHosts] = useState(null)
+  const [assistState, setAssistState] = useState('')
+  useEffect(() => watchExtension(setExtensionHosts), [])
+  const canAssist = Boolean(officialUrl) && canHandOff(officialUrl, extensionHosts)
+  async function openWithAssistant() {
+    setAssistState('pending')
+    const { ok, panel } = await sendHandoff({ complaint: complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl })
+    setAssistState(!ok ? 'failed' : panel ? 'done' : 'openPanel')
+  }
+  const statusTitle = status === 'MATCHED' ? t.matched : status === 'NEEDS_CLARIFICATION' ? t.clarification : t.unsupported
+  return <section className={`result-card ${status ? `result-${status.toLowerCase()}` : 'result-empty'}`} aria-labelledby="result-heading" aria-busy={pending}>
+    <p className="result-kicker">{t.resultLabel}</p>
     <div aria-live="polite" aria-atomic="true">
-      {pending || !result ? <div className="empty-result"><div className="result-orbit"><Icon name="compass" size={56} /><span className="orbit-dot" /></div><h2 id="result-heading">{pending ? t.loading : t.emptyTitle}</h2><p>{pending ? processingMessage : t.emptyText}</p>{pending ? <span className="loading-dots" aria-hidden="true">•••</span> : <><div className="empty-divider" /><p className="small-copy">{t.emptyFoot}</p></>}</div>
+      {pending || !result ? <div className="empty-result">
+          <h2 id="result-heading">{pending ? t.loading : t.emptyTitle}</h2>
+          <p>{pending ? processingMessage : t.emptyText}</p>
+          {pending ? <span className="loading-bar" aria-hidden="true"><span /></span> : <p className="empty-foot">{t.emptyFoot}</p>}
+        </div>
         : <div className="result-content">
-          <div className="result-status"><span className="status-icon"><Icon name={status === 'MATCHED' ? 'check' : status === 'NEEDS_CLARIFICATION' ? 'question' : 'info'} /></span><h2 id="result-heading">{status === 'MATCHED' ? t.matched : status === 'NEEDS_CLARIFICATION' ? t.clarification : t.unsupported}</h2></div>
+          <h2 id="result-heading" className="result-status"><Icon name={status === 'MATCHED' ? 'check' : status === 'NEEDS_CLARIFICATION' ? 'question' : 'info'} size={18} />{statusTitle}</h2>
           {status === 'MATCHED' && <>
-            <dl className="service-details"><div><dt>{t.service}</dt><dd dir="auto">{result.service_name}</dd></div>{result.authority && <div><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}</dl>
+            <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{result.service_name}</dd></div></dl>
             {result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}
-            {officialUrl ? <><a className="button primary official-button" href={officialUrl} target="_blank" rel="noopener noreferrer">{t.officialLink}<Icon name="external" size={18} /></a><p className="link-note">{t.linkNote}</p></> : <p className="notice">{t.unavailableLink}</p>}
+            {officialUrl ? <>
+              <div className="result-actions"><a className="button primary official-button" href={officialUrl} target="_blank" rel="noopener noreferrer">{t.officialLink}<Icon name="external" size={17} /></a>{canAssist && <button className="button secondary assist-button" type="button" onClick={openWithAssistant} disabled={assistState === 'pending'}>{t.assistLink}</button>}</div>
+              <ul className="link-notes"><li>{t.linkNote}</li>{canAssist && <li>{t.assistNote}</li>}</ul>
+              {canAssist && assistState === 'failed' && <p className="notice" role="status">{t.assistFailed}</p>}{canAssist && assistState === 'openPanel' && <p className="notice" role="status">{t.assistOpenPanel}</p>}
+            </> : <p className="notice">{t.unavailableLink}</p>}
             {officialUrl && result.link_verification !== 'VERIFIED' && <p className="notice">{t.unverified}</p>}
           </>}
-          {status === 'NEEDS_CLARIFICATION' && <><p className="clarification-question" dir="auto">{result.question}</p><p className="muted small-copy">{t.replyHint}</p></>}
-          {status === 'NOT_SUPPORTED' && <><p>{t.unsupportedText}</p>{result.reason && <p className="reason" dir="auto">{result.reason}</p>}</>}
-          {status !== 'NEEDS_CLARIFICATION' && <button className="text-button start-again" type="button" onClick={onReset} disabled={resetDisabled}><Icon name="reset" size={17} />{t.newComplaint}</button>}
+          {status === 'NEEDS_CLARIFICATION' && <><p className="clarification-question sr-only" dir="auto">{result.question}</p><p className="muted small-copy">{t.replyHint}</p></>}
+          {status === 'NOT_SUPPORTED' && <><p className="unsupported-text">{t.unsupportedText}</p>{result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}</>}
+          {status !== 'NEEDS_CLARIFICATION' && <button className="text-button start-again" type="button" onClick={onReset} disabled={resetDisabled}><Icon name="reset" size={16} />{t.newComplaint}</button>}
         </div>}
-    </div><div className="result-disclaimer"><Icon name="info" size={18} /><p>{t.resultNotice}</p></div>
+    </div><p className="result-disclaimer">{t.resultNotice}</p>
   </section>
+}
+
+function BrandMark() {
+  return <svg className="brand-mark" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M23.5 8.5 18 18l-9.5 5.5L14 14Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /><path d="M23.5 8.5 14 14l4 4Z" fill="currentColor" /></svg>
 }
 
 function initialLanguage() {
@@ -283,58 +306,78 @@ function App() {
     requestAnimationFrame(() => fileRef.current?.focus())
   }
   const statusText = { MATCHED: t.matched, NEEDS_CLARIFICATION: t.clarification, NOT_SUPPORTED: t.unsupported }
+  const firstComplaint = transcript.find((entry) => entry.role === 'user')?.text || ''
+  const formCard = finished
+    ? <section className="recap-card" aria-labelledby="form-heading">
+      <h2 id="form-heading">{t.doneTitle}</h2>
+      {firstComplaint && <p className="recap-text" dir="auto">{firstComplaint}</p>}
+      {attachedName && <p className="recap-file"><Icon name="file" size={15} />{t.fileAttached}: <bdi>{attachedName}</bdi></p>}
+      {errorCode && <div className="error-banner" role="alert"><p>{t[errorCode] || t.requestFailed}</p></div>}
+      {noticeCode && <p className="notice" role="status">{t[noticeCode]}</p>}
+    </section>
+    : <section className="form-card" aria-labelledby="form-heading">
+      <header className="form-heading"><h2 id="form-heading">{isFollowup ? t.followupTitle : t.formTitle}</h2>{isFollowup && <p>{t.followupIntro}{conversation && <> {t.clarificationChoice}</>}</p>}</header>
+      <form onSubmit={submit} noValidate aria-busy={pending}>
+        {isFollowup && <div className="inline-question"><Icon name="question" size={19} /><p dir="auto">{result.question}</p></div>}
+        <label className="field-label sr-only" htmlFor="complaint">{isFollowup ? t.followupLabel : t.complaintLabel}</label>
+        <textarea id="complaint" ref={inputRef} value={message} onChange={(event) => { setMessage(event.target.value); setErrors((previous) => ({ ...previous, message: '' })); setErrorCode(''); setErrorRetryable(false); setNoticeCode('') }} disabled={busy} dir="auto" placeholder={isFollowup ? t.followupPlaceholder : t.placeholder} rows={isFollowup ? 4 : 6} maxLength={MAX_MESSAGE_LENGTH} required aria-invalid={Boolean(errors.message)} aria-describedby={`input-help character-count${errors.message ? ' message-error' : ''}`} />
+        <div className="input-meta"><p id="input-help">{isFollowup ? t.inputHelp : t.initialInputHelp}</p><span id="character-count" className="character-count" aria-label={`${message.length} / ${MAX_MESSAGE_LENGTH} ${t.characters}`}>{message.length.toLocaleString(language)} / {MAX_MESSAGE_LENGTH.toLocaleString(language)}</span></div>
+        {errors.message && <p className="field-error" id="message-error" role="alert">{t[errors.message]}</p>}
+        {!isFollowup ? <div className="upload-field" role="group" aria-labelledby="attachment-label" aria-invalid={Boolean(currentFileError)} aria-describedby={`file-hint${currentFileError ? ' file-error' : ''}`}>
+          <div className="upload-label" id="attachment-label">{t.attachment}<span className="optional">{t.optional}</span></div>
+          <div className={`upload-box ${file ? 'has-file' : ''} ${currentFileError ? 'invalid-file' : ''}`}><Icon name={file ? 'file' : 'upload'} size={20} /><div className="upload-copy"><strong>{file ? <bdi>{file.name}</bdi> : t.uploadTitle}</strong><span>{file ? `${(file.size / 1024 / 1024).toLocaleString(language, { maximumFractionDigits: 2 })} MB` : t.uploadHint}</span></div>{file ? <button ref={removeFileRef} className="icon-button" type="button" onClick={removeFile} disabled={pending} aria-label={t.removeFile} aria-describedby={`file-hint${currentFileError ? ' file-error' : ''}`}><Icon name="close" size={17} /></button> : <label className={`file-picker ${pending ? 'is-disabled' : ''}`}>{t.uploadAction}<input ref={fileRef} type="file" accept={ACCEPTED_FILES} onChange={pickFile} disabled={pending} aria-label={t.uploadAction} aria-describedby="file-hint" /></label>}</div>
+          <p className="sr-only" id="file-hint">{t.uploadHint}</p>{currentFileError && <p className="field-error" id="file-error" role="alert">{t[currentFileError]}</p>}
+        </div>
+          : attachedName && <div className="attached-context"><Icon name="file" size={18} /><div><strong>{t.attachmentSent}: <bdi>{attachedName}</bdi></strong><p>{t.attachmentFollowup}</p></div></div>}
+        {errorCode && <div className="error-banner" role="alert"><Icon name="info" size={18} /><p>{t[errorCode] || t.requestFailed}</p></div>}
+        {noticeCode && <p className="notice" role="status">{t[noticeCode]}</p>}
+        <div className="submit-row"><button className="button primary submit-button" type="submit" disabled={busy || Boolean(currentFileError)} aria-describedby={currentFileError ? 'file-error' : undefined}>{pending ? <><span className="spinner" />{file ? t.loadingFile : t.loading}</> : <>{canRetry ? t.retrySubmission : isFollowup ? t.submitFollowup : t.submit}<Icon name="arrow" size={18} className="direction-arrow" /></>}</button>{pending && <button className="text-button" type="button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button>}</div>
+        <p className="privacy-note"><Icon name="lock" size={14} />{t.privacy}</p>
+      </form>
+    </section>
+  const historyPanel = transcript.length > 0 && <details className="history-panel"><summary>{t.history}<span>{transcript.length / 2}</span></summary><ol>{transcript.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong>{entry.text && <p dir="auto">{entry.text}</p>}{entry.status && entry.status !== 'NEEDS_CLARIFICATION' && <span className="transcript-status">{statusText[entry.status]}</span>}{entry.filename && <small>{t.fileAttached}: <bdi>{entry.filename}</bdi></small>}</li>)}</ol></details>
+  const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} />
   return <div className="app-shell">
     <a className="skip-link" href="#complaint">{t.skip}</a>
-    <header className="site-header page-width"><a className="brand" href="#" aria-label={t.brand}><span className="brand-mark"><Icon name="compass" size={32} /></span><span><span className="brand-name">{t.brand}</span><span className="brand-note">{t.brandNote}</span></span></a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="language-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={17} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="language-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={17} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></header>
+    <header className="site-header"><div className="page-width header-inner"><a className="brand" href="#" aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span><span className="brand-note">{t.brandNote}</span></a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
     <main className="page-width">
       {accountOpen ? <Account language={language} t={t} session={session} onSession={updateSession} onClose={() => setAccountOpen(false)} /> : <>
-      <section className="intro" aria-labelledby="page-title"><p className="eyebrow"><span />{t.eyebrow}</p><h1 id="page-title">{t.title}<br /><span>{t.titleAccent}</span></h1><p className="intro-copy">{t.intro}</p><div className="intro-decoration" aria-hidden="true"><Icon name="compass" size={164} /></div></section>
-      <ol className="steps" aria-label={language === 'ar' ? 'خطوات التوجيه' : 'Routing steps'}>{t.steps.map((step, index) => <li key={index} className={currentStep === index ? 'active' : ''}><span className="step-number">{String(index + 1).padStart(2, '0')}</span><span>{step}</span></li>)}</ol>
-      <div className="workspace"><div className="form-column">
-        <section className="form-card" aria-labelledby="form-heading"><div className="form-heading"><div><h2 id="form-heading">{finished ? t.doneTitle : isFollowup ? t.followupTitle : t.formTitle}</h2><p>{finished ? t.doneText : isFollowup ? t.followupIntro : t.formIntro}</p>{isFollowup && conversation && <p>{t.clarificationChoice}</p>}</div><span className="form-number">{isFollowup ? '02' : '01'}</span></div>
-          <form onSubmit={submit} noValidate aria-busy={pending}>
-            {isFollowup && <div className="inline-question"><Icon name="question" size={20} /><p dir="auto">{result.question}</p></div>}
-            {!finished && <>
-              <label className="field-label" htmlFor="complaint">{isFollowup ? t.followupLabel : t.complaintLabel}<span aria-hidden="true">*</span></label>
-              <textarea id="complaint" ref={inputRef} value={message} onChange={(event) => { setMessage(event.target.value); setErrors((previous) => ({ ...previous, message: '' })); setErrorCode(''); setErrorRetryable(false); setNoticeCode('') }} disabled={busy} dir="auto" placeholder={isFollowup ? t.followupPlaceholder : t.placeholder} rows={6} maxLength={MAX_MESSAGE_LENGTH} required aria-invalid={Boolean(errors.message)} aria-describedby={`input-help character-count${errors.message ? ' message-error' : ''}`} />
-              <div className="input-meta"><p id="input-help">{isFollowup ? t.inputHelp : t.initialInputHelp}</p><span id="character-count" className="character-count" aria-label={`${message.length} / ${MAX_MESSAGE_LENGTH} ${t.characters}`}>{message.length.toLocaleString(language)} / {MAX_MESSAGE_LENGTH.toLocaleString(language)}</span></div>
-              {errors.message && <p className="field-error" id="message-error" role="alert">{t[errors.message]}</p>}
-              {!isFollowup ? <div className="upload-field" role="group" aria-labelledby="attachment-label" aria-invalid={Boolean(currentFileError)} aria-describedby={`file-hint${currentFileError ? ' file-error' : ''}`}><div className="field-label" id="attachment-label">{t.attachment}<span className="optional">{t.optional}</span></div><div className={`upload-box ${file ? 'has-file' : ''} ${currentFileError ? 'invalid-file' : ''}`}><Icon name={file ? 'file' : 'upload'} size={25} /><div className="upload-copy"><strong>{file ? <bdi>{file.name}</bdi> : t.uploadTitle}</strong><span>{file ? `${(file.size / 1024 / 1024).toLocaleString(language, { maximumFractionDigits: 2 })} MB` : t.uploadHint}</span></div>{file ? <button ref={removeFileRef} className="icon-button" type="button" onClick={removeFile} disabled={pending} aria-label={t.removeFile} aria-describedby={`file-hint${currentFileError ? ' file-error' : ''}`}><Icon name="close" size={18} /></button> : <label className={`file-picker ${pending ? 'is-disabled' : ''}`}>{t.uploadAction}<input ref={fileRef} type="file" accept={ACCEPTED_FILES} onChange={pickFile} disabled={pending} aria-label={t.uploadAction} aria-describedby="file-hint" /></label>}</div><p className="sr-only" id="file-hint">{t.uploadHint}</p>{currentFileError && <p className="field-error" id="file-error" role="alert">{t[currentFileError]}</p>}</div>
-                : attachedName && <div className="attached-context"><Icon name="file" size={20} /><div><strong>{t.attachmentSent}: <bdi>{attachedName}</bdi></strong><p>{t.attachmentFollowup}</p></div></div>}
-            </>}
-            {errorCode && <div className="error-banner" role="alert"><Icon name="info" size={20} /><p>{t[errorCode] || t.requestFailed}</p></div>}
-            {noticeCode && <p className="notice" role="status">{t[noticeCode]}</p>}
-            {!finished && <div className="submit-row"><button className="button primary submit-button" type="submit" disabled={busy || Boolean(currentFileError)} aria-describedby={currentFileError ? 'file-error' : undefined}>{pending ? <><span className="spinner" />{file ? t.loadingFile : t.loading}</> : <>{canRetry ? t.retrySubmission : isFollowup ? t.submitFollowup : t.submit}<Icon name="arrow" size={20} className="direction-arrow" /></>}</button>{pending && <button className="text-button" type="button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button>}</div>}
-            {finished ? <button className="button secondary" type="button" onClick={reset} disabled={busy}><Icon name="reset" size={18} />{t.newComplaint}</button> : <div className="privacy-note"><Icon name="lock" size={16} /><p>{t.privacy}</p></div>}
-          </form>
-        </section>
-        {transcript.length > 0 && <details className="history-panel"><summary>{t.history}<span>{transcript.length / 2}</span></summary><ol>{transcript.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong>{entry.text && <p dir="auto">{entry.text}</p>}{entry.status && entry.status !== 'NEEDS_CLARIFICATION' && <span className="transcript-status">{statusText[entry.status]}</span>}{entry.filename && <small>{t.fileAttached}: <bdi>{entry.filename}</bdi></small>}</li>)}</ol></details>}
-      </div><aside className="result-column">
-        <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} />
-        {result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
-          <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>
-          {followupTrimmed && <p className="small-copy muted">{t.recentMessages}</p>}
-          {followupMessages.length > 0 && <ol ref={followupLogRef} className="followup-messages" aria-label={t.history} tabIndex={0}>{followupMessages.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong><p dir="auto">{entry.text}</p></li>)}</ol>}
-          <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{followupPending ? t[progressPhase] : followupMessages.at(-1)?.text}</div>
-          <form onSubmit={submitFollowup} noValidate aria-busy={followupPending}>
-            <label htmlFor="followup-message" className="field-label">{t.conversationLabel}</label>
-            <textarea id="followup-message" ref={followupRef} value={followupDraft} onChange={(event) => { setFollowupDraft(event.target.value); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice('') }} dir="auto" rows={3} maxLength={MAX_MESSAGE_LENGTH} placeholder={t.conversationPlaceholder} disabled={busy} required aria-invalid={Boolean(followupError)} aria-describedby={`followup-help followup-privacy${followupError ? ' followup-error' : ''}`} />
-            {followupError && <p className="field-error" id="followup-error" role="alert">{t[followupError] || t.requestFailed}</p>}
-            {followupNotice && <p className="notice" role="status">{t[followupNotice]}</p>}
-            {followupPending && <p className="followup-wait" aria-hidden="true">{t[progressPhase]}</p>}
-            <div className="followup-actions"><button className="button primary" type="submit" disabled={busy}>{followupPending ? <><span className="spinner" />{t.conversationLoading}</> : followupRetryable || followupNotice === 'timeout' ? t.retrySubmission : t.conversationSend}</button>{followupPending ? <button type="button" className="text-button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button> : <button type="button" className="text-button" onClick={reset} disabled={busy}>{t.startNew}</button>}</div>
-            <p className="followup-privacy" id="followup-privacy">{t.conversationPrivacy}</p>
-          </form>
-        </section>}
-        {analysis && <details className="analysis-panel"><summary>{t.analysis}</summary>{[['summary', t.summary], ['extracted_facts', t.facts], ['missing_information', t.missing], ['unreadable_content', t.unreadable]].map(([key, label]) => analysis[key] ? <div className="analysis-item" key={key}><h3>{label}</h3><AnalysisValue value={analysis[key]} /></div> : null)}</details>}
-        {health === 'offline' && <><div className="connection-bar"><span className="connection-dot offline" /><span role="status">{t.healthOffline}</span><button className="text-button" type="button" onClick={() => { setHealth('checking'); setHealthAttempt((value) => value + 1) }}>{t.retry}</button></div><p className="connection-help">{t.offlineHelp}</p></>}{result && <p className="original-language">{t.originalLanguage}</p>}
-      </aside></div>
-      {result && <div className="service-tools">
-        {matchedServiceId && <ServiceGuidance serviceId={matchedServiceId} language={language} revision={serviceRevision} t={t} />}
-        {conversation && <ComplaintDraft serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} />}
-      </div>}
+      <section className={`intro ${result ? 'is-compact' : ''}`} aria-labelledby="page-title"><h1 id="page-title">{t.title}</h1>{!result && <p className="intro-copy"><strong>{t.titleAccent}</strong> {t.intro}</p>}</section>
+      <ol className="steps" aria-label={language === 'ar' ? 'خطوات التوجيه' : 'Routing steps'}>{t.steps.map((step, index) => <li key={index} className={index < currentStep ? 'done' : currentStep === index ? 'active' : ''} aria-current={currentStep === index ? 'step' : undefined}><span className="step-number">{index + 1}</span><span>{step}</span></li>)}</ol>
+      <div className={`workspace ${finished ? 'is-finished' : ''}`}>
+        <div className="main-column">
+          {!finished && formCard}
+          {!finished && historyPanel}
+          {finished && resultCard}
+          {result && conversation && <ComplaintDraft serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} />}
+          {matchedServiceId && <ServiceGuidance serviceId={matchedServiceId} language={language} revision={serviceRevision} t={t} />}
+        </div>
+        <aside className="side-column">
+          {!finished && resultCard}
+          {finished && formCard}
+          {result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
+            <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>
+            {followupTrimmed && <p className="small-copy muted">{t.recentMessages}</p>}
+            {followupMessages.length > 0 && <ol ref={followupLogRef} className="followup-messages" aria-label={t.history} tabIndex={0}>{followupMessages.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong><p dir="auto">{entry.text}</p></li>)}</ol>}
+            <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{followupPending ? t[progressPhase] : followupMessages.at(-1)?.text}</div>
+            <form onSubmit={submitFollowup} noValidate aria-busy={followupPending}>
+              <label htmlFor="followup-message" className="field-label">{t.conversationLabel}</label>
+              <textarea id="followup-message" ref={followupRef} value={followupDraft} onChange={(event) => { setFollowupDraft(event.target.value); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice('') }} dir="auto" rows={3} maxLength={MAX_MESSAGE_LENGTH} placeholder={t.conversationPlaceholder} disabled={busy} required aria-invalid={Boolean(followupError)} aria-describedby={`followup-help followup-privacy${followupError ? ' followup-error' : ''}`} />
+              {followupError && <p className="field-error" id="followup-error" role="alert">{t[followupError] || t.requestFailed}</p>}
+              {followupNotice && <p className="notice" role="status">{t[followupNotice]}</p>}
+              {followupPending && <p className="followup-wait" aria-hidden="true">{t[progressPhase]}</p>}
+              <div className="followup-actions"><button className="button primary" type="submit" disabled={busy}>{followupPending ? <><span className="spinner" />{t.conversationLoading}</> : followupRetryable || followupNotice === 'timeout' ? t.retrySubmission : t.conversationSend}</button>{followupPending ? <button type="button" className="text-button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button> : <button type="button" className="text-button" onClick={reset} disabled={busy}>{t.startNew}</button>}</div>
+              <p className="followup-privacy" id="followup-privacy">{t.conversationPrivacy}</p>
+            </form>
+          </section>}
+          {finished && historyPanel}
+          {analysis && <details className="analysis-panel"><summary>{t.analysis}</summary>{[['summary', t.summary], ['extracted_facts', t.facts], ['missing_information', t.missing], ['unreadable_content', t.unreadable]].map(([key, label]) => analysis[key] ? <div className="analysis-item" key={key}><h3>{label}</h3><AnalysisValue value={analysis[key]} /></div> : null)}</details>}
+          {health === 'offline' && <div className="connection-bar"><p><span className="connection-dot offline" /><span role="status">{t.healthOffline}</span><button className="text-button" type="button" onClick={() => { setHealth('checking'); setHealthAttempt((value) => value + 1) }}>{t.retry}</button></p><p className="connection-help">{t.offlineHelp}</p></div>}
+          {result && language === 'en' && <p className="original-language">{t.originalLanguage}</p>}
+        </aside>
+      </div>
       </>}
-    </main><footer className="site-footer page-width"><span>{t.footer}</span><span>{t.footerNote}</span>{transcript.length > 0 && !finished && <button className="text-button" type="button" onClick={reset} disabled={busy}>{t.newComplaint}</button>}</footer>
+    </main><footer className="site-footer"><div className="page-width footer-inner"><span>{t.footer}</span><span>{t.footerNote}</span>{transcript.length > 0 && !finished && <button className="text-button" type="button" onClick={reset} disabled={busy}>{t.newComplaint}</button>}</div></footer>
   </div>
 }
 

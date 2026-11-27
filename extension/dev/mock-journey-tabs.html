@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رحلة: نموذج بأقسام</title>
+<style>.tab-pane { display: none; } .tab-pane.active { display: block; }</style></head>
+<body>
+  <!-- Shaped like the e.gmedia.gov.sa report form (Form.io tabs): switching a tab only toggles classes,
+       nothing is added to or removed from the page. -->
+  <main>
+    <h1>بلاغ إعلامي</h1>
+    <ul class="nav nav-tabs">
+      <li class="nav-item active"><a class="nav-link active" href="#first">بيانات أولية</a></li>
+      <li class="nav-item"><a class="nav-link" href="#classification">التصنيف</a></li>
+      <li class="nav-item"><a class="nav-link" href="#details">تفاصيل البلاغ</a></li>
+      <li class="nav-item"><a class="nav-link" href="#files">المرفقات</a></li>
+    </ul>
+    <form onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
+      <div class="tab-pane active" id="first">
+        <label for="t_name">اسم المخالف</label><input id="t_name"><br>
+        <label for="t_account">حساب المخالف</label><input id="t_account">
+      </div>
+      <div class="tab-pane" id="classification">
+        <label for="t_cat">التصنيف الرئيسي *</label>
+        <select id="t_cat" required><option value="">اختر</option><option>إعلان مضلل</option><option>محتوى غير لائق</option></select>
+      </div>
+      <div class="tab-pane" id="details">
+        <label for="t_text">وصف البلاغ *</label><textarea id="t_text" required></textarea>
+        <!-- Like e.gmedia.gov.sa: the choices of this Form.io list arrive only when it is first opened. -->
+        <div class="form-group formio-component formio-component-select required" id="lazy_group">
+          <label class="control-label field-required">فئة البلاغ</label>
+          <div class="choices form-group formio-choices" role="combobox" tabindex="0" id="lazy_list">
+            <div class="choices__inner"><select class="form-control choices__input" hidden tabindex="-1"></select>
+              <div class="choices__list choices__list--single"><div class="choices__item choices__placeholder">اختر</div></div></div>
+            <div class="choices__list choices__list--dropdown" style="visibility:hidden"><div class="choices__list" role="listbox" id="lazy_options">
+              <div class="choices__item choices__item--choice has-no-choices">No choices to choose from</div></div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Form.io file components: no <input type=file> until "تصفح" is clicked. -->
+      <div class="tab-pane" id="files">
+        <div class="form-group formio-component formio-component-file formio-component-violationFile1 required">
+          <label class="control-label field-required">مرفق البلاغ الأول</label>
+          <ul class="list-group"><li class="list-group-item list-group-header"><span>اسم الملف</span><span>حجم الملف</span></li></ul>
+          <div class="fileSelector">أفلت الملفات لإرفاقها أو <a class="browse" href="#">تصفح</a></div>
+        </div>
+        <div class="form-group formio-component formio-component-file formio-component-violationFile2">
+          <label class="control-label">مرفق البلاغ الثاني</label>
+          <ul class="list-group"><li class="list-group-item list-group-header"><span>اسم الملف</span><span>حجم الملف</span></li></ul>
+          <div class="fileSelector">أفلت الملفات لإرفاقها أو <a class="browse" href="#">تصفح</a></div>
+        </div>
+      </div>
+      <button type="submit">تقديم الطلب</button>
+    </form>
+    <p id="sent"></p>
+  </main>
+  <script>
+    document.getElementById('lazy_list').addEventListener('click', () => {
+      const list = document.getElementById('lazy_options');
+      if (list.querySelector('[role=option]')) return;
+      list.innerHTML = ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'].map((name) => `<div class="choices__item choices__item--choice" role="option">${name}</div>`).join('');
+    });
+    document.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('click', (event) => {
+      event.preventDefault();
+      document.querySelectorAll('.nav-link, .nav-item, .tab-pane').forEach((node) => node.classList.remove('active'));
+      link.classList.add('active'); link.parentElement.classList.add('active');
+      document.querySelector(link.getAttribute('href')).classList.add('active');
+    }));
+  </script>
+</body></html>

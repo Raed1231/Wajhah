@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رحلة: نموذج تقديم شكوى</title></head>
+<body>
+  <main>
+    <h1>نموذج تقديم شكوى</h1>
+    <form id="complaint" onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
+      <label for="j_name">الاسم الكامل *</label><input id="j_name" required><br>
+      <label for="j_mobile">رقم الجوال *</label><input id="j_mobile" type="tel" required><br>
+      <label for="j_cat">تصنيف الشكوى *</label>
+      <select id="j_cat" required><option value="">اختر</option><option value="1">الرسوم الدراسية</option><option value="2">النقل المدرسي</option><option value="3">المناهج</option></select><br>
+      <label for="j_subject">عنوان الشكوى *</label><input id="j_subject" maxlength="80" required><br>
+      <label for="j_details">تفاصيل الشكوى *</label><textarea id="j_details" required></textarea><br>
+      <input type="checkbox" id="j_ack" required> <label for="j_ack">أقر بصحة البيانات المدخلة</label><br>
+      <button type="submit">إرسال الشكوى</button>
+    </form>
+    <p id="sent"></p>
+  </main>
+</body></html>

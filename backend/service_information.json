@@ -154,6 +154,22 @@
       "accessed_at": null,
       "verification_status": "Unverified",
       "evidence_basis": "USER_PROVIDED_REPORT_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "source.public.gmedia.ar",
+      "url": "https://gmedia.gov.sa/ar/services/press-release",
+      "title": "General Authority for Media Regulation — Media Report service",
+      "accessed_at": "2026-11-24",
+      "verification_status": "Verified",
+      "evidence_basis": "PRIMARY_PUBLIC_PAGE_OBSERVED"
+    },
+    {
+      "id": "source.public.gmedia.en",
+      "url": "https://gmedia.gov.sa/en/services/press-release",
+      "title": "General Authority for Media Regulation — Media Report",
+      "accessed_at": "2026-11-24",
+      "verification_status": "Verified",
+      "evidence_basis": "PRIMARY_PUBLIC_PAGE_OBSERVED"
     }
   ],
   "services": [
@@ -229,6 +245,72 @@
         }
       ],
       "steps": [
+        {
+          "id": "svc.media.report.public.step.1",
+          "title_ar": "الدخول على بوابة الخدمات الإلكترونية (منصة إعلام)",
+          "title_en": "Sign in to the e-services portal (Elaam platform)",
+          "description_ar": "",
+          "description_en": "",
+          "verification_status": "Verified",
+          "requirement_status": "UNKNOWN",
+          "source_ids": [
+            "source.public.gmedia.ar",
+            "source.public.gmedia.en"
+          ],
+          "conditions_ar": "",
+          "conditions_en": "",
+          "scope_ar": "خطوات ومعلومات عامة من صفحة الخدمة؛ قد تختلف تفاصيل النموذج بحسب الحالة.",
+          "scope_en": "General information from the service page; form details may vary by case.",
+          "order": 1,
+          "kind": "OFFICIAL_PUBLISHED_PROCEDURE",
+          "channel_ids": [
+            "svc.media.report.public.portal"
+          ]
+        },
+        {
+          "id": "svc.media.report.public.step.2",
+          "title_ar": "اختيار خدمة «بلاغ إعلامي»",
+          "title_en": "Choose the \"Media Report\" service",
+          "description_ar": "",
+          "description_en": "",
+          "verification_status": "Verified",
+          "requirement_status": "UNKNOWN",
+          "source_ids": [
+            "source.public.gmedia.ar",
+            "source.public.gmedia.en"
+          ],
+          "conditions_ar": "",
+          "conditions_en": "",
+          "scope_ar": "خطوات ومعلومات عامة من صفحة الخدمة؛ قد تختلف تفاصيل النموذج بحسب الحالة.",
+          "scope_en": "General information from the service page; form details may vary by case.",
+          "order": 2,
+          "kind": "OFFICIAL_PUBLISHED_PROCEDURE",
+          "channel_ids": [
+            "svc.media.report.public.portal"
+          ]
+        },
+        {
+          "id": "svc.media.report.public.step.3",
+          "title_ar": "استكمال البيانات المطلوبة",
+          "title_en": "Complete the required information",
+          "description_ar": "",
+          "description_en": "",
+          "verification_status": "Verified",
+          "requirement_status": "UNKNOWN",
+          "source_ids": [
+            "source.public.gmedia.ar",
+            "source.public.gmedia.en"
+          ],
+          "conditions_ar": "",
+          "conditions_en": "",
+          "scope_ar": "خطوات ومعلومات عامة من صفحة الخدمة؛ قد تختلف تفاصيل النموذج بحسب الحالة.",
+          "scope_en": "General information from the service page; form details may vary by case.",
+          "order": 3,
+          "kind": "OFFICIAL_PUBLISHED_PROCEDURE",
+          "channel_ids": [
+            "svc.media.report.public.portal"
+          ]
+        },
         {
           "id": "svc.media.report.historical.step.2",
           "title_ar": "مرحلة سابقة: صفحة الخدمة",
@@ -669,23 +751,24 @@
       ],
       "channels": [
         {
-          "id": "svc.media.report.channel.historical",
-          "title_ar": "رابط الخدمة المسجل سابقًا",
-          "title_en": "Previously recorded service entry",
+          "id": "svc.media.report.public.portal",
+          "title_ar": "بوابة الخدمات الإلكترونية (منصة إعلام)",
+          "title_en": "E-services portal (Elaam platform)",
           "description_ar": "",
           "description_en": "",
-          "verification_status": "Unverified",
+          "verification_status": "Verified",
           "requirement_status": "UNKNOWN",
           "source_ids": [
-            "source.historical.media.report"
+            "source.public.gmedia.ar",
+            "source.public.gmedia.en"
           ],
           "conditions_ar": "",
           "conditions_en": "",
-          "scope_ar": "مسار مرصود في توثيق سابق؛ يحتاج تحققًا حاليًا ولا يعمم على جميع الحالات.",
-          "scope_en": "Previously documented path; requires current verification and does not apply to every case.",
+          "scope_ar": "خطوات ومعلومات عامة من صفحة الخدمة؛ قد تختلف تفاصيل النموذج بحسب الحالة.",
+          "scope_en": "General information from the service page; form details may vary by case.",
           "order": null,
           "kind": "WEB_FORM",
-          "url": "https://perform.gmedia.gov.sa/dashboard/user/report/create"
+          "url": "https://e.gmedia.gov.sa/request?serviceId=4c96e290-16a1-498b-877f-4fb70099f139"
         }
       ],
       "drafting_guidance": [],

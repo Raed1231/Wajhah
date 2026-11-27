@@ -39,7 +39,7 @@ export default function ComplaintDraft({ serviceId, serviceName, language, langu
   }
 
   return <section className="complaint-draft guidance-card" aria-labelledby="draft-heading" aria-busy={pending}>
-    <h2 id="draft-heading">{t.draftTitle}</h2><p className="tool-intro" id="draft-help">{t.draftIntro}</p>{!serviceId && <p className="notice">{t.draftUnresolvedDestination}</p>}
+    <header className="tool-heading"><h2 id="draft-heading">{t.draftTitle}</h2><p className="tool-intro" id="draft-help">{t.draftIntro}</p></header>{!serviceId && <p className="notice">{t.draftUnresolvedDestination}</p>}
     {presentation.outdated && <p className="notice" role="status">{presentation.edited ? t.draftEditedOutdated : t.draftOutdated}{presentation.edited && record.serviceName && <> <span dir="auto">{record.serviceName}</span></>}</p>}
     {differentLanguage && <p className="notice">{t.draftLanguageNotice}</p>}
     {presentation.showEditor && <>
@@ -47,6 +47,7 @@ export default function ComplaintDraft({ serviceId, serviceName, language, langu
       <textarea id="complaint-draft" value={presentation.text} onChange={(event) => setRecord((previous) => ({ ...previous, text: event.target.value }))} disabled={pending} dir="auto" rows={14} maxLength={60000} aria-describedby="draft-help draft-review" />
       <p className="draft-review" id="draft-review">{t.draftReview}</p>
       {record.metadata.omitted_fields.length > 0 && <p className="tool-intro">{t.draftOmitted}: {record.metadata.omitted_fields.join('، ')}</p>}
+      {record.metadata.form_notes?.length > 0 && <div className="draft-form-notes"><h3>{t.draftFormNotes}</h3><ul>{record.metadata.form_notes.map((note, index) => <li key={index} dir="auto">{note}</li>)}</ul></div>}
       {record.metadata.warnings.length > 0 && <ul className="draft-warnings">{record.metadata.warnings.map((warning, index) => <li key={index} dir="auto">{warning}</li>)}</ul>}
     </>}
     {hasReview && <section className="facts-review" aria-labelledby="facts-review-heading">

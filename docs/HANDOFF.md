@@ -1,0 +1,79 @@
+# Wajhah — state of the project (hand-off, 27 Nov 2026)
+
+Written at the end of a long working session so the next session (Claude Code or anyone) can continue
+without the chat history. Rules are in `/CLAUDE.md`.
+
+## What exists and works
+
+### Site (`frontend/`)
+- Complaint → authority/service match (`MATCHED` / `NEEDS_CLARIFICATION` / `NOT_SUPPORTED`), follow-up chat,
+  complaint draft, service guidance page, accounts. Redesigned to a plain, human-made look
+  (backup of the old design: `_backups/v1-before-redesign`).
+- "افتح مع مساعد الإضافة" button hands the complaint, service id, authority and official URL to the
+  extension (`src/extension-bridge.js` → `extension/wajhah-bridge.js` → `background.js`).
+- Service guidance shows **observed_form** (what users of the extension saw on the real form: route, sections,
+  required/optional fields, list choices) with a "not an official source" note. Drafts show `form_notes`.
+
+### Extension (`extension/`)
+- Covered authorities (content scripts): tawasul.moe.gov.sa (education), 937.moh.gov.sa (health),
+  selfservice.hrsd.gov.sa (HR), misa.gov.sa / investsaudi.sa (investment), e.gmedia.gov.sa (media).
+  Test-only hosts: zatca.gov.sa, localhost.
+- Reader (`content.js`): fields with labels/required/options (incl. Choices.js/Form.io widgets, nested
+  required groups, transparent helper inputs skipped), up to 60 buttons/targets with card titles for
+  duplicate texts ("تقديم طلب — بلاغ إعلامي"), current tab marked "— القسم الحالي", maps, and
+  **upload boxes with no `<input type=file>`** (Form.io "أفلت الملفات … تصفح").
+- Side panel: page verdict (TARGET_FORM / OTHER_FORM / NAVIGATION / LOGIN), points at the next click,
+  per-field advice, fill one / fill all (only empty fields; never files, passwords, checkboxes, maps),
+  wrong-site warning, auto-follow (re-reads locally, calls the AI only when the page really changed —
+  including when a list loads its choices on first open).
+- Opt-in "ساعد غيرك" sends form structure to the knowledge base.
+
+### Backend (`backend/`)
+- `/page-guide`: Gemini answer → `sanitize()` enforces: no submit pointer while required fields are empty
+  («حفظ» counts as submit-like), keeps the next tab name in the text, page_type rules, drops placeholder
+  suggestions ("https://", "غير متوفر"), etc.
+- **Knowledge base** (`observations.py`, SQLite at `backend/data/observations.sqlite3`, git-ignored):
+  - One row per distinct shape of a page **section** (tab/step), not per visit. Same shape again →
+    `times_seen`/`last_seen` only. Changed section → new version of that section only.
+  - Rows are tagged with the Wajhah **service_id** from the hand-off (e.gmedia uses one `/request` page for
+    all its services). Tagged rows win; untagged rows are the fallback.
+  - Shown only after `WAJHAH_OBSERVATIONS_MIN_CONTRIBUTORS` distinct installs (default 1 locally; use 3+ in
+    production). `WAJHAH_OBSERVATIONS=off` disables it. Schema version 2 (`PRAGMA user_version`), migrates v1.
+  - Used by: service guidance (`observed_form`), chat facts, draft `form_notes`, and as an untrusted hint
+    (`untrusted_known_route`) to the page-guide model.
+
+## Proven live (real site, real Gemini, owner's Chrome, read-only)
+- e.gmedia.gov.sa journey: home → «البلاغ الاعلامى» filter → «تقديم طلب — بلاغ إعلامي» → form.
+  Gemini pointed at the right element at every step and at the next tab in order:
+  بيانات أولية → التصنيف → تفاصيل البلاغ → المرفقات → تعهُّد.
+- Duplicates are not stored twice (home seen 4×, one row, `times_seen` 4).
+- Form now stored as 5 sections / 11 fields, tagged `svc.media.report`; guidance shows it whole.
+- Attachments tab read correctly (first attachment required).
+- Lazy lists (read by opening, nothing chosen): التصنيف الرئيسي = التراخيص، المحتوى، البث، العاملون في قطاع
+  الإعلام; فئة البلاغ = منصات، مواقع إلكترونية، واقعة ميدانية.
+- The real final button on that form is «تقديم الطلب» (disabled until valid); «حفظ» saves a request.
+
+## Not yet proven
+- The service id reaching the backend from the **installed** extension in the owner's Chrome
+  (proven in the Playwright test; live check needs: reload extension, enable «ساعد غيرك», press
+  «حلّل هذه الصفحة» once on e.gmedia, then the `/` row for `svc.media.report` should get `times_seen + 1`
+  and no untagged row should appear).
+- Real Gemini answers after the latest sanitize changes (next-tab wording, «حفظ» rule, placeholder drop).
+- Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
+
+## Left to do (owner's priorities)
+1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist
+   (`backend/tests/live_benchmark.py` is the starting point).
+2. Release: Chrome Web Store listing, privacy policy, remove test hosts, Vercel deploy, hosted database
+   for observations, rate limiting, `MIN_CONTRIBUTORS` ≥ 3.
+3. Optional: a review tool to promote confirmed observations into `service_information.json`.
+4. Maybe: guided choosing inside Choices widgets (now manual by design: `custom_widget`).
+
+## Gotchas learned the hard way
+- Run backend tests from `backend/`.
+- Uvicorn without `--reload` keeps old code in memory after files change.
+- Claude in Chrome cannot click inside the extension side panel or open `chrome://` pages; computer use sees
+  Chrome read-only. Use Playwright (`extension/dev/`) for panel behaviour.
+- For live API tests from the browser, a tab on `http://localhost:8000/docs` can `fetch('/page-guide')`
+  same-origin; there is no CORS on the backend (the extension uses host permissions).
+- Gov sites log out when the laptop sleeps; the owner must sign in again.

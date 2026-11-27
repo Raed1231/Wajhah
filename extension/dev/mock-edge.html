@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>حالات حدّية (من اختبار صفحات عامة)</title>
+<style>.sr{position:absolute;left:-9999px}</style></head>
+<body>
+<div id="cookie-banner"><button type="button">قبول ملفات الارتباط</button></div>
+<form id="main">
+  <h2>نموذج</h2>
+  <label for="z">اختر&#8203; الفرع&#8203;</label><input id="z" type="text">
+  <label for="ro1">رقم الطلب</label><input id="ro1" type="text" readonly value="A-1">
+  <label for="ro2">تاريخ الموعد</label><input id="ro2" type="text" readonly>
+  <input name="giraffe" class="sr" type="text" tabindex="-1">
+  <div aria-hidden="true" style="clip:rect(0,0,0,0);position:absolute"><label>honey</label><input id="honey" type="text" style="position:static;width:100px;height:20px"></div>
+  <fieldset><legend>المرفقات المتوفرة</legend>
+    <label><input type="checkbox"> فاتورة</label><label><input type="checkbox"> عقد</label>
+  </fieldset>
+  <div><label><input type="radio" id="r1" name="a1"> أ</label></div>
+  <div><input type="radio" name="g2"> <label>ذكر</label></div><div><input type="radio" name="g2"> <label>أنثى</label></div>
+  <div class="combo"><div class="x-placeholder">اختر المنطقة</div><input role="combobox" id="react-select-3-input" aria-autocomplete="list"></div>
+  <style>.css-star::after{content:" *";color:red}</style>
+  <label class="css-star" for="cs1">الاسم الكامل</label><input id="cs1" type="text">
+  <div class="form-group required"><label for="cs2">المدينة</label><input id="cs2" type="text"></div>
+  <label for="cs3">ملاحظات</label><input id="cs3" type="text">
+  <div class="fg"><div class="qt"><span>اسم الجهة: *</span></div><div class="inp"><input type="text" id="mw1" name="ctl00$ctl48$q1$txtAnswer"></div></div>
+  <div class="fg"><div class="qt"><span>المسمى الوظيفي</span></div><div class="inp"><input type="text" id="mw2" name="ctl00$ctl48$q2$txtAnswer"></div></div>
+  <fieldset disabled><label for="dis1">حقل معطّل</label><input id="dis1" type="text"></fieldset>
+  <button type="button">إرسال</button>
+</form>
+<aside class="rating-region"><form><label><input type="checkbox"> مكتوب بشكل جيد</label><textarea placeholder="أخبرنا عن تجربتك"></textarea></form></aside>
+
+  <!-- Form.io with Choices.js, as on e.gmedia.gov.sa: an empty hidden <select>, the options in the
+       widget's own list, and a transparent "autocomplete" helper input the user never sees. -->
+  <div class="form-group formio-component formio-component-select required">
+    <label class="col-form-label">نوع المخالف</label>
+    <div class="choices form-group formio-choices" role="combobox" tabindex="0">
+      <div class="choices__inner"><select class="form-control choices__input" hidden tabindex="-1"></select>
+        <div class="choices__list choices__list--single"><div class="choices__item choices__placeholder">اختر</div></div></div>
+      <div class="choices__list choices__list--dropdown" style="visibility:hidden"><div class="choices__list" role="listbox">
+        <div class="choices__item choices__item--choice" role="option">Establishment - منشأة</div>
+        <div class="choices__item choices__item--choice" role="option">Individual - فرد</div></div></div>
+    </div>
+    <input class="formio-select-autocomplete-input" type="text" aria-label="autocomplete" tabindex="-1" style="opacity:0;position:absolute;width:300px;height:30px">
+  </div>
+  <!-- A dependent list before its parent is chosen: Choices shows a "no choices" line, not an option. -->
+  <div class="form-group formio-component formio-component-select required">
+    <label class="col-form-label">التصنيف الرئيسي</label>
+    <div class="choices form-group formio-choices" role="combobox" tabindex="0">
+      <div class="choices__inner"><select class="form-control choices__input" hidden tabindex="-1"></select>
+        <div class="choices__list choices__list--single"><div class="choices__item choices__placeholder">اختر</div></div></div>
+      <div class="choices__list choices__list--dropdown" style="visibility:hidden"><div class="choices__list" role="listbox">
+        <div class="choices__item choices__item--choice has-no-choices">No choices to choose from</div></div></div>
+    </div>
+  </div>
+</body></html>

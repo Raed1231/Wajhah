@@ -1,0 +1,301 @@
+"""The shared knowledge of authority forms: what is kept, who sees it, and where it is used."""
+import importlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import observations  # noqa: E402
+from page_guide import PageSnapshot  # noqa: E402
+
+HOME = 'https://tawasul.moe.gov.sa/Index'
+SERVICES = 'https://tawasul.moe.gov.sa/Services?ref=abc#top'
+FORM = 'https://tawasul.moe.gov.sa/Tickets/12345/New'
+
+
+def page(url, title, fields=(), targets=(), headings=()):
+    return PageSnapshot.model_validate({'url': url, 'title': title, 'headings': list(headings), 'fields': list(fields),
+                                        'targets': list(targets), 'buttons': [], 'messages': []})
+
+
+FIELDS = [
+    {'ref': 'f1', 'label': 'تصنيف الشكوى', 'kind': 'select', 'required': True, 'filled': True,
+     'options': ['اختر', 'الرسوم الدراسية', 'النقل المدرسي']},
+    {'ref': 'f2', 'label': 'تفاصيل الشكوى', 'kind': 'textarea', 'required': True, 'filled': False, 'max_length': 300},
+    {'ref': 'f3', 'label': 'رقم الجوال', 'kind': 'tel', 'required': True, 'filled': False},
+    {'ref': 'f4', 'label': 'ملاحظات', 'kind': 'text', 'required': False, 'filled': False},
+]
+
+
+class Store(unittest.TestCase):
+    def setUp(self):
+        self.path = Path(tempfile.mkdtemp()) / 'obs.sqlite3'
+        self.patches = [patch.object(observations, 'DB_PATH', self.path), patch.object(observations, 'MIN_CONTRIBUTORS', 1)]
+        for item in self.patches:
+            item.start()
+
+    def tearDown(self):
+        for item in self.patches:
+            item.stop()
+
+    def journey(self, who='install-aaaaaaaaaaaaaaaa'):
+        home = page(HOME, 'تواصل', targets=[{'ref': 'c1', 'text': 'الخدمات'}])
+        services = page(SERVICES, 'الخدمات', targets=[{'ref': 'c2', 'text': 'تقديم شكوى'}])
+        form = page(FORM, 'نموذج شكوى', fields=FIELDS, headings=['مرحبًا محمد', 'تقديم شكوى'])
+        observations.record(home, {'page_type': 'NAVIGATION', 'highlight_ref': 'c1'}, who)
+        observations.record(services, {'page_type': 'NAVIGATION', 'highlight_ref': 'c2'}, who, {'url': HOME, 'step': 'الخدمات'})
+        observations.record(form, {'page_type': 'TARGET_FORM', 'highlight_ref': ''}, who, {'url': SERVICES, 'step': 'تقديم شكوى'})
+
+    def dump(self):
+        connection = sqlite3.connect(self.path)
+        return {table: connection.execute(f'SELECT * FROM {table}').fetchall()
+                for table in ('shapes', 'shape_seen_by', 'texts_seen_by', 'steps')}
+
+    def test_only_structure_is_kept(self):
+        self.journey()
+        everything = json.dumps(self.dump(), ensure_ascii=False)
+        self.assertNotIn('ref=abc', everything)
+        self.assertNotIn('install-aaaaaaaaaaaaaaaa', everything)  # only a salted hash
+        self.assertNotIn('"filled"', everything)
+        self.assertIn('/Tickets/:id/New', everything)
+
+    def test_the_same_form_again_adds_nothing_new(self):
+        self.journey('install-aaaaaaaaaaaaaaaa')
+        before = {table: len(rows) for table, rows in self.dump().items()}
+        self.journey('install-aaaaaaaaaaaaaaaa')
+        after = {table: len(rows) for table, rows in self.dump().items()}
+        self.assertEqual(before, after)
+        form = observations.form_knowledge({'tawasul.moe.gov.sa'})['form']
+        self.assertEqual((form['observations'], form['contributors'], form['versions']), (2, 1, 1))
+
+    def test_another_user_confirms_without_a_new_copy(self):
+        self.journey('install-aaaaaaaaaaaaaaaa')
+        self.journey('install-bbbbbbbbbbbbbbbb')
+        self.assertEqual(len(self.dump()['shapes']), 3)  # home, services, form: one shape each
+        self.assertEqual(observations.form_knowledge({'tawasul.moe.gov.sa'})['form']['contributors'], 2)
+
+    def test_a_changed_form_is_kept_as_a_new_version_and_shown(self):
+        self.journey()
+        changed = [dict(field) for field in FIELDS]
+        changed[0]['options'] = ['اختر', 'الرسوم الدراسية', 'النقل المدرسي', 'المناهج']
+        observations.record(page(FORM, 'نموذج شكوى', fields=changed), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        form = observations.form_knowledge({'tawasul.moe.gov.sa'})['form']
+        self.assertEqual(form['fields'][0]['options'], ['اختر', 'الرسوم الدراسية', 'النقل المدرسي', 'المناهج'])
+        self.assertEqual(form['versions'], 2)
+
+    def test_route_and_fields_of_the_form(self):
+        self.journey()
+        knowledge = observations.form_knowledge({'tawasul.moe.gov.sa'})
+        self.assertEqual([step['click'] for step in knowledge['route']], ['الخدمات', 'تقديم شكوى'])
+        self.assertEqual([field['label'] for field in knowledge['form']['fields']], ['تصنيف الشكوى', 'تفاصيل الشكوى', 'رقم الجوال', 'ملاحظات'])
+        text = observations.describe(knowledge)
+        self.assertIn('«الخدمات» ← «تقديم شكوى»', text)
+        self.assertIn('الحقول الإلزامية: تصنيف الشكوى، تفاصيل الشكوى، رقم الجوال', text)
+        self.assertIn('الرسوم الدراسية', text)
+        self.assertNotIn('اختر،', text)
+
+    def test_other_hosts_see_nothing(self):
+        self.journey()
+        self.assertIsNone(observations.form_knowledge({'937.moh.gov.sa'}))
+
+    def test_with_a_threshold_one_install_is_not_enough(self):
+        with patch.object(observations, 'MIN_CONTRIBUTORS', 2):
+            self.journey('install-aaaaaaaaaaaaaaaa')
+            self.assertIsNone(observations.form_knowledge({'tawasul.moe.gov.sa'}))
+            self.journey('install-bbbbbbbbbbbbbbbb')
+            form = observations.form_knowledge({'tawasul.moe.gov.sa'})['form']
+            self.assertEqual(form['contributors'], 2)
+
+    def test_a_heading_with_a_name_needs_several_installs(self):
+        with patch.object(observations, 'MIN_CONTRIBUTORS', 2):
+            self.journey('install-aaaaaaaaaaaaaaaa')
+            other = page(FORM, 'نموذج شكوى', fields=FIELDS, headings=['مرحبًا سارة', 'تقديم شكوى'])
+            observations.record(other, {'page_type': 'TARGET_FORM'}, 'install-bbbbbbbbbbbbbbbb')
+            headings = observations.form_knowledge({'tawasul.moe.gov.sa'})['form']['headings']
+            self.assertEqual(headings, ['تقديم شكوى'])
+
+    def test_the_model_gets_the_known_route_as_a_hint(self):
+        self.journey()
+        import page_guide
+        request = page_guide.GuideRequest.model_validate({'page': {'url': HOME, 'title': 'تواصل', 'fields': [], 'buttons': [], 'messages': []}})
+        payload = json.loads(page_guide._model_payload(request))
+        self.assertIn('«الخدمات» ← «تقديم شكوى»', payload['untrusted_known_route'])
+
+    def test_switched_off(self):
+        with patch.object(observations, 'ENABLED', False):
+            self.journey()
+        self.assertFalse(self.path.exists())
+
+
+class Endpoints(Store):
+    def setUp(self):
+        super().setUp()
+        from fastapi.testclient import TestClient
+        import main
+        self.client = TestClient(main.app)
+
+    def guide(self, **extra):
+        from types import SimpleNamespace
+        answer = {'page_summary': 'نموذج.', 'advice': [], 'next_step': '', 'answer': '', 'warnings': [], 'page_type': 'TARGET_FORM'}
+        async def fake(**_):
+            return SimpleNamespace(text=json.dumps(answer, ensure_ascii=False))
+        sdk = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=fake)))
+        import ai_gateway
+        with patch.object(ai_gateway, 'get_client', return_value=sdk), patch.dict(os.environ, {'GEMINI_API_KEY': 'test'}):
+            body = {'page': {'url': FORM, 'title': 'نموذج شكوى', 'fields': FIELDS, 'buttons': [], 'messages': []}, **extra}
+            return self.client.post('/page-guide', json=body)
+
+    def count(self):
+        return sqlite3.connect(self.path).execute('SELECT SUM(times_seen) FROM shapes').fetchone()[0] or 0 if self.path.exists() else 0
+
+    def test_nothing_is_kept_without_the_opt_in(self):
+        self.assertEqual(self.guide().status_code, 200)
+        self.assertEqual(self.count(), 0)
+
+    def test_opt_in_keeps_one_observation(self):
+        self.assertEqual(self.guide(share=True, contributor='install-aaaaaaaaaaaaaaaa').status_code, 200)
+        self.assertEqual(self.count(), 1)
+
+    def test_a_malformed_contributor_is_refused(self):
+        self.assertEqual(self.guide(share=True, contributor='x').status_code, 422)
+
+    def test_service_guidance_shows_the_observed_form(self):
+        self.journey()
+        body = self.client.get('/services/svc.education.complaint/guidance').json()
+        self.assertEqual(body['observed_form']['route'], ['الخدمات', 'تقديم شكوى'])
+        self.assertEqual(body['observed_form']['fields'][0]['options'], ['الرسوم الدراسية', 'النقل المدرسي'])
+
+    def test_guidance_without_observations_has_none(self):
+        self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['observed_form'])
+
+    def test_draft_notes_come_from_the_observed_form(self):
+        self.journey()
+        import complaint_drafts
+        notes = complaint_drafts.form_notes('svc.education.complaint', 'س' * 400, True)
+        self.assertTrue(any('يقبل 300 حرفًا' in note for note in notes), notes)
+        self.assertTrue(any('الرسوم الدراسية' in note for note in notes), notes)
+        self.assertTrue(any('رقم الجوال' in note for note in notes), notes)
+        self.assertEqual(complaint_drafts.form_notes('svc.media.report', 'x', True), [])
+
+    def test_chat_facts_include_the_observed_form(self):
+        self.journey()
+        import conversation
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import test_conversation as existing
+        facts = conversation._catalog(conversation._open(existing.seed()), 'ar')
+        self.assertIn('observed_form', facts)
+        self.assertIn('تقديم شكوى', facts['observed_form'])
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+GMEDIA_FORM = 'https://e.gmedia.gov.sa/request'
+
+
+def tab(current, fields, tabs=('بيانات أولية', 'التصنيف', 'المرفقات')):
+    targets = [{'ref': f'c{index}', 'text': name + (' — القسم الحالي' if name == current else '')} for index, name in enumerate(tabs)]
+    return page(GMEDIA_FORM, 'الهيئة العامة لتنظيم الإعلام', fields=fields, targets=targets, headings=['بلاغ إعلامي'])
+
+
+TAB_FIELDS = {
+    'بيانات أولية': [{'ref': 'f1', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': False, 'options': ['منشأة', 'فرد']}],
+    'التصنيف': [{'ref': 'f2', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False}],
+    'المرفقات': [{'ref': 'f3', 'label': 'مرفق البلاغ الأول', 'kind': 'file', 'required': True, 'filled': False},
+                 {'ref': 'f4', 'label': 'مرفق البلاغ الثاني', 'kind': 'file', 'required': False, 'filled': False}],
+}
+
+
+class Sections(Store):
+    """A form in tabs is one form with sections, not a form that changes every time a tab is opened."""
+
+    def walk(self, who='install-aaaaaaaaaaaaaaaa', service=''):
+        for name, fields in TAB_FIELDS.items():
+            observations.record(tab(name, fields), {'page_type': 'TARGET_FORM'}, who, None, service)
+
+    def test_tabs_are_sections_of_one_form(self):
+        self.walk()
+        form = observations.form_knowledge({'e.gmedia.gov.sa'})['form']
+        self.assertEqual(form['sections'], ['بيانات أولية', 'التصنيف', 'المرفقات'])
+        self.assertEqual([field['label'] for field in form['fields']], ['نوع المخالف', 'التصنيف الرئيسي', 'مرفق البلاغ الأول', 'مرفق البلاغ الثاني'])
+        self.assertEqual(form['fields'][2]['section'], 'المرفقات')
+        self.assertEqual(form['versions'], 1)
+
+    def test_walking_the_tabs_again_stores_nothing_new(self):
+        self.walk()
+        before = {table: len(rows) for table, rows in self.dump().items()}
+        self.walk()
+        self.assertEqual(before, {table: len(rows) for table, rows in self.dump().items()})
+        self.assertEqual(observations.form_knowledge({'e.gmedia.gov.sa'})['form']['observations'], 2)
+
+    def test_a_changed_tab_is_a_new_version_of_that_tab_only(self):
+        self.walk()
+        changed = [*TAB_FIELDS['التصنيف'], {'ref': 'f9', 'label': 'التصنيف الفرعي', 'kind': 'select', 'required': True, 'filled': False}]
+        observations.record(tab('التصنيف', changed), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        form = observations.form_knowledge({'e.gmedia.gov.sa'})['form']
+        self.assertEqual([field['label'] for field in form['fields']],
+                         ['نوع المخالف', 'التصنيف الرئيسي', 'التصنيف الفرعي', 'مرفق البلاغ الأول', 'مرفق البلاغ الثاني'])
+        self.assertEqual(form['versions'], 2)
+        self.assertEqual(len(self.dump()['shapes']), 4)
+
+    def test_describe_names_the_sections(self):
+        self.walk()
+        text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))
+        self.assertIn('«بيانات أولية» ← «التصنيف» ← «المرفقات»', text)
+        self.assertIn('مرفق البلاغ الأول (المرفقات)', text)
+
+    def test_a_section_judged_off_topic_is_left_out(self):
+        self.walk()
+        observations.record(tab('تعهد', [{'ref': 'f7', 'label': 'أقر', 'kind': 'checkbox', 'required': True, 'filled': False}],
+                                tabs=('بيانات أولية', 'تعهد')), {'page_type': 'OTHER_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        form = observations.form_knowledge({'e.gmedia.gov.sa'})['form']
+        self.assertNotIn('أقر', [field['label'] for field in form['fields']])
+
+
+class ServiceTags(Store):
+    """One portal page (/request) serves many services; a hand-off from Wajhah says which one this is."""
+
+    def test_the_tagged_service_wins_over_a_later_untagged_form(self):
+        media = [{'ref': 'f1', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': False}]
+        games = [{'ref': 'f1', 'label': 'اسم اللعبة', 'kind': 'text', 'required': True, 'filled': False}]
+        observations.record(page(GMEDIA_FORM, 'نموذج', fields=media), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa', None, 'svc.media.report')
+        observations.record(page(GMEDIA_FORM, 'نموذج', fields=games), {'page_type': 'TARGET_FORM'}, 'install-bbbbbbbbbbbbbbbb')
+        tagged = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.media.report')['form']
+        self.assertEqual([field['label'] for field in tagged['fields']], ['نوع المخالف'])
+        self.assertEqual(tagged['service_id'], 'svc.media.report')
+        # Another service on the same host never gets the media form; it only falls back to untagged rows.
+        other = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.other')['form']
+        self.assertEqual([field['label'] for field in other['fields']], ['اسم اللعبة'])
+
+
+class Migration(unittest.TestCase):
+    def test_a_store_from_before_sections_keeps_its_rows(self):
+        path = Path(tempfile.mkdtemp()) / 'old.sqlite3'
+        old = sqlite3.connect(path)
+        old.executescript('''
+            CREATE TABLE shapes (host TEXT NOT NULL, path TEXT NOT NULL, signature TEXT NOT NULL, page_type TEXT NOT NULL,
+                structure TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, times_seen INTEGER NOT NULL,
+                PRIMARY KEY (host, path, signature));
+            CREATE TABLE shape_seen_by (host TEXT, path TEXT, signature TEXT, contributor TEXT, PRIMARY KEY (host, path, signature, contributor));
+            CREATE TABLE texts_seen_by (host TEXT, path TEXT, text TEXT, contributor TEXT, PRIMARY KEY (host, path, text, contributor));
+            CREATE TABLE steps (host TEXT, path TEXT, from_host TEXT, from_path TEXT, came_by TEXT, contributor TEXT, last_seen TEXT,
+                PRIMARY KEY (host, path, from_host, from_path, came_by, contributor));''')
+        structure = json.dumps({'title': 'نموذج', 'headings': [], 'fields': [{'label': 'التفاصيل', 'kind': 'textarea', 'required': True, 'options': [], 'max_length': None}]})
+        old.execute("INSERT INTO shapes VALUES ('e.gmedia.gov.sa', '/request', 'sig', 'TARGET_FORM', ?, '2026-11-01', '2026-11-01', 3)", (structure,))
+        old.execute("INSERT INTO shape_seen_by VALUES ('e.gmedia.gov.sa', '/request', 'sig', 'who')")
+        old.execute("INSERT INTO steps VALUES ('e.gmedia.gov.sa', '/request', 'e.gmedia.gov.sa', '/', 'تقديم طلب', 'who', '2026-11-01')")
+        old.commit()
+        old.close()
+        with patch.object(observations, 'DB_PATH', path), patch.object(observations, 'MIN_CONTRIBUTORS', 1):
+            knowledge = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.media.report')
+            self.assertEqual(knowledge['form']['fields'][0]['label'], 'التفاصيل')
+            self.assertEqual(knowledge['form']['observations'], 3)
+            self.assertEqual(knowledge['route'][0]['click'], 'تقديم طلب')
+            self.assertEqual(sqlite3.connect(path).execute('PRAGMA user_version').fetchone()[0], observations.SCHEMA)

@@ -14,6 +14,7 @@ from body_limits import RequestBodyLimit
 from conversation import attach_conversation, install_follow_up
 from complaint_drafts import router as drafts_router
 from service_guidance import router as guidance_router
+from page_guide import router as page_guide_router
 from request_deadline import RequestDeadline
 
 from ai_gateway import close_client, generate
@@ -174,6 +175,7 @@ app.include_router(attachments_router)
 app.include_router(analysis_router)
 app.include_router(guidance_router)
 app.include_router(drafts_router)
+app.include_router(page_guide_router)
 app.include_router(accounts_router)
 
 

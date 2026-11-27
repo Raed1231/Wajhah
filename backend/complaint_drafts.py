@@ -117,9 +117,36 @@ def compose_draft(state, language, *, reviewed_facts=None, review_context_id_val
     if len(draft) > MAX_DRAFT_TEXT:
         raise ServiceError('DRAFT_CONTEXT_LIMIT', 409, 'سياق الشكوى يتجاوز حد إنشاء المسودة. ابدأ شكوى جديدة مختصرة.')
     return {'draft_text': draft, 'language': language, 'service_id': service['id'] if service else None,
+            'form_notes': form_notes(service['id'], draft, ar) if service else [],
             'source_fact_count': 1,
             'omitted_fields': omitted, 'warnings': warnings,
             'conversation_turn_count': state.turn_count}
+
+
+def form_notes(service_id, draft, ar=True):
+    """What the authority's form, as extension users last saw it, asks beyond this draft."""
+    from service_guidance import observed_form
+    form = observed_form(service_id)
+    if not form:
+        return []
+    notes = []
+    long_text = [field for field in form['fields'] if field['kind'] == 'textarea' and field['max_length']]
+    for field in long_text:
+        if len(draft) > field['max_length']:
+            notes.append(f"حقل «{field['label']}» في النموذج يقبل {field['max_length']} حرفًا، والمسودة {len(draft)} حرفًا؛ اختصرها قبل اللصق." if ar else
+                         f"The form's \"{field['label']}\" field takes {field['max_length']} characters and this draft has {len(draft)}; shorten it before pasting.")
+    for field in form['fields']:
+        if field['kind'] in ('text',) and field['max_length'] and field['required'] and any(word in field['label'] for word in ('عنوان', 'موضوع', 'Subject', 'Title')):
+            notes.append(f"«{field['label']}» في النموذج بحد أقصى {field['max_length']} حرفًا." if ar else f"\"{field['label']}\" on the form is limited to {field['max_length']} characters.")
+    for field in form['fields']:
+        if field['kind'] == 'select' and field['options']:
+            notes.append(f"ستختار «{field['label']}» من: {'، '.join(field['options'][:8])}." if ar else f"You will pick \"{field['label']}\" from: {', '.join(field['options'][:8])}.")
+    personal = [field['label'] for field in form['fields'] if field['required'] and field['kind'] in ('tel', 'email', 'number')]
+    if personal:
+        notes.append(('جهّز أيضًا: ' if ar else 'Also have ready: ') + ('، ' if ar else ', ').join(personal) + '.')
+    notes.append((f"هذه ملاحظات من شكل النموذج كما رآه مستخدمو الإضافة آخر مرة (\u2066{form['last_seen']}\u2069)، وقد يتغيّر." if ar else
+                  f"These notes come from the form as extension users last saw it ({form['last_seen']}); it may change."))
+    return notes
 
 
 @router.post('/complaint-draft')

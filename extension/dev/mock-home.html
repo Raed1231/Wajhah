@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>الرئيسية (صفحة تجريبية تحاكي الصفحة الرئيسية لتواصل)</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; margin: 0; } nav a { margin: 0 12px; }
+    .cards { display: flex; gap: 16px; padding: 24px; flex-wrap: wrap; }
+    .sc { width: 220px; border: 1px solid #9bc; border-radius: 10px; padding: 14px; }
+  </style>
+</head>
+<body>
+  <nav><a href="../index#about">عن تواصل</a><a href="../index#services">التذاكر</a><a href="#!">تسجيل الدخول</a></nav>
+  <h1>مرحباً بكم في خدمة تواصل الإلكتروني</h1>
+  <input type="text" aria-label="بحث في الأسئلة الشائعة"><button type="button">بحث</button>
+  <h2>صوت المستفيد</h2>
+  <!-- Cards are plain divs with a heading: the click handler is attached by script, not by markup. -->
+  <div class="cards">
+    <div class="sc"><div><h5>استفسار</h5><p>رفع ومتابعة استفسارات المستفيدين</p></div></div>
+    <div class="sc"><div><h5>اقتراح</h5><p>إيصال مقترحات المهتمين بالتعليم</p></div></div>
+    <div class="sc"><div><h5>شكوى</h5><p>رفع الشكاوى ومتابعتها بإشراف لجنة عليا</p></div></div>
+    <div class="sc"><div><h5>لقاء</h5><p>تيسير لقاء المستفيدين بمسؤولي الوزارة</p></div></div>
+  </div>
+</body>
+</html>

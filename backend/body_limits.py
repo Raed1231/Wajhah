@@ -14,7 +14,7 @@ class RequestBodyLimit:
         path = scope.get('path')
         multipart = path in {'/attachments', '/analyze-attachment', '/route-with-attachment'}
         account = path.startswith('/auth/') or path == '/profile'
-        if not account and (scope.get('method') != 'POST' or not (multipart or path in {'/route', '/follow-up', '/complaint-draft'})):
+        if not account and (scope.get('method') != 'POST' or not (multipart or path in {'/route', '/follow-up', '/complaint-draft', '/page-guide'})):
             return await self.app(scope, receive, send)
         limit = 16 * 1024 if account else 6 * 1024 * 1024 if multipart else 512 * 1024 if path in {'/follow-up', '/complaint-draft'} else 256 * 1024
         buffer, total = bytearray(), 0

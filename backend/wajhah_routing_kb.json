@@ -2098,7 +2098,7 @@
       "id": "ch.media.url.002",
       "authority_id": "auth.gmedia",
       "kind": "WEBSITE",
-      "url": "https://perform.gmedia.gov.sa/",
+      "url": "https://e.gmedia.gov.sa/",
       "contact_value": null,
       "official_status": "REPORTED_OFFICIAL",
       "verification_state": "REPORTED_OBSERVED_NOT_RECHECKED",
@@ -2108,14 +2108,17 @@
           "sec.media.sources"
         ],
         "evidence_basis": "REPORTED_DIRECT_OBSERVATION",
-        "confidence_reported": "HIGH"
+        "confidence_reported": "HIGH",
+        "checked_at": "2026-11-24",
+        "checked_from": "https://gmedia.gov.sa/ar/services/press-release",
+        "note": "perform.gmedia.gov.sa no longer resolves; the authority service page now links here."
       }
     },
     {
       "id": "ch.media.url.004",
       "authority_id": "auth.gmedia",
       "kind": "WEB_FORM",
-      "url": "https://perform.gmedia.gov.sa/dashboard/user/report/create",
+      "url": "https://e.gmedia.gov.sa/request?serviceId=4c96e290-16a1-498b-877f-4fb70099f139",
       "contact_value": null,
       "official_status": "REPORTED_OFFICIAL",
       "verification_state": "REPORTED_OBSERVED_NOT_RECHECKED",
@@ -2125,7 +2128,10 @@
           "sec.media.sources"
         ],
         "evidence_basis": "REPORTED_DIRECT_OBSERVATION",
-        "confidence_reported": "HIGH"
+        "confidence_reported": "HIGH",
+        "checked_at": "2026-11-24",
+        "checked_from": "https://gmedia.gov.sa/ar/services/press-release",
+        "note": "perform.gmedia.gov.sa no longer resolves; the authority service page now links here."
       }
     },
     {

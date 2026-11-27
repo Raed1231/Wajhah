@@ -218,3 +218,39 @@ test('both interface languages provide matching keys and all error translations'
     for (const key of ['required', 'tooLong', 'fileLarge', 'fileEmpty', 'fileContent', 'fileType', 'invalidPdf', 'encryptedPdf', 'pdfPageLimit', 'invalidImage', 'invalidHistory', 'invalidRequest', 'aiUnavailable', 'aiOverloaded', 'aiTimeout', 'aiConnection', 'invalidRoute', 'retrySubmission', 'serverUnavailable', 'rateLimit', 'requestFailed', 'network', 'invalidResponse', 'attachmentHistory', 'followupAttachment', 'timeout', 'canceled']) assert.ok(language[key], key)
   }
 })
+
+test('the observed form is read from guidance, and a malformed one is dropped instead of breaking the page', async () => {
+  const { normalizeGuidance } = await import('../src/api.js')
+  const { readFileSync } = await import('node:fs')
+  const payload = JSON.parse(readFileSync(new URL('./guidance-fixture.json', import.meta.url), 'utf8'))
+  const guidance = normalizeGuidance(payload, 'svc.education.complaint', 'ar')
+  assert.deepEqual(guidance.observed_form.route, ['الخدمات', 'تقديم شكوى'])
+  assert.equal(guidance.observed_form.fields[1].max_length, 300)
+  assert.deepEqual(guidance.observed_form.fields[0].options, ['الرسوم الدراسية', 'النقل المدرسي'])
+  for (const broken of [null, 'x', { route: [], fields: 'no' }, { route: [], fields: [{ label: '' }] }]) {
+    assert.equal(normalizeGuidance({ ...payload, observed_form: broken }, 'svc.education.complaint', 'ar').observed_form, null)
+  }
+})
+
+test('a form in tabs keeps its section names, and an older payload without them still works', async () => {
+  const { normalizeGuidance } = await import('../src/api.js')
+  const { readFileSync } = await import('node:fs')
+  const payload = JSON.parse(readFileSync(new URL('./guidance-fixture.json', import.meta.url), 'utf8'))
+  const tabbed = { ...payload.observed_form, sections: ['بيانات أولية', 'المرفقات', 7], fields: [
+    { label: 'نوع المخالف', kind: 'select', required: true, options: [], section: 'بيانات أولية' },
+    { label: 'مرفق البلاغ الأول', kind: 'file', required: true, options: [], section: 'المرفقات' }] }
+  const form = normalizeGuidance({ ...payload, observed_form: tabbed }, 'svc.education.complaint', 'ar').observed_form
+  assert.deepEqual(form.sections, ['بيانات أولية', 'المرفقات'])
+  assert.equal(form.fields[1].section, 'المرفقات')
+  const old = normalizeGuidance(payload, 'svc.education.complaint', 'ar').observed_form
+  assert.deepEqual(old.sections, [])
+  assert.equal(old.fields[0].section, '')
+})
+
+test('draft form notes are optional and bounded', async () => {
+  const { normalizeComplaintDraft } = await import('../src/api.js')
+  const base = { draft_text: 'نص', language: 'ar', service_id: 'svc.education.complaint', source_fact_count: 1, omitted_fields: [], warnings: [], conversation_turn_count: 1 }
+  const options = { serviceId: 'svc.education.complaint', language: 'ar', turnCount: 1 }
+  assert.deepEqual(normalizeComplaintDraft(base, options).form_notes, [])
+  assert.deepEqual(normalizeComplaintDraft({ ...base, form_notes: ['جهّز رقم الجوال.'] }, options).form_notes, ['جهّز رقم الجوال.'])
+})

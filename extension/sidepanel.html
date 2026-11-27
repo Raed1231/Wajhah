@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>وجهة — مرشد التعبئة</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="bar">
+    <svg class="mark" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M23.5 8.5 18 18l-9.5 5.5L14 14Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M23.5 8.5 14 14l4 4Z" fill="currentColor"/></svg>
+    <strong>وجهة</strong>
+    <span class="tag">نسخة تجريبية</span>
+    <span id="site" class="site" title="الصفحة المفتوحة في هذا التبويب"></span>
+  </header>
+
+  <section id="consent" class="consent" hidden>
+    <h2>قبل أن نبدأ: ماذا يُرسَل؟</h2>
+    <p class="consent-lead">لكي أرشدك، تقرأ الإضافة <strong>الصفحة المفتوحة في هذا التبويب</strong> (على موقع الجهة فقط) وتُرسل وصفها إلى خادم وجهة، ثم إلى نموذج الذكاء الاصطناعي.</p>
+
+    <h3>يُرسَل</h3>
+    <ul>
+      <li>عناوين الحقول وأنواعها وهل هي إلزامية أو معبّأة، والقوائم وخياراتها.</li>
+      <li>نصوص العناوين والأزرار والروابط ورسائل التنبيه الظاهرة في الصفحة.</li>
+      <li>نص شكواك الذي في الخانة أدناه.</li>
+    </ul>
+
+    <h3>لا يُرسَل</h3>
+    <ul>
+      <li>ما كتبته أنت داخل الحقول، وكلمات المرور، والملفات.</li>
+      <li>ما بعد علامة ؟ و # في عنوان الصفحة.</li>
+    </ul>
+
+    <p class="consent-mask">تُحجب تلقائيًا الأرقام الطويلة (8 أرقام فأكثر: هوية، جوال، آيبان) والبريد الإلكتروني قبل الإرسال.</p>
+    <p class="consent-warn"><strong>لا يمكن حجب الأسماء</strong>: قد يظهر اسمك إذا كانت الصفحة تعرضه بعد تسجيل الدخول.</p>
+    <p class="consent-warn quiet">الإضافة لا تقدّم الشكوى ولا تضغط عنك. تعبئة أي حقل تتم فقط بزر تضغطه أنت.</p>
+    <label class="check share"><input id="consentShare" type="checkbox"> <span><strong>اختياري: ساعد غيرك.</strong> احفظ شكل النموذج (عناوين الحقول وخيارات القوائم والزر اللي يوصلك له) عند وجهة، عشان يعرف غيرك وش يطلب النموذج حتى بدون الإضافة. ما يُحفظ أي شيء تكتبه، ولا نص شكواك، ولا من أنت.</span></label>
+    <button id="consentYes" class="primary wide" type="button">أوافق وأبدأ</button>
+    <p class="note server">الإرسال إلى: <span id="consentServer" dir="ltr"></span></p>
+  </section>
+
+  <main id="main">
+    <div id="handoff" class="handoff" hidden></div>
+    <div id="mismatch" class="mismatch" role="alert" hidden></div>
+    <p class="lead">افتح نموذج الجهة وسجّل دخولك بنفسك. هنا أقرأ الصفحة وأقول لك ماذا تكتب في كل حقل. التقديم بيدك دائمًا.</p>
+
+    <label class="field">نص شكواك أو مسودتها (الصقه من وجهة)
+      <textarea id="complaint" rows="4" maxlength="6000" placeholder="مثال: المدرسة رفعت الرسوم الدراسية دون توضيح…"></textarea>
+    </label>
+
+    <button id="analyze" class="primary wide" type="button">حلّل هذه الصفحة</button>
+    <div id="banner" class="banner" hidden></div>
+    <div id="status" class="status" role="status"></div>
+    <section id="result" aria-live="polite"></section>
+
+    <form id="ask" class="ask" autocomplete="off">
+      <label class="field" for="question">سؤال عن هذه الصفحة</label>
+      <div class="ask-row">
+        <input id="question" type="text" maxlength="500" placeholder="مثل: هل هذا الحقل لازم؟">
+        <button type="submit">اسأل</button>
+      </div>
+    </form>
+
+    <div class="extras">
+      <details id="sentBox" class="settings" hidden>
+        <summary>ما أُرسل في آخر تحليل</summary>
+        <pre id="sent" dir="ltr"></pre>
+      </details>
+
+      <details class="settings">
+        <summary>إعدادات</summary>
+        <label class="field">نوع المستخدم
+          <select id="userType">
+            <option value="">غير محدد</option>
+            <option value="citizen">مواطن</option>
+            <option value="resident">مقيم</option>
+            <option value="visitor">زائر</option>
+            <option value="pilgrim">حاج</option>
+          </select>
+        </label>
+        <label class="check"><input id="shareStructure" type="checkbox"> ساعد غيرك: احفظ شكل النموذج فقط (بدون أي شيء تكتبه أو نص شكواك)</label>
+        <label class="check"><input id="autoFollow" type="checkbox" checked> تابعني تلقائيًا: إذا انتقلت لصفحة جديدة أقرأها وأرشدك بدون ما تضغط «حلّل»</label>
+        <label class="field">عنوان الخادم
+          <input id="backend" type="text" dir="ltr">
+        </label>
+        <p class="note">لا تُرسل قيم الحقول التي كتبتها: فقط عناوين الحقول وأنواعها وهل هي معبّأة. المفتاح السري يبقى على الخادم.</p>
+        <button id="revoke" class="link danger" type="button">سحب الموافقة</button>
+      </details>
+    </div>
+  </main>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -14,6 +14,7 @@ from pydantic import Field, ValidationError, field_validator, model_validator
 
 from contracts import StrictModel
 from kb_routing import CHANNELS, SERVICES, validate_service
+import observations
 from service_errors import ServiceError
 
 router = APIRouter()
@@ -293,6 +294,39 @@ def verified_conversation_facts(service_id, language, baseline):
     return result
 
 
+def service_hosts(service_id: str) -> set[str]:
+    """Every host the service is reached through, from the routing KB and the service information."""
+    hosts = set()
+    service = SERVICES.get(service_id) or {}
+    for key in ('entry_channel_id', 'platform_channel_id'):
+        url = (CHANNELS.get(service.get(key)) or {}).get('url')
+        if url:
+            hosts.add(urlsplit(url).hostname or '')
+    try:
+        stored = next(item for item in load_information().services if item.service_id == service_id)
+        hosts.update(urlsplit(channel.url).hostname or '' for channel in stored.channels if channel.url)
+    except (StopIteration, ValueError, OSError):
+        pass
+    return {host for host in hosts if host}
+
+
+def observed_form(service_id: str) -> dict | None:
+    """The complaint form as extension users last saw it, shaped for the site."""
+    knowledge = observations.form_knowledge(service_hosts(service_id), service_id)
+    if not knowledge:
+        return None
+    form = knowledge['form']
+    return {
+        'route': [step['click'] for step in knowledge['route']],
+        'sections': form.get('sections') or [],
+        'fields': [{'label': field['label'], 'kind': field['kind'], 'required': field['required'], 'max_length': field['max_length'],
+                    'section': field.get('section') or '',
+                    'options': [option for option in field['options'] if not observations._PLACEHOLDER.match(option)][:12]}
+                   for field in form['fields']],
+        'last_seen': form['last_seen'], 'observations': form['observations'], 'contributors': form['contributors'],
+    }
+
+
 @router.get('/services/{service_id}/guidance')
 async def service_guidance(service_id: str, language: Language = 'ar'):
     try:
@@ -323,4 +357,5 @@ async def service_guidance(service_id: str, language: Language = 'ar'):
                        'reason': getattr(gap, 'reason_' + language)} for gap in stored.gaps]
     result['ai_submission_support'] = stored.ai_submission_support.model_dump()
     result['sources'] = [source.model_dump() for source in dataset.sources if source.id in used_sources]
+    result['observed_form'] = observed_form(service_id)
     return result

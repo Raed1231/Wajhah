@@ -1,0 +1,586 @@
+// Wajhah content script: reads the structure of the official portal page the
+// user is already signed in to. It never reads or sends typed values (only
+// whether a field is filled), never submits, and never clicks for the user.
+(() => {
+  if (window.__wajhahGuide) return;
+
+  const REF = 'data-wajhah-ref';
+  // Zero-width and bidi control characters show up in CMS-authored labels and only add noise.
+  const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  const squash = (text, max) => String(text || '').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim().slice(0, max);
+  let seq = 0;
+
+  const CONTROLS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]), textarea, select';
+  const KINDS = {
+    text: 'text', search: 'text', tel: 'tel', email: 'email', number: 'number', password: 'password',
+    checkbox: 'checkbox', radio: 'radio', file: 'file', date: 'date', 'datetime-local': 'date',
+  };
+
+  function isVisible(el) {
+    if (!el.isConnected) return false;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    const box = el.getBoundingClientRect();
+    return box.width > 0 || box.height > 0;
+  }
+
+  // A real <select> that a styled widget stands in for is either hidden or shrunk to a pixel (select2).
+  function isStandIn(el) {
+    if (!isVisible(el)) return true;
+    if (el.tagName !== 'SELECT') return false;
+    const box = el.getBoundingClientRect();
+    return (box.width < 5 || box.height < 5) && Boolean(widgetFor(el));
+  }
+
+  function kindOf(el) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'textarea') return 'textarea';
+    if (tag === 'select') return 'select';
+    return KINDS[(el.getAttribute('type') || 'text').toLowerCase()] || 'other';
+  }
+
+  function refFor(el, prefix) {
+    let ref = el.getAttribute(REF);
+    if (!ref) {
+      do { ref = prefix + (++seq); } while (document.querySelector(`[${REF}="${ref}"]`));
+      el.setAttribute(REF, ref);
+    }
+    return ref;
+  }
+
+  // Controls that belong to a field. Custom dropdown widgets often carry their own search
+  // input, which must not make two fields look like one group.
+  const WIDGET = '[class*=dropdown], [class*=select2], [class*=choices], [class*=combobox]';
+  const groupControls = (scope) => [...scope.querySelectorAll(CONTROLS)].filter((c) => !c.closest(WIDGET));
+
+  // Many sites replace a <select> with a styled widget and hide the real one. The visible
+  // widget is what the user sees, so that is what gets highlighted.
+  function widgetFor(el) {
+    if (el.tagName !== 'SELECT') return null;
+    const near = [el.nextElementSibling, el.previousElementSibling].filter(Boolean);
+    const inside = el.parentElement ? [...el.parentElement.querySelectorAll(WIDGET)] : [];
+    return [...near, ...inside].find((node) => node !== el && isVisible(node)) || null;
+  }
+
+  // A required marker is often its own element ("*" in a red span) before the label. Sites
+  // keep hidden stars in the page for fields that only become required later, so only a
+  // visible star counts.
+  const WIDGET_HOST = '.choices, .select2-container, .ng-select, .ant-select, .v-select';
+  const WIDGET_OPTION = '[role=option], .choices__item--choice, .select2-results__option, .ng-option, .ant-select-item-option';
+  function widgetOptions(el) {
+    const host = el.closest(WIDGET_HOST) || widgetFor(el);
+    if (!host) return [];
+    const texts = [...host.querySelectorAll(WIDGET_OPTION)].filter((node) => !node.matches('.choices__placeholder, .has-no-choices, .has-no-results, [aria-disabled=true]'))
+      .map((node) => squash(node.textContent, 80)).filter(Boolean);
+    return [...new Set(texts)].slice(0, 40);
+  }
+
+  function starFor(el) {
+    let scope = el.parentElement;
+    for (let depth = 0; scope && depth < 4; depth += 1, scope = scope.parentElement) {
+      if (groupControls(scope).length > 1) return false;
+      const mark = [...scope.querySelectorAll('span, abbr, i, b, strong, em, sup')].find((node) =>
+        /^\*+$/.test(node.textContent.trim()) && isVisible(node) && (node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (mark) return true;
+    }
+    return false;
+  }
+
+  // Required markers drawn by CSS (a ::after star, or a "required" class on the label or the field wrapper)
+  // leave no text in the page, so they are read from the style instead.
+  const REQUIRED_CLASS = new Set(['required', 'is-required', 'form-required', 'js-form-required', 'ant-form-item-required', 'mandatory']);
+  const hasRequiredClass = (node) => [...(node.classList || [])].some((name) => REQUIRED_CLASS.has(name.toLowerCase()));
+
+  function markedRequired(el) {
+    const nodes = [];
+    if (el.id) { const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`); if (explicit) nodes.push(explicit); }
+    const wrapper = el.closest('label'); if (wrapper) nodes.push(wrapper);
+    for (const id of (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)) {
+      const node = document.getElementById(id); if (node) nodes.push(node);
+    }
+    for (const node of nodes) {
+      if (hasRequiredClass(node)) return true;
+      for (const part of ['::before', '::after']) {
+        if ((getComputedStyle(node, part).content || '').includes('*')) return true;
+      }
+    }
+    // Widgets nest groups (Form.io: a "required" component around a Choices .form-group), so look a few up.
+    const GROUP = '.form-group, .form-item, .js-form-item, .field, .ant-form-item, .formio-component';
+    let group = el.closest(GROUP);
+    for (let depth = 0; group && depth < 3; depth += 1, group = group.parentElement && group.parentElement.closest(GROUP)) {
+      if (hasRequiredClass(group)) return true;
+    }
+    return false;
+  }
+
+  // Text of a label without the text of the controls inside it.
+  function labelOnly(label) {
+    const clone = label.cloneNode(true);
+    clone.querySelectorAll('input, select, textarea, script, style').forEach((node) => node.remove());
+    return clone.textContent;
+  }
+
+  function nearestLabel(el) {
+    // Walk up a few ancestors (ASP.NET/Bootstrap forms keep the label in the same
+    // group or column) and take the last label that precedes the control.
+    let scope = el.parentElement;
+    for (let depth = 0; scope && depth < 6; depth += 1, scope = scope.parentElement) {
+      const controls = groupControls(scope);
+      const sameGroup = el.type === 'radio'
+        ? [...controls].every((c) => c === el || (c.type === 'radio' && c.name === el.name))
+        : controls.length <= 1;
+      if (!sameGroup) return '';
+      const labels = [...scope.querySelectorAll('label, legend, .control-label, .form-label')].filter((node) =>
+        !node.querySelector(CONTROLS) && (node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (labels.length) return labels[labels.length - 1].textContent;
+    }
+    return '';
+  }
+
+  // Survey-style forms (SharePoint/ASP.NET) put the question in a plain <span> or <div> just before the
+  // box, with no <label>. Take the short text that precedes the control's own wrapper.
+  function titleBefore(el) {
+    let scope = el.parentElement;
+    for (let depth = 0; scope && depth < 4; depth += 1, scope = scope.parentElement) {
+      if (groupControls(scope).length > 1) return '';
+      let sibling = scope.previousElementSibling;
+      for (let hops = 0; sibling && hops < 2; hops += 1, sibling = sibling.previousElementSibling) {
+        const text = squash(sibling.textContent, 120);
+        if (text.length > 1 && text.length <= 100 && !sibling.querySelector(CONTROLS)) return text;
+      }
+    }
+    return '';
+  }
+
+  function findLabel(el) {
+    const aria = el.getAttribute('aria-label');
+    if (aria) return aria;
+    const by = el.getAttribute('aria-labelledby');
+    if (by) {
+      const text = by.split(/\s+/).map((id) => (document.getElementById(id) || {}).textContent || '').join(' ');
+      if (squash(text, 5)) return text;
+    }
+    if (el.id) {
+      const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (explicit) return labelOnly(explicit);
+    }
+    const wrapper = el.closest('label');
+    if (wrapper && squash(labelOnly(wrapper), 5)) return labelOnly(wrapper);
+    if ((el.type === 'checkbox' || el.type === 'radio') && el.parentElement && groupControls(el.parentElement).length <= 1) {
+      const own = squash(labelOnly(el.parentElement), 200);
+      if (own) return own;
+    }
+    const near = nearestLabel(el);
+    if (near) return near;
+    const typed = el.getAttribute('placeholder') || el.getAttribute('title');
+    if (typed) return typed;
+    if (el.getAttribute('role') === 'combobox' || el.getAttribute('aria-autocomplete')) {
+      const drawn = placeholderText(el);
+      if (drawn) return drawn;
+    }
+    return titleBefore(el) || el.name || el.id || '';
+  }
+
+  function cleanLabel(raw) {
+    const text = squash(raw, 260);
+    return { text: text.replace(/\*/g, '').replace(/[:：]+\s*$/, '').trim().slice(0, 200), star: text.includes('*') };
+  }
+
+  function hintFor(el) {
+    const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    const described = ids.map((id) => (document.getElementById(id) || {}).textContent || '').join(' ');
+    return squash(described || el.getAttribute('placeholder') || '', 200);
+  }
+
+  function isFilled(el, kind) {
+    if (kind === 'checkbox' || kind === 'radio') return el.checked;
+    if (kind === 'file') return !!(el.files && el.files.length);
+    if (kind === 'select') return el.selectedIndex > 0 && el.value !== '';
+    return el.value.trim().length > 0;
+  }
+
+  // Sloppy markup puts the option text in the element right after the control, with no for=.
+  function siblingText(control) {
+    const next = control.nextElementSibling;
+    if (next && /^(LABEL|SPAN)$/.test(next.tagName) && !next.querySelector(CONTROLS)) return squash(next.textContent, 80);
+    return '';
+  }
+
+  function optionLabel(radio) {
+    return squash(radio.id && document.querySelector(`label[for="${CSS.escape(radio.id)}"]`)
+      ? labelOnly(document.querySelector(`label[for="${CSS.escape(radio.id)}"]`))
+      : radio.closest('label') ? labelOnly(radio.closest('label'))
+        : siblingText(radio) || radio.value, 80);
+  }
+
+
+  // Embedded maps (Google Maps and similar) are not form controls, so they would be missed.
+  // They are reported as a field the user fills in themselves; nothing is ever clicked on a map.
+  const MAP = '.gm-style, iframe[src*="google.com/maps"], iframe[src*="maps.google"], .leaflet-container, .mapboxgl-map, .ol-viewport';
+
+  function mapContainer(el) {
+    let node = el;
+    while (node.parentElement && node.parentElement !== document.body) {
+      const a = node.getBoundingClientRect(); const b = node.parentElement.getBoundingClientRect();
+      if (Math.abs(a.width - b.width) > 2 || Math.abs(a.height - b.height) > 2) break;
+      node = node.parentElement;
+    }
+    return node;
+  }
+
+  function mapLabel(el) {
+    let node = el;
+    for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
+      let sibling = node.previousElementSibling;
+      for (let hops = 0; sibling && hops < 3; hops += 1, sibling = sibling.previousElementSibling) {
+        const text = squash(sibling.textContent, 120);
+        if (text.length > 2 && text.length <= 80 && !sibling.querySelector(CONTROLS)) return cleanLabel(text).text;
+      }
+    }
+    return 'تحديد الموقع على الخريطة';
+  }
+
+  function collectMaps(limit) {
+    const seen = new Set(); const maps = [];
+    for (const el of document.querySelectorAll(MAP)) {
+      if (maps.length >= limit) break;
+      if (el.closest('header, nav, footer')) continue;
+      const box = mapContainer(el);
+      if (seen.has(box) || !isVisible(box) || box.getBoundingClientRect().width < 150) continue;
+      seen.add(box);
+      maps.push({ ref: refFor(box, 'f'), kind: 'other', filled: false, label: mapLabel(box), required: false, options: [], hint: 'خريطة تفاعلية' });
+    }
+    return maps;
+  }
+
+  function isMap(el) { return Boolean(el.matches && (el.matches(MAP) || el.querySelector(MAP))); }
+
+  // Upload boxes ("drop files here or browse") in Form.io and dropzone libraries often create the
+  // real <input type=file> only after the click, so the page shows an attachment field with no input.
+  const DROP_ZONE = '.fileSelector, .dropzone, [class*=dropzone], [class*=drop-zone], [class*=file-drop], [class*=upload-area]';
+  const FIELD_GROUP = '.formio-component, .form-group, .form-item, .field, .ant-form-item';
+  // Form.io lists uploaded files as rows under a "file name / size" header row; dropzone adds previews.
+  function hasUploadedFile(group) {
+    if (group.querySelector('.dz-preview')) return true;
+    return [...group.querySelectorAll('.list-group-item')].some((row) =>
+      !row.matches('.list-group-header') && row.querySelector('a[href], [ref=fileStatusRemove], .fa-remove, .fa-times'));
+  }
+
+  function collectDropZones(limit) {
+    const zones = [];
+    const seen = new Set();
+    for (const el of document.querySelectorAll(DROP_ZONE)) {
+      if (zones.length >= limit) break;
+      if (el.closest('header, nav, footer') || !isVisible(el)) continue;
+      const group = el.closest(FIELD_GROUP) || el.parentElement;
+      if (!group || seen.has(group) || group.querySelector('input[type=file]')) continue;
+      if ([...seen].some((other) => other.contains(el))) continue;
+      seen.add(group);
+      const labelNode = group.querySelector('label, .control-label, .form-label');
+      const { text, star } = cleanLabel(labelNode ? labelNode.textContent : mapLabel(el));
+      const required = star || hasRequiredClass(group) || Boolean(labelNode && (hasRequiredClass(labelNode) || labelNode.matches('.field-required')));
+      zones.push({ ref: refFor(el, 'f'), kind: 'file', filled: hasUploadedFile(group), label: text || 'مرفق', required, options: [], hint: '' });
+    }
+    return zones;
+  }
+
+  // Chat-bot widgets and "was this page useful?" surveys sit on many portals; they are not part of the form.
+  const NOISE = /hudhud|chatbot|livechat/i;
+  const RATING_WIDGET = '[class*=vote-useful], [class*=rating-region], [class*=page-rating], [class*=page-feedback], [class*=useful-wrapper]';
+
+  // Honeypots and visually-hidden inputs: the box exists but sits far outside the page, or it is
+  // taken out of the tab order with no label. A person never sees or fills them.
+  function isOffscreen(el) {
+    const box = el.getBoundingClientRect();
+    const left = box.left + window.scrollX; const right = box.right + window.scrollX;
+    return right <= 0 || left >= document.documentElement.scrollWidth + 200 || box.bottom + window.scrollY <= 0;
+  }
+
+  // A custom combobox (react-select and similar) keeps a technical id on its input; the readable
+  // name is the placeholder text drawn next to it.
+  function placeholderText(el) {
+    let scope = el.parentElement;
+    for (let depth = 0; scope && depth < 4; depth += 1, scope = scope.parentElement) {
+      const node = scope.querySelector('[class*=placeholder]');
+      if (node && squash(node.textContent, 80)) return node.textContent;
+    }
+    return '';
+  }
+  const PAGE_SURVEY = /هل (كانت|كان|استفدت|وجدت)[^؟?]{0,40}(الصفحة|المعلومات|مفيد)|was this page (helpful|useful)/i;
+
+  function collectFields() {
+    const fields = [];
+    const owners = [];
+    const doneRadioGroups = new Set();
+    for (const el of document.querySelectorAll(CONTROLS)) {
+      if (fields.length >= 60) break;
+      if (el.matches(':disabled') || el.closest('header, nav, footer, [role=search], [role=navigation]') || el.closest(RATING_WIDGET) || NOISE.test(`${el.name} ${el.id} ${el.className}`)) continue;
+      // Read-only boxes that already hold a value are display fields. Empty read-only boxes stay: date pickers use them.
+      if (el.readOnly && el.value.trim() && !['checkbox', 'radio'].includes(el.type)) continue;
+      const kind = kindOf(el);
+      if (kind !== 'file' && !isVisible(el) && !widgetFor(el)) continue;
+      if (kind !== 'file' && isVisible(el) && isOffscreen(el)) continue;
+      // Anti-spam honeypots are hidden from people and screen readers (aria-hidden) but still have a box.
+      // (select2 marks the real <select> aria-hidden and shrinks it to 1px, but a visible widget stands in for it.)
+      if (isVisible(el) && el.closest('[aria-hidden=true]') && !widgetFor(el)) continue;
+      // A fully transparent control that the keyboard cannot reach is a library helper (Form.io's
+      // "autocomplete" input), not a field. Styled checkboxes are transparent too, but focusable.
+      if (isVisible(el) && el.tabIndex < 0 && getComputedStyle(el).opacity === '0') continue;
+      const base = { ref: refFor(el, 'f'), kind, filled: isFilled(el, kind) };
+      if (kind === 'radio') {
+        const key = el.name || base.ref;
+        if (doneRadioGroups.has(key)) continue;
+        doneRadioGroups.add(key);
+        const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+        const fieldset = el.closest('fieldset');
+        const legend = fieldset && fieldset.querySelector('legend');
+        const { text, star } = cleanLabel(legend ? legend.textContent : nearestLabel(el) || el.name);
+        if (PAGE_SURVEY.test(text)) continue;
+        const options = group.map(optionLabel).filter(Boolean).slice(0, 40);
+        // A lone radio (each one has its own name, or the group label is missing) reads as a checkbox-like choice.
+        const lone = options.length === 1 && (!text || text === el.name);
+        fields.push({
+          ...base, label: lone ? options[0] : text, required: el.required || star, filled: group.some((r) => r.checked),
+          options: lone ? [] : options, hint: '',
+        });
+        owners.push(el.form || null);
+        continue;
+      }
+      let { text, star } = cleanLabel(findLabel(el));
+      if (PAGE_SURVEY.test(text)) continue;
+      if (kind === 'checkbox') {
+        // A checkbox inside a titled group ("Toppings") reads as one option of that group.
+        const set = el.closest('fieldset');
+        const title = set && set.querySelector('legend');
+        if (title && !title.contains(el) && groupControls(set).length > 1) text = `${cleanLabel(title.textContent).text}: ${text}`.slice(0, 200);
+      }
+      const field = {
+        ...base, label: text, required: el.required || el.getAttribute('aria-required') === 'true' || star || starFor(el) || markedRequired(el),
+        options: [], hint: hintFor(el),
+      };
+      if (kind === 'select') {
+        field.options = [...el.options].map((o) => squash(o.textContent, 80)).filter(Boolean).slice(0, 40);
+        // Choices.js (Form.io) and similar widgets keep the real <select> empty and list the options themselves.
+        if (!field.options.length) field.options = widgetOptions(el);
+      }
+      if (el.maxLength > 0 && el.maxLength < 100000) field.max_length = el.maxLength;
+      fields.push(field);
+      owners.push(el.form || null);
+    }
+    // A page can carry a second, unrelated form (a "was this page useful?" survey, a newsletter box).
+    // When one form has required fields and another has none, only the first is the form to fill.
+    const requiredForms = new Set(owners.filter((_, i) => fields[i].required));
+    const forms = new Set(owners.filter(Boolean));  // controls outside any <form> are always kept
+    const trimmed = forms.size > 1 && requiredForms.size > 0
+      ? fields.filter((_, i) => !owners[i] || requiredForms.has(owners[i])) : fields;
+    const withZones = trimmed.concat(collectDropZones(60 - trimmed.length));
+    return withZones.concat(collectMaps(60 - withZones.length));
+  }
+
+  const CONSENT = '[id*=cookie i], [class*=cookie i], [id*=consent i], [class*=consent i], [aria-label*=cookie i]';
+
+  // Page furniture (header, menus, footer) is listed after the page's own buttons, so a long
+  // header or a row of filter chips cannot crowd out the button the user actually needs.
+  const PAGE_CHROME = 'header, nav, footer, aside, [role=banner], [role=navigation], [role=contentinfo]';
+  const MAX_BUTTONS = 60;
+
+  // The title of the card a button sits in: the nearest ancestor that holds a heading of its own.
+  function cardTitle(el) {
+    let node = el.parentElement;
+    for (let depth = 0; node && node !== document.body && depth < 6; depth += 1, node = node.parentElement) {
+      const heading = [...node.querySelectorAll('h1, h2, h3, h4, h5, h6, [class*=title], [class*=Title]')]
+        .find((h) => !h.contains(el) && isVisible(h) && squash(h.textContent, 60));
+      if (heading) return squash(heading.textContent, 60);
+    }
+    return '';
+  }
+
+  function collectButtons() {
+    const found = [];
+    for (const el of document.querySelectorAll('button, input[type=submit], input[type=button], a.btn, [role=button]')) {
+      if (found.length >= 150) break;
+      if (!isVisible(el) || el.matches(':disabled') || el.closest(CONSENT)) continue;
+      const text = squash(el.tagName === 'INPUT' ? el.value : el.textContent, 80);
+      if (text) found.push({ el, text });
+    }
+    // "تقديم طلب" on every service card means nothing alone: name each one after its card.
+    const counts = new Map();
+    for (const item of found) counts.set(item.text, (counts.get(item.text) || 0) + 1);
+    const seen = new Set();
+    const main = [];
+    const edge = [];
+    for (const item of found) {
+      let text = item.text;
+      const inChrome = Boolean(item.el.closest(PAGE_CHROME));
+      if (counts.get(text) > 1 && !inChrome) {
+        const title = cardTitle(item.el);
+        if (title && title !== text) text = squash(text + ' — ' + title, 80);
+      }
+      if (seen.has(text)) continue; // the same control drawn twice (desktop and mobile headers)
+      seen.add(text);
+      (inChrome ? edge : main).push({ el: item.el, text });
+    }
+    return [...main, ...edge].slice(0, MAX_BUTTONS).map((item) => ({ ref: refFor(item.el, 'b'), text: item.text }));
+  }
+
+  // Things a user may need to press that are not buttons: links, menu items and card
+  // headings (the portal's "complaint" card is a plain div with a heading, no link).
+  const MAX_TARGETS = 60;
+  // Tabs and steps of a form split into sections: which one is open now, so the guide can name the next.
+  const SECTION_LIST = '.nav-tabs, [role=tablist], .nav-pills, [class*=wizard], [class*=stepper], [class*=steps]';
+  const CURRENT = '.active, .current, [aria-selected=true], [aria-current=page], [aria-current=step], [aria-current=true]';
+  function isCurrentSection(el) {
+    if (!el.closest(SECTION_LIST)) return false;
+    return el.matches(CURRENT) || Boolean(el.parentElement && el.parentElement.matches(CURRENT));
+  }
+
+  function collectTargets(knownTexts) {
+    const found = [];
+    const nodes = document.querySelectorAll('a[href], [onclick], [role=link], [role=tab], [role=menuitem], [tabindex="0"], h2, h3, h4, h5, h6, summary');
+    for (const el of nodes) {
+      if (found.length >= 300) break;
+      if (!isVisible(el) || el.matches('button, input, select, textarea')) continue;
+      const text = squash(el.textContent, 80);
+      // A heading inside its own link is one target, not two.
+      if (!text || found.some((item) => item.text === text && item.el.contains(el))) continue;
+      found.push({ el, text });
+    }
+    // Same-named links on several cards ("تقديم الطلب", "اعرف المزيد") are named after their card,
+    // and the page's own links come before the header and menus, as with buttons.
+    const counts = new Map();
+    for (const item of found) counts.set(item.text, (counts.get(item.text) || 0) + 1);
+    const seen = new Set(knownTexts);
+    const main = [];
+    const edge = [];
+    for (const item of found) {
+      let text = item.text;
+      const inChrome = Boolean(item.el.closest(PAGE_CHROME));
+      if (counts.get(text) > 1 && !inChrome && !/^H[1-6]$/.test(item.el.tagName)) {
+        const title = cardTitle(item.el);
+        if (title && title !== text) text = squash(text + ' — ' + title, 80);
+      }
+      if (isCurrentSection(item.el)) text = squash(text + ' — القسم الحالي', 80);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      (inChrome ? edge : main).push({ el: item.el, text });
+    }
+    return [...main, ...edge].slice(0, MAX_TARGETS).map((item) => ({ ref: refFor(item.el, 'c'), text: item.text }));
+  }
+
+  function collectTexts(selector, limit, max) {
+    const seen = new Set();
+    for (const el of document.querySelectorAll(selector)) {
+      if (seen.size >= limit) break;
+      const text = squash(el.textContent, max);
+      if (text && isVisible(el)) seen.add(text);
+    }
+    return [...seen];
+  }
+
+  function snapshot() {
+    const buttons = collectButtons();
+    const raw = {
+      // Only the page address, never the query string or fragment (they can carry ids).
+      url: location.origin + location.pathname,
+      title: squash(document.title, 200),
+      headings: collectTexts('h1, h2, h3, h4, legend', 12, 160),
+      fields: collectFields(),
+      buttons,
+      targets: collectTargets(buttons.map((b) => b.text)),
+      messages: collectTexts('[role=alert], .alert, .validation-summary-errors, .field-validation-error, .text-danger, .invalid-feedback', 10, 200),
+    };
+    const { redactDeep } = globalThis.__wajhahRedact || {};
+    // Fail closed: without the redactor nothing is sent.
+    if (!redactDeep) throw new Error('redactor_missing');
+    const { url, ...rest } = raw;
+    return { url, ...redactDeep(rest) };
+  }
+
+  const byRef = (ref) => document.querySelector(`[${REF}="${CSS.escape(String(ref))}"]`);
+
+  function highlight(ref) {
+    const found = byRef(ref);
+    if (!found) return false;
+    const el = (isStandIn(found) && widgetFor(found)) || found;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const saved = { outline: el.style.outline, offset: el.style.outlineOffset };
+    el.style.outline = '3px solid #d9a400';
+    el.style.outlineOffset = '3px';
+    setTimeout(() => { el.style.outline = saved.outline; el.style.outlineOffset = saved.offset; }, 2500);
+    return true;
+  }
+
+  function setNative(el, value) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
+      : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+  }
+
+  // Only plain text-like fields, lists and radio options are filled, and only when the
+  // user presses the button for that field. Passwords, files and checkboxes are refused.
+  // options.onlyEmpty: leave a field alone if it already holds something (used by "fill all").
+  // options.quiet: do not scroll to and flash each field.
+  function fill(ref, value, options = {}) {
+    const el = byRef(ref);
+    if (!el) return { ok: false, reason: 'not_found' };
+    const kind = kindOf(el);
+    if (['password', 'file', 'checkbox'].includes(kind) || isMap(el) || !el.matches(CONTROLS)) return { ok: false, reason: 'not_allowed' };
+    if (options.onlyEmpty) {
+      const group = kind === 'radio' && el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+      if (group.some((member) => isFilled(member, kind))) return { ok: false, reason: 'already_filled' };
+    }
+    // A hidden <select> behind a styled widget would change without the page noticing.
+    if (isStandIn(el)) return { ok: false, reason: 'custom_widget' };
+    const text = String(value || '');
+    if (kind === 'radio') {
+      const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+      const target = group.find((r) => optionLabel(r) === squash(text, 80));
+      if (!target) return { ok: false, reason: 'option_not_found' };
+      target.click();
+    } else if (kind === 'select') {
+      const option = [...el.options].find((o) => squash(o.textContent, 80) === squash(text, 80));
+      if (!option) return { ok: false, reason: 'option_not_found' };
+      setNative(el, option.value);
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      setNative(el, el.maxLength > 0 ? text.slice(0, el.maxLength) : text);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (!options.quiet) highlight(ref);
+    return { ok: true };
+  }
+
+  window.__wajhahGuide = { snapshot, highlight, fill };
+
+  if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.onMessage) return;
+
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (!message || typeof message.type !== 'string' || !message.type.startsWith('wajhah:')) return false;
+    try {
+      if (message.type === 'wajhah:snapshot') respond({ ok: true, snapshot: snapshot() });
+      else if (message.type === 'wajhah:highlight') respond({ ok: highlight(message.ref) });
+      else if (message.type === 'wajhah:fill') respond(fill(message.ref, message.value, { onlyEmpty: message.onlyEmpty === true, quiet: message.quiet === true }));
+      else respond({ ok: false, reason: 'unknown_message' });
+    } catch (error) {
+      respond({ ok: false, reason: 'error' });
+    }
+    return false;
+  });
+
+  // Tell the side panel when the page changes so it can offer a fresh analysis.
+  // Typing and our own highlight only change attributes/values, which are not observed.
+  let timer = null;
+  const notify = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      try { chrome.runtime.sendMessage({ type: 'wajhah:page-changed', url: location.href.split(/[?#]/)[0] }); } catch (error) { /* extension reloaded */ }
+    }, 800);
+  };
+  new MutationObserver(notify).observe(document.documentElement, { childList: true, subtree: true });
+  // Switching a tab or opening a section often only toggles classes, which the observer above
+  // does not see; a click is the user's own act, so it is a cheap moment to let the panel check.
+  document.addEventListener('click', notify, true);
+  window.addEventListener('popstate', notify);
+  window.addEventListener('hashchange', notify);
+})();

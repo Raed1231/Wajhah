@@ -1,18 +1,50 @@
 import { useEffect, useState } from 'react'
 import { fetchServiceGuidance, GUIDANCE_GROUPS, REQUEST_TIMEOUT_MS, guidanceSubmissionSupport, selectChannelGuidance } from './api.js'
 
+function SourceLinks({ ids, sources, url, t }) {
+  const links = ids.map((id) => sources.find((candidate) => candidate.id === id)).filter((source) => source?.url)
+  if (!links.length && !url) return null
+  return <p className="guidance-source-links"><span>{t.verificationVerified}:</span>{links.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer" dir="auto">{source.title}</a>)}{url && <a href={url} target="_blank" rel="noopener noreferrer">{t.guidanceChannel}</a>}</p>
+}
+
+function ObservedForm({ form, t }) {
+  const required = form.fields.filter((field) => field.required)
+  const optional = form.fields.filter((field) => !field.required)
+  const sectioned = form.sections.length > 1
+  const describe = (field) => <li key={`${field.section}|${field.label}`}><span dir="auto">{field.label}</span>
+    {sectioned && field.section && <span className="observed-detail"> · <bdi>{field.section}</bdi></span>}
+    {field.options.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.options.join('، ')}</span></span>}
+    {field.max_length && <span className="observed-detail"> · {field.max_length} {t.observedMax}</span>}</li>
+  return <section className="observed-form" aria-labelledby="observed-heading">
+    <h3 id="observed-heading">{t.observedTitle}</h3>
+    {form.route.length > 0 && <p className="observed-route">{t.observedRoute}: {form.route.map((step, index) => <span key={index}>{index > 0 && ' ← '}«<bdi>{step}</bdi>»</span>)}</p>}
+    {sectioned && <p className="observed-route">{t.observedSections}: {form.sections.map((name, index) => <span key={name}>{index > 0 && ' ← '}«<bdi>{name}</bdi>»</span>)}</p>}
+    {required.length > 0 && <><h4>{t.observedRequired}</h4><ul>{required.map(describe)}</ul></>}
+    {optional.length > 0 && <><h4>{t.observedOptional}</h4><ul>{optional.map(describe)}</ul></>}
+    <p className="observed-note">{t.observedNote(form.last_seen, form.observations)}</p>
+  </section>
+}
+
+const sourceKey = (item) => `${item.source_ids.join('|')}#${item.url || ''}`
+
 function GuidanceItems({ items, sources, ordered, showRequirement, t }) {
   const List = ordered ? 'ol' : 'ul'
-  return <List className="guidance-items">{items.map((item) => <li key={item.id} value={ordered && Number.isInteger(item.order) ? item.order : undefined}>
-    <div className="guidance-item-heading"><strong dir="auto">{item.title}</strong>{showRequirement && item.requirement_status !== 'NOT_APPLICABLE' && <span className={`requirement-label requirement-${item.requirement_status.toLowerCase()}`}>{t[`requirement${item.requirement_status}`]}</span>}</div>
-    {item.description && <p dir="auto">{item.description}</p>}
-    {item.conditions && <p className="guidance-context" dir="auto"><strong>{t.guidanceConditions}: </strong>{item.conditions}</p>}
-    {item.scope && <p className="guidance-context" dir="auto">{item.scope}</p>}
-    <div className="guidance-source-links"><span>{t.verificationVerified}</span>{item.source_ids.map((id) => {
-      const source = sources.find((candidate) => candidate.id === id)
-      return source?.url ? <a key={id} href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a> : null
-    })}{item.url && <a href={item.url} target="_blank" rel="noopener noreferrer">{t.guidanceChannel}</a>}</div>
-  </li>)}</List>
+  // When every item repeats the same note or the same sources, say it once for the whole list.
+  const shared = (key) => items.length > 1 && items[0][key] && items.every((item) => item[key] === items[0][key]) ? items[0][key] : ''
+  const sharedText = shared('description')
+  const sharedScope = shared('scope')
+  const sharedSources = items.length > 1 && items.every((item) => sourceKey(item) === sourceKey(items[0]))
+  return <>
+    {(sharedText || sharedScope) && <p className="guidance-shared" dir="auto">{[sharedText, sharedScope].filter(Boolean).join(' ')}</p>}
+    <List className="guidance-items">{items.map((item) => <li key={item.id} value={ordered && Number.isInteger(item.order) ? item.order : undefined}>
+      <div className="guidance-item-heading"><strong dir="auto">{item.title}</strong>{showRequirement && item.requirement_status !== 'NOT_APPLICABLE' && <span className={`requirement-label requirement-${item.requirement_status.toLowerCase()}`}>{t[`requirement${item.requirement_status}`]}</span>}</div>
+      {item.description && !sharedText && <p dir="auto">{item.description}</p>}
+      {item.conditions && <p className="guidance-context" dir="auto"><strong>{t.guidanceConditions}: </strong>{item.conditions}</p>}
+      {item.scope && !sharedScope && <p className="guidance-context" dir="auto">{item.scope}</p>}
+      {!sharedSources && <SourceLinks ids={item.source_ids} sources={sources} url={item.url} t={t} />}
+    </li>)}</List>
+    {sharedSources && <SourceLinks ids={items[0].source_ids} sources={sources} url={items[0].url} t={t} />}
+  </>
 }
 
 export default function ServiceGuidance({ serviceId, language, revision, t }) {
@@ -42,13 +74,14 @@ export default function ServiceGuidance({ serviceId, language, revision, t }) {
   const unverified = data ? GUIDANCE_GROUPS.flatMap((group) => data.unverified_items[group]) : []
   const sourceIds = new Set(data ? GUIDANCE_GROUPS.flatMap((group) => data[group].flatMap((item) => item.source_ids)) : [])
   return <section className="service-guidance guidance-card" aria-labelledby="guidance-heading" aria-busy={!current}>
-    <h2 id="guidance-heading">{t.guidanceTitle}</h2><p className="tool-intro">{t.guidanceIntro}</p>
+    <header className="tool-heading"><h2 id="guidance-heading">{t.guidanceTitle}</h2><p className="tool-intro">{t.guidanceIntro}</p></header>
     {!current && <p className="tool-status" role="status">{t.guidanceLoading}</p>}
     {current?.error && <div className="tool-error" role="alert"><p>{t[current.error] || t.guidanceUnavailable}</p><button className="text-button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t.guidanceRetry}</button></div>}
     {data && <>
       {data.service_scope && <div className="guidance-scope"><h3>{t.guidanceServiceScope}</h3><p lang={data.service_scope_language} dir="auto">{data.service_scope}</p></div>}
       {data.reviewed_at && <p className="guidance-reviewed">{t.guidanceReviewed}: <bdi>{data.reviewed_at}</bdi></p>}
       {(data.gaps.length > 0 || unverified.length > 0) && <p className="notice">{t.guidanceGaps}</p>}
+      {data.observed_form && <ObservedForm form={data.observed_form} t={t} />}
       {data.channels.length > 1 && <div className="guidance-channel-select">
         <label htmlFor="guidance-channel">{t.guidanceSelectChannel}</label>
         <select id="guidance-channel" value={selected.channel.id} onChange={(event) => setSelection({ serviceId, channelId: event.target.value })}>
@@ -60,7 +93,7 @@ export default function ServiceGuidance({ serviceId, language, revision, t }) {
         const channelGroup = group === 'prerequisites' || group === 'steps'
         const items = channelGroup ? selected[group] : data[group]
         const emptyText = channelGroup && selected.channel ? t.guidanceChannelNotDocumented : t.guidanceNotDocumented
-        return <details className="guidance-section" key={group} open={group === 'steps' || group === 'documents'}>
+        return <details className="guidance-section" key={group} open={group === 'steps' || (group === 'documents' && items.length > 0)}>
           <summary>{t[`guidance_${group}`]}</summary>
           {items.length > 0 ? <GuidanceItems items={items} sources={data.sources} ordered={group === 'steps'} showRequirement={['prerequisites', 'information', 'documents'].includes(group)} t={t} /> : <p className="guidance-empty">{emptyText}</p>}
         </details>
@@ -71,10 +104,12 @@ export default function ServiceGuidance({ serviceId, language, revision, t }) {
         {selected.unassignedPrerequisites.length > 0 && <GuidanceItems items={selected.unassignedPrerequisites} sources={data.sources} showRequirement t={t} />}
         {selected.unassignedSteps.length > 0 && <GuidanceItems items={selected.unassignedSteps} sources={data.sources} ordered t={t} />}
       </details>}
-      <div className="guidance-automation"><h3>{t.guidanceAutomation}</h3><p className="tool-intro">{t.guidanceRecordedStatus}: <bdi>{submissionSupport.status === 'UNKNOWN' ? t.guidanceAutomationUnknown : submissionSupport.status}</bdi> <span className="verification-label">{t[`verification${submissionSupport.verification_status}`]}</span></p><div className="guidance-source-links">{submissionSupport.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>)}</div></div><p className="tool-intro">{t.guidanceManualOnly}</p>
+
       {unverified.length > 0 && <details className="guidance-section unverified-guidance"><summary>{t.guidanceUnverified}<span>{unverified.length}</span></summary><p className="guidance-empty">{t.guidanceUnverifiedHelp}</p><ul className="guidance-items">{unverified.map((item, index) => <li key={`${item.id}-${index}`}><strong dir="auto">{item.title}</strong><span className="verification-label">{t[`verification${item.verification_status}`]}</span>{item.description && <p dir="auto">{item.description}</p>}{item.conditions && <p className="guidance-context" dir="auto"><strong>{t.guidanceConditions}: </strong>{item.conditions}</p>}{item.scope && <p className="guidance-context" dir="auto">{item.scope}</p>}<div className="guidance-source-links">{item.source_ids.map((id) => { const source = data.sources.find((candidate) => candidate.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a> : null })}</div></li>)}</ul></details>}
       {data.gaps.length > 0 && <details className="guidance-section"><summary>{t.guidanceMissing}</summary><ul className="guidance-items">{data.gaps.map((gap, index) => <li key={gap.id || index}><strong dir="auto">{gap.title}</strong><p dir="auto">{gap.reason}</p></li>)}</ul></details>}
       {sourceIds.size > 0 && <details className="guidance-section"><summary>{t.guidanceSources}</summary><ul className="guidance-items">{data.sources.filter((source) => sourceIds.has(source.id)).map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>{source.accessed_at && <p className="guidance-context">{t.guidanceSourceDate}: <bdi>{source.accessed_at}</bdi></p>}</li>)}</ul></details>}
+      <details className="guidance-section guidance-automation"><summary>{t.guidanceAutomation}</summary><p className="guidance-context">{t.guidanceRecordedStatus}: <bdi>{submissionSupport.status === 'UNKNOWN' ? t.guidanceAutomationUnknown : submissionSupport.status}</bdi> <span className="verification-label">{t[`verification${submissionSupport.verification_status}`]}</span></p><p className="guidance-source-links">{submissionSupport.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer" dir="auto">{source.title}</a>)}</p></details>
+      <p className="guidance-manual">{t.guidanceManualOnly}</p>
     </>}
   </section>
 }

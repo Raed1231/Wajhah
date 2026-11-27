@@ -9,6 +9,8 @@ import binascii
 import hashlib
 import hmac
 import json
+
+import observations
 import re
 import secrets
 import time
@@ -288,8 +290,15 @@ def _catalog(state, language):
     facts['exact_steps'] = ('ما عندي خطوات صفحات موثقة لهذه البوابة، وما أبي أعطيك خطوات غير مؤكدة. راجع رابط الخدمة الرسمي الظاهر في النتيجة للتعليمات الحالية.' if ar else
         'I do not have documented page-by-page steps for this portal. Use the official service link in the result for current instructions.')
     # Add Verified guidance; invalid sidecar data falls back to this catalog.
-    from service_guidance import verified_conversation_facts
-    return verified_conversation_facts(state.route.service_id, language, facts)
+    from service_guidance import service_hosts, verified_conversation_facts
+    facts = verified_conversation_facts(state.route.service_id, language, facts)
+    # What extension users saw of the form itself: fields, lists and the way to reach it.
+    observed = observations.describe(observations.form_knowledge(service_hosts(state.route.service_id), state.route.service_id), language)
+    if observed:
+        facts['observed_form'] = observed
+        if facts.get('exact_steps', '').startswith(('ما عندي خطوات', 'I do not have')):
+            facts['exact_steps'] = observed
+    return facts
 
 
 def complaint_parts(original, input_kind):
@@ -356,6 +365,7 @@ OUT_OF_SCOPE: موضوع خارج إرشاد الشكاوى، أو طلب صيا
 اختر fact_ids من مفاتيح facts المتاحة فقط، دون استنباط شروط أو إجراءات أو وثائق أو حقول جديدة.
 افهم آخر سؤال في ضوء رسائل المستخدم والمساعد السابقة؛ الضمائر مثل «هناك» قد تشير للموقع الذي ذكرناه، وليس لطلب قائمة تجهيز جديدة.
 اختر أجزاء الجواب التي تجيب آخر سؤال مباشرة فقط. عادة يكفي جزء أو جزآن، ولا تعِد معلومات فهمها المستخدم إلا إذا طلب تلخيصها.
+observed_form (إن وُجد): حقول النموذج وقوائمه وطريق الوصول إليه كما رصدها مستخدمو الإضافة؛ اختره لأسئلة «وش الخانات؟» و«وش يطلب النموذج؟» و«وين أضغط؟».
 documents: السؤال عن أسماء الأوراق أو قائمة المستندات الرسمية. document_requirement: هل مستند بعينه إلزامي؟ اختره لمستند محدد فقط، لا لسؤال عام عن الأوراق. لا تعتبر سؤاله واقعة شكوى جديدة.
 preparation_advice: ماذا يمكنه أن يجهز عمومًا؛ هذه نصائح اختيارية. document_alternatives: لا يملك مستندًا أو يسأل ماذا يفعل بدونه؛ أجب بالتجهيز الممكن وحدود قبول البديل، لا تعِد النصيحة العامة وحدها.
 channel: هل يرجع للموقع الرسمي أو أين الرابط. document_check: «وش أتحقق منه هناك؟» بعد الحديث عن الأوراق أو الموقع؛ أجب بما يتحقق منه، لا تعد القائمة العامة ولا تصنفه EXACT_STEPS.

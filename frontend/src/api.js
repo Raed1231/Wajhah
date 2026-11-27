@@ -295,7 +295,26 @@ export function normalizeGuidance(payload, expectedServiceId, expectedLanguage) 
     result[group] = items.filter(isOfficial).sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER))
     result.unverified_items[group] = [...items.filter((item) => !isOfficial(item)).map((item) => item.verification_status === 'Verified' ? { ...item, verification_status: 'Unverified' } : item), ...excluded.map(guidanceItem)]
   }
+  result.observed_form = observedForm(payload.observed_form)
   return result
+}
+
+// The form as extension users last saw it. Optional extra: anything malformed is dropped, not an error.
+function observedForm(value) {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.fields) || !Array.isArray(value.route)) return null
+  const text = (item, max = 200) => typeof item === 'string' && item.trim() ? item.slice(0, max) : ''
+  const fields = value.fields.slice(0, 60).filter((field) => field && typeof field === 'object' && text(field.label)).map((field) => ({
+    label: text(field.label), kind: text(field.kind, 20), required: field.required === true,
+    max_length: Number.isSafeInteger(field.max_length) && field.max_length > 0 ? field.max_length : null,
+    options: Array.isArray(field.options) ? field.options.map((option) => text(option, 80)).filter(Boolean).slice(0, 12) : [],
+    section: text(field.section, 80),
+  }))
+  if (!fields.length) return null
+  const sections = Array.isArray(value.sections) ? value.sections.map((name) => text(name, 80)).filter(Boolean).slice(0, 12) : []
+  return {
+    route: value.route.map((step) => text(step, 120)).filter(Boolean).slice(0, 5), fields, sections,
+    last_seen: text(value.last_seen, 20), observations: Number.isSafeInteger(value.observations) ? value.observations : 0,
+  }
 }
 
 export function selectChannelGuidance(guidance, channelId) {
@@ -352,6 +371,7 @@ export function normalizeComplaintDraft(payload, { serviceId, language, turnCoun
     draft_text: boundedText(payload.draft_text, 60000), language, service_id: serviceId,
     source_fact_count: payload.source_fact_count, omitted_fields: stringList(payload.omitted_fields),
     warnings: stringList(payload.warnings), conversation_turn_count: turnCount,
+    form_notes: Array.isArray(payload.form_notes) ? stringList(payload.form_notes).slice(0, 12) : [],
   }
 }
 

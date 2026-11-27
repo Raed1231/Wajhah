@@ -1,0 +1,305 @@
+"""What the extension has seen of the authorities' own pages, shared by users who opted in.
+
+Only page *structure* is kept: field labels, kinds, whether required, list options and length
+limits, the page title and headings, and which link led to the next page. Never what anyone
+typed, never the complaint text, never the URL query. Contributors are counted through a salted
+hash of a random install id, so the store can tell "three people saw this" without knowing who.
+
+Text that could be personal (a heading such as "مرحبًا محمد") is only shown to others once
+MIN_CONTRIBUTORS different installs have seen exactly the same text.
+
+The store is a local SQLite file. That suits running Wajhah on one machine; a hosted deployment
+needs a hosted database instead (serverless file systems are wiped between requests).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+DB_PATH = Path(os.getenv('WAJHAH_OBSERVATIONS_DB', Path(__file__).resolve().parent / 'data' / 'observations.sqlite3'))
+ENABLED = os.getenv('WAJHAH_OBSERVATIONS', 'on').lower() not in ('0', 'off', 'false', 'no')
+# One install is enough on a single developer machine; a public deployment should raise this.
+MIN_CONTRIBUTORS = max(1, int(os.getenv('WAJHAH_OBSERVATIONS_MIN_CONTRIBUTORS', '1')))
+SALT = os.getenv('WAJHAH_OBSERVATIONS_SALT', 'wajhah-local')
+
+_lock = threading.Lock()
+_ID_SEGMENT = re.compile(r'^(\d+|[0-9a-f]{8,}|[0-9a-f-]{20,})$', re.I)
+_LONG_DIGITS = re.compile(r'\d{6,}|@')
+_PLACEHOLDER = re.compile(r'^\W*(اختر|اختار|حدد|select|choose)\b', re.I)
+
+
+def _now() -> str:
+    # Microseconds, so a form that changes within the same second still sorts as newer.
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+
+
+def page_key(url: str) -> tuple[str, str] | None:
+    """host and path with record ids folded, so /tickets/123 and /tickets/456 are one page."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if parts.scheme not in ('https', 'http') or not parts.hostname:
+        return None
+    segments = [(':id' if _ID_SEGMENT.match(segment) else segment) for segment in parts.path.split('/')]
+    return parts.hostname.lower(), ('/'.join(segments) or '/')
+
+
+def contributor_hash(install_id: str) -> str:
+    return hashlib.sha256((SALT + ':' + install_id).encode()).hexdigest()[:32]
+
+
+SCHEMA = 2  # 2: forms split into sections (tabs/steps) and tagged with the Wajhah service
+
+
+def _connect() -> sqlite3.Connection:
+    """One row per distinct shape of a page section, not per visit: seeing the same form again only
+    updates its counters; a changed section adds a new shape, which then becomes the one shown.
+
+    A form in tabs ("بيانات أولية", "التصنيف", "المرفقات") is one page with several sections; each
+    section keeps its own shapes, so moving between tabs is not mistaken for the form changing."""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(DB_PATH)
+    if connection.execute('PRAGMA user_version').fetchone()[0] < SCHEMA:
+        _migrate(connection)
+    return connection
+
+
+def _migrate(connection: sqlite3.Connection) -> None:
+    tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for name in ('shapes', 'shape_seen_by', 'steps'):
+        if name in tables:
+            connection.execute(f'ALTER TABLE {name} RENAME TO {name}_v1')
+    connection.executescript('''
+        CREATE TABLE shapes (
+            host TEXT NOT NULL, path TEXT NOT NULL, service_id TEXT NOT NULL, section TEXT NOT NULL,
+            signature TEXT NOT NULL, page_type TEXT NOT NULL, structure TEXT NOT NULL,
+            first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, times_seen INTEGER NOT NULL,
+            PRIMARY KEY (host, path, service_id, section, signature));
+        -- who confirmed a shape, a text or a step: a salted hash per install, one row each at most
+        CREATE TABLE shape_seen_by (host TEXT, path TEXT, service_id TEXT, section TEXT, signature TEXT, contributor TEXT,
+            PRIMARY KEY (host, path, service_id, section, signature, contributor));
+        CREATE TABLE IF NOT EXISTS texts_seen_by (host TEXT, path TEXT, text TEXT, contributor TEXT,
+            PRIMARY KEY (host, path, text, contributor));
+        CREATE TABLE steps (host TEXT, path TEXT, service_id TEXT, from_host TEXT, from_path TEXT, came_by TEXT,
+            contributor TEXT, last_seen TEXT, PRIMARY KEY (host, path, service_id, from_host, from_path, came_by, contributor));
+    ''')
+    # Rows from before sections existed carry no section and no service; they stay usable.
+    if 'shapes' in tables:
+        connection.execute("INSERT INTO shapes SELECT host, path, '', '', signature, page_type, structure, first_seen, last_seen, times_seen FROM shapes_v1")
+        connection.execute("INSERT INTO shape_seen_by SELECT host, path, '', '', signature, contributor FROM shape_seen_by_v1")
+        connection.execute("INSERT INTO steps SELECT host, path, '', from_host, from_path, came_by, contributor, last_seen FROM steps_v1")
+        connection.executescript('DROP TABLE shapes_v1; DROP TABLE shape_seen_by_v1; DROP TABLE steps_v1;')
+    connection.execute(f'PRAGMA user_version = {SCHEMA}')
+    connection.commit()
+
+
+SECTION_MARK = ' — القسم الحالي'
+
+
+def _section(snapshot) -> str:
+    """The tab or step the page is on, as the extension marks it ("التصنيف — القسم الحالي")."""
+    for item in (*snapshot.targets, *snapshot.buttons):
+        if item.text.endswith(SECTION_MARK):
+            return item.text[:-len(SECTION_MARK)].strip()[:80]
+    return ''
+
+
+def _structure(snapshot) -> dict:
+    fields = [{'label': field.label, 'kind': field.kind, 'required': field.required,
+               'options': [option for option in field.options if option.strip()][:40],
+               'max_length': field.max_length} for field in snapshot.fields if field.label.strip()]
+    return {'title': snapshot.title, 'headings': list(snapshot.headings)[:6], 'fields': fields}
+
+
+def _signature(structure: dict) -> str:
+    """The form's shape without free text, so a greeting with someone's name does not split it."""
+    shape = [(field['label'], field['kind'], field['required'], tuple(field['options'])) for field in structure['fields']]
+    return hashlib.sha256(json.dumps(shape, ensure_ascii=False).encode()).hexdigest()[:24]
+
+
+def record(snapshot, result: dict, install_id: str, came_from: dict | None = None, service_id: str = '') -> bool:
+    """Note one visit. Never raises: the guide must work even when this cannot."""
+    if not ENABLED or not install_id:
+        return False
+    key = page_key(snapshot.url)
+    if key is None:
+        return False
+    structure = _structure(snapshot)
+    section = _section(snapshot)
+    structure['section'] = section
+    pressable = {item.ref: item.text for item in (*snapshot.buttons, *snapshot.targets)}
+    structure['next_click'] = pressable.get(result.get('highlight_ref') or '', '') if result.get('page_type') == 'NAVIGATION' else ''
+    signature, who, now = _signature(structure), contributor_hash(install_id), _now()
+    previous = page_key(came_from['url']) if came_from and came_from.get('url') else None
+    where = (*key, service_id or '', section, signature)
+    try:
+        with _lock, _connect() as connection:
+            known = connection.execute('SELECT 1 FROM shapes WHERE host=? AND path=? AND service_id=? AND section=? AND signature=?', where).fetchone()
+            if known:
+                # The same form again: nothing new to keep, only that it is still there.
+                connection.execute('UPDATE shapes SET last_seen=?, times_seen=times_seen+1, page_type=?, structure=? '
+                                   'WHERE host=? AND path=? AND service_id=? AND section=? AND signature=?',
+                                   (now, result.get('page_type', 'INFO'), json.dumps(structure, ensure_ascii=False), *where))
+            else:
+                connection.execute('INSERT INTO shapes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
+                                   (*where, result.get('page_type', 'INFO'), json.dumps(structure, ensure_ascii=False), now, now))
+            connection.execute('INSERT OR IGNORE INTO shape_seen_by VALUES (?, ?, ?, ?, ?, ?)', (*where, who))
+            for text in {structure['title'], *structure['headings'], section} - {''}:
+                connection.execute('INSERT OR IGNORE INTO texts_seen_by VALUES (?, ?, ?, ?)', (*key, text, who))
+            if previous:
+                connection.execute('INSERT OR REPLACE INTO steps VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                                   (*key, service_id or '', *previous, (came_from or {}).get('step', '')[:120], who, now))
+        return True
+    except (sqlite3.Error, OSError):
+        return False
+
+
+def _query(sql: str, args: tuple) -> list[sqlite3.Row]:
+    if not ENABLED or not DB_PATH.exists():
+        return []
+    try:
+        with _lock, _connect() as connection:
+            connection.row_factory = sqlite3.Row
+            return connection.execute(sql, args).fetchall()
+    except (sqlite3.Error, OSError):
+        return []
+
+
+def _page_view(host: str, path: str, page_type: str | None = None, service_id: str | None = None) -> dict:
+    """One page as enough different installs have confirmed it: for each section (tab or step), its
+    most recently seen shape, in the order the sections were first met."""
+    sql = ('SELECT s.*, COUNT(b.contributor) AS contributors FROM shapes s JOIN shape_seen_by b '
+           'USING (host, path, service_id, section, signature) WHERE s.host=? AND s.path=?')
+    args: list = [host, path]
+    if service_id is not None:
+        sql += ' AND s.service_id=?'
+        args.append(service_id)
+    rows = _query(sql + ' GROUP BY s.host, s.path, s.service_id, s.section, s.signature HAVING contributors >= ? '
+                  'ORDER BY s.last_seen DESC', (*args, MIN_CONTRIBUTORS))
+    if not rows:
+        return {}
+    if service_id is None:
+        # Several services' rows on one page: use the one seen last.
+        service_id = rows[0]['service_id']
+        rows = [row for row in rows if row['service_id'] == service_id]
+    latest: dict[str, sqlite3.Row] = {}
+    versions: dict[str, int] = {}
+    first: dict[str, str] = {}
+    for row in rows:  # newest first
+        latest.setdefault(row['section'], row)
+        versions[row['section']] = versions.get(row['section'], 0) + 1
+        first[row['section']] = min(first.get(row['section'], row['first_seen']), row['first_seen'])
+    if page_type and not any(row['page_type'] == page_type for row in latest.values()):
+        return {}
+    # A section the model judged to be a different matter (OTHER_FORM) is not part of this form.
+    keep = [section for section in sorted(latest, key=lambda name: first[name])
+            if not page_type or latest[section]['page_type'] == page_type]
+    safe = {row['text'] for row in _query('SELECT text, COUNT(contributor) AS n FROM texts_seen_by WHERE host=? AND path=? '
+                                          'GROUP BY text HAVING n >= ?', (host, path, MIN_CONTRIBUTORS))
+            if not _LONG_DIGITS.search(row['text'])}
+    newest = max((latest[section] for section in keep), key=lambda row: row['last_seen'])
+    structure = json.loads(newest['structure'])
+    fields, sections = [], []
+    for section in keep:
+        section_fields = json.loads(latest[section]['structure'])['fields']
+        name = section if section in safe else ''
+        if section and section_fields:
+            sections.append(name)
+        fields.extend({**field, 'section': name} for field in section_fields)
+    return {
+        'title': structure['title'] if structure['title'] in safe else '',
+        'headings': [heading for heading in structure['headings'] if heading in safe],
+        'fields': fields[:60],
+        'sections': [name for name in sections if name],
+        'service_id': service_id,
+        'contributors': max(latest[section]['contributors'] for section in keep),
+        'observations': max(latest[section]['times_seen'] for section in keep),
+        'last_seen': newest['last_seen'][:10],
+        'first_seen': min(first[section] for section in keep)[:10],
+        'versions': max(versions[section] for section in keep),
+    }
+
+
+def form_knowledge(hosts: set[str], service_id: str = '') -> dict | None:
+    """The complaint form as users of the extension last saw it on these hosts, and how they got there.
+
+    Rows tagged with this service win; untagged rows (no hand-off from Wajhah) are the fallback."""
+    hosts = {host.lower() for host in hosts if host}
+    if not hosts:
+        return None
+    marks = ','.join('?' * len(hosts))
+    forms = _query(f"SELECT host, path, service_id, MAX(last_seen) AS seen FROM shapes WHERE page_type='TARGET_FORM' "
+                   f"AND host IN ({marks}) AND service_id IN (?, '') GROUP BY host, path, service_id "
+                   'ORDER BY (service_id = ?) DESC, seen DESC', (*hosts, service_id or '', service_id or ''))
+    for candidate in forms:
+        form = _page_view(candidate['host'], candidate['path'], 'TARGET_FORM', candidate['service_id'])
+        if form:
+            break
+    else:
+        return None
+    form_key = (candidate['host'], candidate['path'])
+    # Walk back from the form along steps that enough installs took, at most five pages.
+    route, current, visited = [], form_key, {form_key}
+    for _ in range(5):
+        arrivals = _query('SELECT from_host, from_path, came_by, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps '
+                          "WHERE host=? AND path=? AND came_by != '' AND service_id IN (?, '') GROUP BY from_host, from_path, came_by "
+                          'HAVING n >= ? ORDER BY MAX(service_id = ?) DESC, seen DESC',
+                          (*current, service_id or '', MIN_CONTRIBUTORS, service_id or ''))
+        if not arrivals:
+            break
+        previous = (arrivals[0]['from_host'], arrivals[0]['from_path'])
+        if previous in visited:
+            break
+        visited.add(previous)
+        source = _page_view(*previous)
+        route.insert(0, {'page': (source.get('title') or (source.get('headings') or [''])[0]) if source else '', 'click': arrivals[0]['came_by']})
+        current = previous
+    return {'host': form_key[0], 'path': form_key[1], 'form': form, 'route': route}
+
+
+def _times(count: int) -> str:
+    if count == 1:
+        return 'مرة واحدة'
+    if count == 2:
+        return 'مرتين'
+    return f'{count} مرات' if count <= 10 else f'{count} مرة'
+
+
+def describe(knowledge: dict | None, language: str = 'ar') -> str:
+    """A short plain-text summary for the chat and the draft: what the form asks and how to reach it."""
+    if not knowledge:
+        return ''
+    ar = language == 'ar'
+    form = knowledge['form']
+    sep = ' ← ' if ar else ' → '
+    def named(field):
+        label = field['label'] if len(field['label']) <= 70 else field['label'][:60].rsplit(' ', 1)[0] + '…'
+        return f"{label} ({field['section']})" if field.get('section') and len(form.get('sections') or []) > 1 else label
+    required = [named(field) for field in form['fields'] if field['required']]
+    optional = [named(field) for field in form['fields'] if not field['required']]
+    lists = [f"{field['label']}: {'، '.join([option for option in field['options'] if not _PLACEHOLDER.match(option)][:8])}"
+             for field in form['fields'] if field['kind'] == 'select' and any(not _PLACEHOLDER.match(option) for option in field['options'])]
+    lines = []
+    if knowledge['route']:
+        steps = ' ← '.join(f"«{step['click']}»" for step in knowledge['route'])
+        lines.append(('للوصول للنموذج اضغط بالترتيب: ' if ar else 'To reach the form, press in order: ') + steps)
+    if len(form.get('sections') or []) > 1:
+        lines.append(('النموذج مقسّم إلى أقسام تنتقل بينها بالترتيب: ' if ar else 'The form is split into sections, in order: ')
+                     + sep.join(f"«{name}»" for name in form['sections']))
+    if required:
+        lines.append(('الحقول الإلزامية: ' if ar else 'Required fields: ') + '، '.join(required))
+    if optional:
+        lines.append(('حقول اختيارية: ' if ar else 'Optional fields: ') + '، '.join(optional))
+    if lists:
+        lines.append(('خيارات القوائم: ' if ar else 'List options: ') + ' | '.join(lists))
+    lines.append((f"رُصد هذا من استخدام الإضافة (آخر مرة \u2066{form['last_seen']}\u2069، {_times(form['observations'])})، وقد يتغيّر النموذج." if ar else
+                  f"Seen through the extension (last on {form['last_seen']}, {form['observations']} times); the form may change."))
+    return '\n'.join(lines)

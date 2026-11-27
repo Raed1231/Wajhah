@@ -1,0 +1,485 @@
+"""End-to-end check of the extension in a real Chromium.
+
+Runs the real API (with a stand-in for Gemini) and a mock portal page, loads
+the unpacked extension, and drives the side panel the way a user would.
+
+    python extension/dev/e2e_test.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+EXT = HERE.parent
+ROOT = EXT.parent
+MOCK = 'http://127.0.0.1:8765/mock-tawasul.html'
+WAJHAH = 'http://localhost:8765/mock-wajhah.html'
+BRIDGE_JS = (EXT.parent / 'frontend' / 'src' / 'extension-bridge.js').read_text(encoding='utf-8')
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.gettempdir())
+failures = []
+
+
+def check(name, condition, detail=''):
+    print(('PASS ' if condition else 'FAIL ') + name + (f'  [{detail}]' if detail and not condition else ''))
+    if not condition:
+        failures.append(name)
+
+
+def wait_http(url, timeout=30):
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            urllib.request.urlopen(url, timeout=2)
+            return
+        except Exception:
+            time.sleep(0.5)
+    raise RuntimeError('server did not start: ' + url)
+
+
+def patched_extension(directory):
+    shutil.copytree(EXT, directory, ignore=shutil.ignore_patterns('dev'))
+    manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+    manifest['host_permissions'].append('http://127.0.0.1:8765/*')
+    manifest['content_scripts'][0]['matches'].append('http://127.0.0.1:8765/*')
+    # localhost and 127.0.0.1 are different origins: the first plays the Wajhah site, the second the portal.
+    manifest['host_permissions'].append('http://localhost:8765/*')
+    manifest['content_scripts'][1]['matches'].append('http://localhost:8765/*')
+    (directory / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+
+
+OBS_DB = Path(tempfile.mkdtemp()) / 'observations.sqlite3'
+
+
+def main():
+    os.environ['WAJHAH_OBSERVATIONS_DB'] = str(OBS_DB)  # the stub server keeps its knowledge here
+    server = subprocess.Popen([sys.executable, str(HERE / 'stub_server.py')], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    work = Path(tempfile.mkdtemp())
+    try:
+        wait_http('http://127.0.0.1:8000/health')
+        wait_http(MOCK)
+        patched_extension(work / 'ext')
+        with sync_playwright() as p:
+            context = p.chromium.launch_persistent_context(
+                str(work / 'profile'), headless=False,
+                args=['--headless=new', f'--disable-extensions-except={work / "ext"}', f'--load-extension={work / "ext"}', '--no-sandbox'])
+            worker = context.service_workers[0] if context.service_workers else context.wait_for_event('serviceworker')
+            ext_id = worker.url.split('/')[2]
+
+            portal = context.new_page()
+            portal.goto(MOCK)
+            portal.wait_for_timeout(500)
+            tab_id = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/*'}))[0].id")
+
+            # --- content script: what does it read from the page? ---------------------------------
+            portal.fill('#ctl00_name', 'اسم كتبه المستخدم')
+            reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
+            snap = reply['snapshot']
+            (OUT / 'snapshot.json').write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding='utf-8')
+            fields = {f['label']: f for f in snap['fields']}
+            check('snapshot has the visible fields', len(snap['fields']) == 10, str(len(snap['fields'])) + ' ' + str(list(fields)))
+            check('label from <label for>', 'عنوان الشكوى' in fields and fields['عنوان الشكوى']['max_length'] == 60)
+            check('required star detected and stripped', fields.get('الاسم الكامل', {}).get('required') is True)
+            check('optional field stays optional', fields.get('البريد الإلكتروني', {}).get('required') is False)
+            check('select options read', fields.get('الجهة المستقبلة', {}).get('options', [])[:2] == ['-- اختر --', 'إدارة تعليم الرياض'])
+            check('radio group is one field with legend', fields.get('نوع مقدم الطلب', {}).get('options') == ['ولي أمر', 'طالب', 'أخرى'])
+            check('hidden input is skipped', 'SECRET_VIEWSTATE' not in json.dumps(snap, ensure_ascii=False))
+            check('typed value is never in the snapshot', 'اسم كتبه المستخدم' not in json.dumps(snap, ensure_ascii=False))
+            check('filled flag reflects typed value', fields['الاسم الكامل']['filled'] is True and fields['رقم الجوال']['filled'] is False)
+            check('hidden file input is still reported', fields.get('المرفقات (اختياري)', {}).get('kind') == 'file')
+            check('buttons and alert read', [b['text'] for b in snap['buttons']] == ['تقديم التذكرة', 'إلغاء'] and snap['messages'])
+            portal.fill('#ctl00_name', '')
+
+            # --- side panel against the real API ---------------------------------------------------
+            panel = context.new_page()
+            requests = []
+            panel.on('request', lambda r: requests.append(r) if r.url.endswith('/page-guide') else None)
+            panel.set_viewport_size({'width': 420, 'height': 900})
+            panel.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={tab_id}&allowAny=1')
+            # --- consent comes first; nothing is read or sent before it ------------------------------
+            check('consent screen is shown first and hides the tool', panel.is_visible('#consent') and not panel.is_visible('#analyze'))
+            check('consent says names cannot be hidden', 'لا يمكن حجب الأسماء' in panel.inner_text('#consent'))
+            check('no request before consent', len(requests) == 0)
+            check('sharing the page shape is a separate, unticked choice', panel.is_visible('#consentShare') and not panel.is_checked('#consentShare'))
+            panel.click('#consentYes')
+            check('after consent the tool is shown', panel.is_visible('#analyze') and not panel.is_visible('#consent'))
+            panel.click('summary:has-text("إعدادات")')
+            panel.fill('#backend', 'http://localhost:8000')
+            panel.dispatch_event('#backend', 'change')
+            panel.fill('#complaint', 'المدرسة رفعت الرسوم الدراسية دون توضيح للأهالي وأبي أعرف وين أقدّم شكوى.')
+            panel.click('#analyze')
+            panel.wait_for_selector('.card', timeout=30000)
+            cards = {c.query_selector('.label').inner_text(): c for c in panel.query_selector_all('.card')}
+            badge = lambda label: cards[label].query_selector('.badge').inner_text()
+            value = lambda label: (cards[label].query_selector('.value').inner_text() if cards[label].query_selector('.value') else '')
+            check('one card per field', len(cards) == 10, str(len(cards)))
+            check('mobile field is "do it yourself" with no invented number', badge('رقم الجوال') == 'بنفسك' and value('رقم الجوال') == '')
+            check('email field is not invented either', badge('البريد الإلكتروني') == 'بنفسك' and value('البريد الإلكتروني') == '')
+            check('select suggestion comes from the real options', value('الجهة المستقبلة') == 'إدارة تعليم الرياض')
+            check('file field is attach, never filled', badge('المرفقات (اختياري)') == 'أرفق' and value('المرفقات (اختياري)') == '')
+            check('password field is user only', badge('كلمة المرور') == 'بنفسك')
+            check('title fits maxlength 60', 0 < len(value('عنوان الشكوى')) <= 60, str(len(value('عنوان الشكوى'))))
+            check('next step asks to fill the required fields first, not to submit', 'الحقول الإلزامية' in panel.inner_text('.next') and 'تقديم التذكرة' not in panel.inner_text('.next'))
+            body = requests[0].post_data
+            check('request carries structure only', 'SECRET_VIEWSTATE' not in body and '"value"' not in body)
+            check('without the sharing opt-in nothing is offered for keeping', '"share"' not in body and '"contributor"' not in body)
+            sent = json.loads(body)
+            check('ids and phones in page text are masked before sending', '1234567890' not in body and '١٠٢٣٤٥٦٧٨٩٠' not in body and '0501234567' not in body and '[محجوب]' in body)
+            check('the panel shows what was sent', '[محجوب]' in panel.inner_text('#sent') or panel.eval_on_selector('#sent', 'e => e.textContent').count('[محجوب]') > 0)
+            check('sent url has no query or fragment', sent['page']['url'] == MOCK)
+            panel.screenshot(path=str(OUT / 'sidepanel.png'), full_page=True)
+
+            # --- act on the page from the panel ---------------------------------------------------
+            cards['تفاصيل الشكوى'].query_selector('text=عبّئ في الصفحة').click()
+            panel.wait_for_timeout(400)
+            check('fill writes into the real page field', 'المدرسة رفعت الرسوم' in portal.input_value('#ctl00_details'))
+            cards['الجهة المستقبلة'].query_selector('text=عبّئ في الصفحة').click()
+            panel.wait_for_timeout(400)
+            check('fill selects the list option', portal.eval_on_selector('#ctl00_authority', 'e => e.options[e.selectedIndex].text') == 'إدارة تعليم الرياض')
+            check('nothing was submitted for the user', portal.inner_text('#submitted') == '')
+
+            # --- fill all: one click, and never over the user's own text ---------------------------
+            portal.reload()
+            portal.wait_for_timeout(500)
+            portal.fill('#ctl00_subject', 'عنوان كتبته بنفسي')
+            panel.click('#analyze')
+            panel.wait_for_selector('.fill-all', timeout=30000)
+            check('fill-all button counts the confident suggestions', 'عبّئ كل الاقتراحات (3)' in panel.inner_text('.fill-all'), panel.inner_text('.fill-all'))
+            panel.click('.fill-all')
+            for _ in range(40):  # extension pages forbid eval, so poll instead of wait_for_function
+                if len(panel.query_selector_all('.filled-mark')) >= 2 and 'راجع' in panel.inner_text('#status'):
+                    break
+                panel.wait_for_timeout(200)
+            check('fill all writes the details', 'المدرسة رفعت الرسوم' in portal.input_value('#ctl00_details'))
+            check('fill all picks the list option', portal.eval_on_selector('#ctl00_authority', 'e => e.options[e.selectedIndex].text') == 'إدارة تعليم الرياض')
+            check("fill all leaves the user's own text alone", portal.input_value('#ctl00_subject') == 'عنوان كتبته بنفسي', portal.input_value('#ctl00_subject'))
+            check('fill all never touches personal fields', portal.input_value('#ctl00_mobile') == '' and portal.input_value('#ctl00_email') == '' and portal.input_value('#ctl00_name') == '')
+            check('filled cards are marked, the kept one is not', len(panel.query_selector_all('.filled-mark')) == 2)
+            check('status says what was kept and asks for review', 'لم نغيّر' in panel.inner_text('#status') and 'راجع' in panel.inner_text('#status'), panel.inner_text('#status'))
+            check('nothing was submitted after fill all', portal.inner_text('#submitted') == '')
+
+            # --- question and page-change banner --------------------------------------------------
+            panel.fill('#question', 'هل لازم أعبي البريد الإلكتروني؟')
+            panel.press('#question', 'Enter')
+            panel.wait_for_selector('.chat', timeout=30000)
+            check('question gets an answer bubble', 'اختياري' in panel.inner_text('#result'))
+            before = len(requests)
+            portal.evaluate("() => { const d = document.createElement('div'); d.textContent = 'خطوة جديدة'; document.body.append(d); }")
+            panel.wait_for_timeout(2000)
+            check('a small page update does not start a new analysis', len(requests) == before and not panel.is_visible('#banner'))
+            panel.evaluate("async () => { await chrome.storage.local.set({ autoFollow: false }); }")
+            portal.evaluate("() => { const l = document.createElement('label'); l.textContent = 'حقل أضافته الصفحة'; l.htmlFor = 'added'; const i = document.createElement('input'); i.id = 'added'; document.querySelector('form').append(l, i); }")
+            panel.wait_for_selector('#banner:not([hidden])', timeout=8000)
+            check('with following off, a changed page offers the re-analyse banner instead', 'تغيّرت الصفحة' in panel.inner_text('#banner') and len(requests) == before)
+
+            # --- a page shaped like real government sites (found on a live public form) -------------
+            portal.goto('http://127.0.0.1:8765/mock-zatca.html')
+            portal.wait_for_timeout(500)
+            reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
+            by_label = {f['label']: f for f in reply['snapshot']['fields']}
+            check('styled dropdowns (hidden <select>) are reported', 'نوع البلاغ' in by_label and 'المدينة' in by_label and by_label['المدينة']['options'] == ['اختر', 'الرياض', 'جدة'] and any(f['label'] == 'نوع البلاغ' and f['kind'] == 'select' and len(f['options']) == 3 for f in reply['snapshot']['fields']), str([f for f in reply['snapshot']['fields'] if f['label'] == 'نوع البلاغ']))
+            check('a "*" in a separate element marks the field required', by_label.get('المدينة', {}).get('required') is True and by_label.get('رقم الهوية', {}).get('required') is True and by_label.get('نوع البلاغ', {}).get('required') is True)
+            check('a hidden "*" does not make a field required', by_label.get('البريد الإلكتروني', {}).get('required') is False, str(by_label.get('البريد الإلكتروني')))
+            check('a field without a "*" stays optional', by_label.get('نص البلاغ', {}).get('required') is False and by_label['نص البلاغ'].get('max_length') == 500)
+            check('checkbox takes its label from the text beside it', any('سياسة الخصوصية' in label for label in by_label), str(list(by_label)))
+            check('site search in the header is not a form field', 'بحث' not in by_label)
+            check('a hidden select with no visible widget is ignored', 'ddlHiddenElsewhere' not in str(reply['snapshot']['fields']))
+            map_fields = [f for f in reply['snapshot']['fields'] if 'الخريطة' in f['label']]
+            check('an embedded map is reported as one field, labelled from the text above it', len(map_fields) == 1 and map_fields[0]['kind'] == 'other' and map_fields[0]['required'] is False, str(map_fields))
+            check('the map heading is reported', 'موقع البلاغ' in reply['snapshot']['headings'], str(reply['snapshot']['headings']))
+            check('a map cannot be filled by the extension', worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'الرياض'})", [tab_id, map_fields[0]['ref']]) == {'ok': False, 'reason': 'not_allowed'})
+            check('a second form with no required fields (survey) is left out', 'كان مفيداً' not in str(list(by_label)) and 'أخبرنا عن تجربتك' not in str(list(by_label)), str(list(by_label)))
+            check('a chat-bot widget file input is not reported', not any(f['kind'] == 'file' for f in reply['snapshot']['fields']), str(reply['snapshot']['fields'])[:300])
+            check('"was this page useful?" is not reported as a field', 'مفيدة' not in str(list(by_label)), str(list(by_label)))
+            check('a label more than four levels above the control is still found', 'تاريخ البداية' in by_label, str(list(by_label)))
+            # --- edge cases found by reading many public pages ----------------------------------------
+            portal.goto('http://127.0.0.1:8765/mock-edge.html')
+            portal.wait_for_timeout(500)
+            reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
+            snap_e = reply['snapshot']
+            labels_e = {f['label']: f for f in snap_e['fields']}
+            check('zero-width characters are removed from labels', 'اختر الفرع' in labels_e, str(list(labels_e)))
+            check('Form.io/Choices dropdown: options are read from the widget', labels_e.get('نوع المخالف', {}).get('options') == ['Establishment - منشأة', 'Individual - فرد'] and labels_e['نوع المخالف'].get('required') is True, str(labels_e.get('نوع المخالف')))
+            check('Form.io helper input ("autocomplete") is not a field', 'autocomplete' not in labels_e, str(list(labels_e)))
+            check('a dependent list waiting for its parent has no invented option', labels_e.get('التصنيف الرئيسي', {}).get('options') == [], str(labels_e.get('التصنيف الرئيسي')))
+            check('a read-only box that already has a value is not a field', 'رقم الطلب' not in labels_e, str(list(labels_e)))
+            check('an empty read-only box (date picker) is kept', 'تاريخ الموعد' in labels_e, str(list(labels_e)))
+            check('a honeypot input far off the page is not reported', not any('giraffe' in f['label'] or 'honey' in f['label'] for f in snap_e['fields']), str(list(labels_e)))
+            check('checkboxes in a titled group carry the group title', 'المرفقات المتوفرة: فاتورة' in labels_e and 'المرفقات المتوفرة: عقد' in labels_e, str(list(labels_e)))
+            check('a lone radio is labelled by its own text', 'أ' in labels_e, str(list(labels_e)))
+            check('a radio option takes its text from the label next to it (no for=)', any(f['kind'] == 'radio' and f['options'] == ['ذكر', 'أنثى'] for f in snap_e['fields']), str([f for f in snap_e['fields'] if f['kind'] == 'radio']))
+            check('a star drawn by CSS (::after) makes the field required', labels_e.get('الاسم الكامل', {}).get('required') is True, str(labels_e.get('الاسم الكامل')))
+            check('a "required" class on the field wrapper makes it required', labels_e.get('المدينة', {}).get('required') is True, str(labels_e.get('المدينة')))
+            check('a field with no marker stays optional', labels_e.get('ملاحظات', {}).get('required') is False, str(labels_e.get('ملاحظات')))
+            check('a control inside a disabled fieldset is not reported', 'حقل معطّل' not in labels_e, str(list(labels_e)))
+            check('a question written in a plain span before the box becomes its label (and its * counts)', labels_e.get('اسم الجهة', {}).get('required') is True and 'المسمى الوظيفي' in labels_e, str(list(labels_e)))
+            check('a custom combobox is labelled by its placeholder text', 'اختر المنطقة' in labels_e, str(list(labels_e)))
+            check('a page-rating widget is not reported as a form', not any('مكتوب بشكل جيد' in k or 'تجربتك' in k for k in labels_e), str(list(labels_e)))
+            check('cookie banner buttons are not listed', not any('ملفات الارتباط' in b['text'] for b in snap_e['buttons']), str(snap_e['buttons']))
+            portal.goto('http://127.0.0.1:8765/mock-zatca.html')
+            portal.wait_for_timeout(500)
+            reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
+            by_label = {f['label']: f for f in reply['snapshot']['fields']}
+            ref = by_label['المدينة']['ref']
+            check('custom dropdowns cannot be filled by the extension', worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'جدة'})", [tab_id, ref]) == {'ok': False, 'reason': 'custom_widget'})
+            worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:highlight', ref})", [tab_id, ref])
+            portal.wait_for_timeout(300)
+            outlined = portal.evaluate("() => [...document.querySelectorAll('*')].filter(e => e.style.outline).map(e => e.className + ':' + e.tagName)")
+            check('highlight outlines the visible widget, not the hidden select', outlined == ['dropdown:DIV'], str(outlined))
+            portal.goto(MOCK)
+            portal.wait_for_timeout(500)
+
+            # --- navigation: a home page whose cards are plain divs ----------------------------------
+            portal.goto('http://127.0.0.1:8765/mock-home.html')
+            portal.wait_for_timeout(500)
+            reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
+            texts = [t['text'] for t in reply['snapshot']['targets']]
+            check('home page: card headings are reported as targets', all(name in texts for name in ('استفسار', 'اقتراح', 'شكوى', 'لقاء')), str(texts))
+            check('home page: nav links are reported', 'عن تواصل' in texts and 'بحث' not in texts)
+            panel.click('#analyze')
+            panel.wait_for_function("document.querySelector('#result').textContent.includes('الخطوة التالية')")
+            panel.fill('#question', 'وين ألقى الشكوى؟')
+            panel.press('#question', 'Enter')
+            panel.wait_for_selector('text=أشّر على المكان في الصفحة', timeout=30000)
+            panel.click('text=أشّر على المكان في الصفحة')
+            panel.wait_for_timeout(400)
+            outlined = portal.evaluate("() => [...document.querySelectorAll('[data-wajhah-ref]')].filter(e => e.style.outline).map(e => e.textContent.trim().slice(0, 10))")
+            check('pointing at the complaint card outlines it on the page', outlined == ['شكوى'], str(outlined))
+
+
+            # --- hand-off from the Wajhah site ----------------------------------------------------
+            panel.close()
+            site = context.new_page()
+            site.goto(WAJHAH)
+            site.add_script_tag(type='module', content=BRIDGE_JS + '\nwindow.__bridge = { watchExtension, sendHandoff, canHandOff };')
+            site.wait_for_function('window.__bridge')
+            hosts = site.evaluate("() => new Promise((resolve) => window.__bridge.watchExtension(resolve))")
+            check('extension announces itself to the Wajhah page with its hosts', '127.0.0.1' in hosts and 'tawasul.moe.gov.sa' in hosts, str(hosts))
+            check('page can hand off to an announced host only', site.evaluate("(h) => [window.__bridge.canHandOff('http://127.0.0.1:8765/x', h), window.__bridge.canHandOff('https://evil.example/', h)]", hosts) == [True, False])
+
+            refused = site.evaluate("() => window.__bridge.sendHandoff({ complaint: 'x', serviceName: 's', authority: 'a', officialUrl: 'https://evil.example/' }, { timeout: 4000 })")
+            check('hand-off to a host the extension does not serve is refused', refused['ok'] is False, str(refused))
+            check('refused hand-off opened nothing', not any('evil.example' in p.url for p in context.pages))
+
+            complaint = 'المدرسة رفعت الرسوم. رقم هويتي 1234567890.'
+            before = len(context.pages)
+            ack = site.evaluate("(c) => window.__bridge.sendHandoff({ complaint: c, serviceName: 'شكوى مدرسة خاصة', authority: 'وزارة التعليم', officialUrl: 'http://127.0.0.1:8765/mock-tawasul.html' }, { timeout: 6000 })", complaint)
+            check('hand-off is acknowledged', ack['ok'] is True, str(ack))
+            print('INFO side panel opened by itself in this Chromium:', ack.get('panel'))
+            site.wait_for_timeout(500)
+            opened = [p for p in context.pages if p.url == MOCK and p is not portal]
+            check('hand-off opened the portal in a new tab', len(context.pages) == before + 1 and len(opened) == 1, str([p.url for p in context.pages]))
+            # If the side panel opened by itself it already picked the hand-off up; otherwise it is still stored.
+            site.wait_for_timeout(800)
+            stored = worker.evaluate("async () => (await chrome.storage.session.get('handoff')).handoff")
+            applied = worker.evaluate("async () => (await chrome.storage.local.get('complaint')).complaint")
+            check('hand-off reached the panel storage (stored, or already applied by the open panel)',
+                  (stored and stored['serviceName'] == 'شكوى مدرسة خاصة' and stored['host'] == '127.0.0.1' and stored['complaint'] == complaint) or applied == complaint,
+                  str((stored, applied)))
+
+            # an extension page is not the Wajhah site: it must not be able to trigger a hand-off
+            probe = context.new_page()
+            probe.goto(f'chrome-extension://{ext_id}/sidepanel.html')
+            sneaky = probe.evaluate("() => chrome.runtime.sendMessage({ type: 'wajhah:handoff', payload: { officialUrl: 'http://127.0.0.1:8765/mock-tawasul.html' } })")
+            check('hand-off from a non-Wajhah sender is refused', sneaky == {'ok': False, 'reason': 'untrusted_sender'}, str(sneaky))
+            probe.close()
+
+            # the panel picks the hand-off up, pre-fills it and still waits for consent
+            new_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-tawasul.html'})).map(t => t.id).pop()")
+            # Close the panel Chromium opened, so the controlled panel below is the only reader.
+            worker.evaluate("async () => { await chrome.sidePanel.setOptions({ enabled: false }); }")
+            site.wait_for_timeout(500)
+            fresh = context.new_page()
+            fresh_requests = []
+            fresh.on('request', lambda r: fresh_requests.append(r) if r.url.endswith('/page-guide') else None)
+            fresh.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={new_tab}&allowAny=1')
+            fresh.evaluate("async () => { await chrome.storage.local.remove(['consent', 'complaint']); }")
+            fresh.reload()
+            fresh.evaluate("async () => { await chrome.storage.session.set({ handoff: { complaint: %s, serviceName: 'شكوى مدرسة خاصة', authority: 'وزارة التعليم', host: '127.0.0.1', at: Date.now() } }); }" % json.dumps(complaint, ensure_ascii=False))
+            fresh.wait_for_timeout(500)
+            check('panel shows the service from Wajhah', 'شكوى مدرسة خاصة' in fresh.inner_text('#handoff') or fresh.eval_on_selector('#handoff', 'e => e.textContent').find('شكوى مدرسة خاصة') >= 0)
+            check('complaint is pre-filled from the hand-off', fresh.input_value('#complaint') == complaint)
+            check('hand-off is consumed once', worker.evaluate("async () => (await chrome.storage.session.get('handoff')).handoff") is None)
+            check('without consent nothing is sent after a hand-off', fresh.is_visible('#consent') and len(fresh_requests) == 0)
+            fresh.click('#consentYes')
+            fresh.click('#analyze')
+            fresh.wait_for_selector('.card', timeout=30000)
+            check('after consent the hand-off complaint is analysed', len(fresh_requests) == 1 and 'المدرسة رفعت الرسوم' in fresh_requests[0].post_data)
+            check('the id typed in the complaint text is not hidden by the extension (it is the user\'s own text)', '1234567890' in fresh_requests[0].post_data)
+            fresh.close()
+
+            # --- a covered authority, but not the one Wajhah routed to -----------------------------
+            def target_warning(target_js):
+                worker.evaluate("async () => { await chrome.storage.local.set({ target: %s }); }" % target_js)
+                view = context.new_page()
+                view.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={tab_id}&allowAny=1')
+                view.wait_for_timeout(700)
+                shown = view.is_visible('#mismatch')
+                text = view.inner_text('#mismatch') if shown else ''
+                view.close()
+                return shown, text
+            shown, text = target_warning("{ host: 'tawasul.moe.gov.sa', url: 'https://tawasul.moe.gov.sa/', authority: 'وزارة التعليم', at: Date.now() }")
+            check("another authority's site is flagged", shown and 'وزارة التعليم' in text and 'افتح نموذج الجهة الصحيحة' in text, text)
+            shown, _ = target_warning("{ host: '127.0.0.1', url: '', authority: 'وزارة التعليم', at: Date.now() }")
+            check('the right site shows no warning', not shown)
+            shown, _ = target_warning("{ host: 'tawasul.moe.gov.sa', url: '', authority: 'وزارة التعليم', at: Date.now() - 13 * 3600 * 1000 }")
+            check('an old hand-off no longer warns', not shown)
+            worker.evaluate("async () => { await chrome.storage.local.remove('target'); }")
+
+            # --- a whole journey: home -> services -> complaint form, the panel following along ----
+            # The model here is a scripted stand-in that answers the way a capable model should, so this
+            # checks everything except the model's own judgement (that is compared separately).
+            worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: true, shareStructure: true }); }")
+            trip = context.new_page()
+            trip.goto('http://127.0.0.1:8765/mock-journey-home.html')
+            trip_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-journey-home.html'}))[0].id")
+            guide = context.new_page()
+            trip_requests = []
+            guide.on('request', lambda r: trip_requests.append(r) if r.url.endswith('/page-guide') else None)
+            guide.set_viewport_size({'width': 420, 'height': 900})
+            guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={trip_tab}&allowAny=1')
+            guide.fill('#complaint', 'المدرسة الأهلية رفعت الرسوم الدراسية بدون إشعار مسبق للأهالي.')
+            guide.click('#analyze')
+
+            def verdict_on(page_type):
+                for _ in range(100):
+                    if guide.query_selector(f'.verdict.{page_type}'):
+                        return True
+                    guide.wait_for_timeout(200)
+                return False
+
+            check('home page: told it is on the way to the form', verdict_on('NAVIGATION') and 'الخدمات الإلكترونية' in guide.inner_text('.next'))
+            outlined = trip.eval_on_selector('a[href="mock-journey-services.html"]', 'e => e.style.outline')
+            check('home page: the link to press is pointed out without asking', 'solid' in outlined, outlined)
+            trip.click('a[href="mock-journey-services.html"]')
+            for _ in range(100):
+                if 'تقديم شكوى' in guide.inner_text('#result'):
+                    break
+                guide.wait_for_timeout(200)
+            check('services page: re-read on its own after the click', len(trip_requests) == 2 and verdict_on('NAVIGATION') and 'تقديم شكوى' in guide.inner_text('.next'), str(len(trip_requests)))
+            sent_buttons = [b['text'] for b in json.loads(trip_requests[1].post_data)['page']['buttons']]
+            check('services page: same-named card buttons are told apart by their card', 'تقديم طلب — تقديم شكوى' in sent_buttons and 'تقديم طلب — طلب وظيفة' in sent_buttons, str(sent_buttons[:20]))
+            check('services page: the page\'s own buttons come before the header\'s', sent_buttons.index('تقديم طلب — تقديم شكوى') < sent_buttons.index('زر الترويسة 1'), str(sent_buttons))
+            check('services page: a header drawn twice is read once', sent_buttons.count('زر الترويسة 1') == 1)
+            outlined = trip.eval_on_selector('#apply-complaint', 'e => e.style.outline')
+            check('services page: the right card\'s button is pointed out', 'solid' in outlined, outlined)
+            trip.click('#apply-complaint')
+            check('form page: recognised as the complaint form', verdict_on('TARGET_FORM') and 'هذا نموذج الشكوى' in guide.inner_text('.verdict'))
+            check('one analysis per page, no extra calls', len(trip_requests) == 3, str(len(trip_requests)))
+            guide.click('.fill-all')
+            for _ in range(40):
+                if len(guide.query_selector_all('.filled-mark')) >= 3:
+                    break
+                guide.wait_for_timeout(200)
+            check('form page: fill all writes title, details and category', trip.input_value('#j_subject') == 'رفع الرسوم الدراسية دون إشعار مسبق' and 'رفعت الرسوم' in trip.input_value('#j_details') and trip.eval_on_selector('#j_cat', 'e => e.options[e.selectedIndex].text') == 'الرسوم الدراسية')
+            check('form page: name, mobile and the acknowledgement are left to the user', trip.input_value('#j_name') == '' and trip.input_value('#j_mobile') == '' and not trip.is_checked('#j_ack'))
+            check('form page: nothing was sent for the user', trip.inner_text('#sent') == '')
+            check('the required counter drops after filling', 'إلزامي لم يُعبّأ: 3 حقول' in guide.inner_text('#leftRequired'), guide.inner_text('#leftRequired'))
+            guide.screenshot(path=str(OUT / 'journey-form.png'), full_page=True)
+            # --- what the journey taught Wajhah (the user opted in to sharing the page shape) -------
+            bodies = [json.loads(r.post_data) for r in trip_requests]
+            check('sharing sends a random install id, the same on every page', all(b.get('share') is True for b in bodies) and len({b.get('contributor') for b in bodies}) == 1 and bodies[0]['contributor'].startswith('wj-'))
+            check('each page names the page before it and the link pressed there', 'came_from' not in bodies[0] and bodies[1]['came_from']['step'] == 'الخدمات الإلكترونية' and bodies[2]['came_from']['step'] == 'تقديم طلب — تقديم شكوى', str([b.get('came_from') for b in bodies]))
+            sys.path.insert(0, str(ROOT / 'backend'))
+            import observations
+            observations.DB_PATH = OBS_DB
+            stored = observations.form_knowledge({'127.0.0.1'})
+            check('the server learnt the way to the form', stored and [step['click'] for step in stored['route']] == ['الخدمات الإلكترونية', 'تقديم طلب — تقديم شكوى'], str(stored and stored['route']))
+            check('the server learnt the form fields', stored and [f['label'] for f in stored['form']['fields']][:3] == ['الاسم الكامل', 'رقم الجوال', 'تصنيف الشكوى'], str(stored and [f['label'] for f in stored['form']['fields']]))
+            raw = OBS_DB.read_bytes().decode('utf-8', 'ignore')
+            check('nothing the user typed or wrote was kept', 'المدرسة الأهلية رفعت' not in raw and 'رفع الرسوم الدراسية دون إشعار' not in raw and bodies[0]['contributor'] not in raw)
+            guide.close()
+            trip.close()
+
+            # --- a form split into tabs that only toggle classes (as on e.gmedia.gov.sa) -------------
+            tabs_page = context.new_page()
+            tabs_page.goto('http://127.0.0.1:8765/mock-journey-tabs.html')
+            tabs_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-journey-tabs.html'}))[0].id")
+            tab_guide = context.new_page()
+            tab_requests = []
+            tab_guide.on('request', lambda r: tab_requests.append(r) if r.url.endswith('/page-guide') else None)
+            tab_guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={tabs_tab}&allowAny=1')
+            tab_guide.fill('#complaint', 'مشهور يعلن عن منتج بادعاءات مضللة بدون إفصاح.')
+            tab_guide.click('#analyze')
+            for _ in range(100):
+                if tab_guide.query_selector('.next') and len(tab_requests) == 1:
+                    break
+                tab_guide.wait_for_timeout(200)
+            first = json.loads(tab_requests[0].post_data)['page']
+            check('tabbed form: the open tab is marked as the current section', any(t['text'] == 'بيانات أولية — القسم الحالي' for t in first['targets']), str([t['text'] for t in first['targets']]))
+            check('tabbed form: the next step names the next tab', 'التصنيف' in tab_guide.inner_text('.next'), tab_guide.inner_text('.next'))
+            tabs_page.click('a[href="#classification"]')
+            for _ in range(100):
+                if len(tab_requests) >= 2 and 'تفاصيل البلاغ' in tab_guide.inner_text('#result'):
+                    break
+                tab_guide.wait_for_timeout(200)
+            second = json.loads(tab_requests[1].post_data)['page'] if len(tab_requests) > 1 else {'fields': [], 'targets': []}
+            check('tabbed form: switching a tab (classes only) is noticed and re-read on its own', len(tab_requests) == 2, str(len(tab_requests)))
+            check('tabbed form: the new tab\'s fields are read, the hidden ones are not', [f['label'] for f in second['fields']] == ['التصنيف الرئيسي'], str([f['label'] for f in second['fields']]))
+            check('tabbed form: then the guide moves on to the following tab', 'تفاصيل البلاغ' in tab_guide.inner_text('.next'), tab_guide.inner_text('.next') if tab_guide.query_selector('.next') else '')
+            # Form.io upload boxes have no <input type=file> until "تصفح" is pressed; they are still fields.
+            tabs_page.click('a[href="#files"]')
+            files_page = None
+            for _ in range(50):
+                reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tabs_tab)
+                files_page = reply['snapshot']
+                if any(f['kind'] == 'file' for f in files_page['fields']):
+                    break
+                tab_guide.wait_for_timeout(200)
+            uploads = [(f['label'], f['kind'], f['required']) for f in files_page['fields']]
+            check('tabbed form: upload boxes without a file input are read as attachments', uploads == [('مرفق البلاغ الأول', 'file', True), ('مرفق البلاغ الثاني', 'file', False)], str(uploads))
+            check('tabbed form: an upload box cannot be filled by the extension', worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'x'})", [tabs_tab, files_page['fields'][0]['ref']]) == {'ok': False, 'reason': 'not_allowed'})
+            # A list whose choices arrive only when it is first opened: opening it is a change worth a new look.
+            tabs_page.click('a[href="#details"]')
+            seen, quiet = -1, 0
+            while quiet < 4:  # settle: no new analysis for 2 seconds
+                tab_guide.wait_for_timeout(500)
+                quiet = quiet + 1 if len(tab_requests) == seen else 0
+                seen = len(tab_requests)
+            details_page = json.loads(tab_requests[-1].post_data)['page']
+            check('tabbed form: before it is opened, the lazy list has no choices to read', next(f for f in details_page['fields'] if f['label'] == 'فئة البلاغ')['options'] == [])
+            tab_requests.clear()
+            tabs_page.click('#lazy_list')
+            for _ in range(50):
+                if tab_requests:
+                    break
+                tab_guide.wait_for_timeout(200)
+            lazy = json.loads(tab_requests[0].post_data)['page'] if tab_requests else {'fields': []}
+            lazy_field = next((f for f in lazy['fields'] if f['label'] == 'فئة البلاغ'), {})
+            check('tabbed form: opening a list that loads its choices is noticed and read again', lazy_field.get('options') == ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'], str(lazy_field))
+            check('tabbed form: the lazily loaded list is a required select', lazy_field.get('kind') == 'select' and lazy_field.get('required') is True, str(lazy_field))
+            tabs_page.click('a[href="#classification"]')
+            tab_guide.wait_for_timeout(3500)
+            tab_requests.clear()
+            tab_guide.click('#result')  # a click inside the panel itself must not start another analysis
+            tab_guide.wait_for_timeout(1500)
+            check('tabbed form: clicks that change nothing do not call the AI again', len(tab_requests) == 0, str(len(tab_requests)))
+            check('tabbed form: nothing was sent for the user', tabs_page.inner_text('#sent') == '')
+            tab_guide.close()
+            tabs_page.close()
+
+            # --- the unsupported-page message ------------------------------------------------------
+            blank = context.new_page()
+            blank.goto('about:blank')
+            tab2 = worker.evaluate("async () => (await chrome.tabs.query({url: 'about:blank'}))[0].id")
+            other = context.new_page()
+            other.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={tab2}')
+            other.click('#analyze')
+            other.wait_for_function("document.querySelector('#status').textContent.length > 0")
+            check('unsupported page gets a clear message', 'افتح صفحة نموذج الجهة' in other.inner_text('#status'))
+            context.close()
+    finally:
+        server.terminate()
+        shutil.rmtree(work, ignore_errors=True)
+    print('\nFAILED: ' + ', '.join(failures) if failures else '\nALL CHECKS PASSED')
+    sys.exit(1 if failures else 0)
+
+
+main()

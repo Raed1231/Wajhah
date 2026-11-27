@@ -1,0 +1,426 @@
+// Wajhah side panel. All text from the page or the model is rendered with
+// textContent, never innerHTML.
+const DEFAULT_BACKEND = 'https://wajhah-app.vercel.app/api';
+// The pages the reader runs on, taken from the manifest so the list lives in one place.
+// zatca.gov.sa there is for testing only: remove it before publishing.
+const SUPPORTED_HOSTS = chrome.runtime.getManifest().content_scripts
+  .filter((entry) => entry.js.includes('content.js'))
+  .flatMap((entry) => entry.matches.map((pattern) => new URL(pattern.replace('/*', '/')).hostname));
+const BADGES = { FILL: 'اكتب', OPTIONAL: 'اختياري', CHOOSE: 'اختر', ATTACH: 'أرفق', SKIP: 'لا حاجة', USER_ONLY: 'بنفسك' };
+const REQUEST_TIMEOUT_MS = 75000;
+const CONSENT_VERSION = 1; // bump when what is sent changes, so users are asked again
+const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const forcedTab = params.get('targetTab'); // development only: lets tests aim the panel at a tab
+
+let lastSnapshot = null;
+let busy = false;
+let followAgain = false;
+let previousPage = null; // the page analysed before, to record how users reach the form
+
+// A plain verdict on where the user stands; the type itself is checked on the server.
+const VERDICTS = {
+  TARGET_FORM: ['✓ هذا نموذج الشكوى', 'عبّئ الحقول ثم راجعها. التقديم بيدك.'],
+  OTHER_FORM: ['نموذج، لكنه غالبًا مو نموذج شكواك', 'تأكد إنك في الصفحة الصحيحة قبل أي تعبئة.'],
+  NAVIGATION: ['في الطريق إلى النموذج', 'اضغط المكان المؤشَّر عليه، وأكمل معك في الصفحة الجاية.'],
+  LOGIN: ['سجّل دخولك بنفسك', 'بعد الدخول أقرأ الصفحة الجديدة وأكمل معك.'],
+};
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'class') node.className = value;
+    else if (key === 'onclick') node.addEventListener('click', value);
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) if (child != null) node.append(child);
+  return node;
+}
+
+async function currentTab() {
+  if (forcedTab) return chrome.tabs.get(Number(forcedTab));
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab;
+}
+
+function supported(url) {
+  try { return SUPPORTED_HOSTS.includes(new URL(url).hostname) || params.get('allowAny') === '1'; } catch { return false; }
+}
+
+async function sendToTab(message) {
+  const tab = await currentTab();
+  if (!tab || !supported(tab.url || '')) throw new Error('UNSUPPORTED_PAGE');
+  try {
+    return await chrome.tabs.sendMessage(tab.id, message);
+  } catch {
+    throw new Error('NO_CONTENT_SCRIPT');
+  }
+}
+
+function setStatus(text, isError = false) {
+  const node = $('status');
+  node.textContent = text || '';
+  node.className = 'status' + (isError ? ' error' : '');
+}
+
+function explain(error) {
+  if (error.message === 'UNSUPPORTED_PAGE') return 'افتح صفحة نموذج الجهة في هذا التبويب ثم حلّل. الإضافة تعمل على نماذج الجهات التي يغطيها وجهة: التعليم (تواصل)، الصحة (937)، الموارد البشرية، الاستثمار، والإعلام.';
+  if (error.message === 'NO_CONTENT_SCRIPT') return 'ما قدرت أقرأ الصفحة. حدّث الصفحة (F5) ثم حاول مجددًا.';
+  if (error.message === 'NO_CONSENT') return 'وافق أولًا على ما يُرسَل ثم حاول مجددًا.';
+  if (error.name === 'AbortError') return 'انتهت مهلة الطلب. حاول مجددًا.';
+  return error.message || 'حدث خطأ غير متوقع.';
+}
+
+async function settings() {
+  const stored = await chrome.storage.local.get(['complaint', 'userType', 'backend']);
+  return { complaint: stored.complaint || '', userType: stored.userType || '', backend: stored.backend || DEFAULT_BACKEND };
+}
+
+async function hasConsent() {
+  const { consent } = await chrome.storage.local.get('consent');
+  return consent === CONSENT_VERSION;
+}
+
+async function callGuide(snapshot, question) {
+  if (!(await hasConsent())) throw new Error('NO_CONSENT');
+  const { complaint, userType, backend } = await settings();
+  const body = { page: snapshot, language: 'ar' };
+  if (complaint.trim()) body.complaint_text = complaint.trim();
+  if (userType) body.user_type = userType;
+  if (question) body.question = question;
+  // Opt-in, separate from the main consent: let Wajhah keep this page's shape so others are guided too.
+  const { shareStructure } = await chrome.storage.local.get('shareStructure');
+  if (shareStructure === true) {
+    body.share = true;
+    body.contributor = await installId();
+    if (previousPage && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
+      body.came_from = { url: previousPage.url, step: previousPage.step };
+    }
+  }
+  // Which Wajhah service this journey is for, so a portal that hosts many services (one /request
+  // page for all of them) does not mix their forms. Only sent on the host the hand-off pointed to.
+  const { target } = await chrome.storage.local.get('target');
+  let host = '';
+  try { host = new URL(snapshot.url).hostname; } catch { /* keep empty */ }
+  if (target && target.serviceId && target.host === host && Date.now() - target.at < TARGET_MAX_AGE_MS) body.service_id = target.serviceId;
+  $('sent').textContent = JSON.stringify(body, null, 2);
+  $('sentBox').hidden = false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(backend.replace(/\/+$/, '') + '/page-guide', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error((data.detail && data.detail.message) || `تعذّر إكمال الطلب (${response.status}).`);
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// A random id for this install, so the server can count different users without knowing who they are.
+async function installId() {
+  const stored = await chrome.storage.local.get('installId');
+  if (stored.installId) return stored.installId;
+  const id = 'wj-' + crypto.randomUUID();
+  await chrome.storage.local.set({ installId: id });
+  return id;
+}
+
+async function copy(text, button) {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'تم النسخ'; } catch { button.textContent = 'تعذّر النسخ'; }
+  setTimeout(() => { button.textContent = 'نسخ'; }, 1500);
+}
+
+async function act(message, okText) {
+  try {
+    const result = await sendToTab(message);
+    if (result && result.ok) { setStatus(okText); return true; }
+    const reasons = { not_found: 'الحقل لم يعد موجودًا. حلّل الصفحة مجددًا.', option_not_found: 'القيمة غير موجودة في القائمة. اخترها بنفسك.', not_allowed: 'هذا الحقل تعبّئه بنفسك.', custom_widget: 'هذه قائمة مخصّصة في الصفحة. اخترها بنفسك (يمكنك نسخ القيمة المقترحة).' };
+    setStatus(reasons[result && result.reason] || 'تعذّر تنفيذ الإجراء.', true);
+  } catch (error) { setStatus(explain(error), true); }
+  return false;
+}
+
+let pendingRefs = new Set();
+
+function updatePending() {
+  const node = $('leftRequired');
+  if (!node) return;
+  node.textContent = pendingRefs.size ? 'إلزامي لم يُعبّأ: ' + fieldWord(pendingRefs.size) : 'الحقول الإلزامية معبّأة';
+  node.classList.toggle('all-done', pendingRefs.size === 0);
+}
+
+function markFilled(ref) {
+  if (pendingRefs.delete(ref)) updatePending();
+  const card = document.querySelector(`.card[data-ref="${CSS.escape(ref)}"]`);
+  if (!card || card.querySelector('.filled-mark')) return;
+  card.classList.add('was-filled');
+  card.querySelector('.title').append(el('span', { class: 'filled-mark' }, '✓ عُبّئ'));
+}
+
+// One click for every confident suggestion. Fields that already hold something are left alone,
+// and so is anything the model left to the user (no value): personal data, acknowledgements, files.
+async function fillAll(items, button) {
+  button.disabled = true;
+  let filled = 0, kept = 0, manual = 0, firstRef = '';
+  try {
+    for (const item of items) {
+      const result = await sendToTab({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value, onlyEmpty: true, quiet: true });
+      if (result && result.ok) { filled += 1; firstRef = firstRef || item.ref; markFilled(item.ref); }
+      else if (result && result.reason === 'already_filled') kept += 1;
+      else manual += 1;
+    }
+  } catch (error) { setStatus(explain(error), true); button.disabled = false; return; }
+  if (firstRef) sendToTab({ type: 'wajhah:highlight', ref: firstRef }).catch(() => {});
+  const parts = [filled ? 'عُبّئ ' + fieldWord(filled) + '.' : 'ما عُبّئ أي حقل.'];
+  if (kept) parts.push('لم نغيّر ' + fieldWord(kept) + ' لأن فيها كتابتك.');
+  if (manual) parts.push('باقي عليك ' + fieldWord(manual) + ' (قائمة مخصّصة أو خيار غير موجود)؛ اختره من الصفحة بنفسك.');
+  parts.push('راجع كل الحقول قبل التقديم، والتقديم بيدك.');
+  setStatus(parts.join(' '), filled === 0);
+  button.disabled = false;
+}
+
+function renderAdvice(item, field) {
+  const label = field ? field.label || '(حقل بدون عنوان)' : item.ref;
+  const title = el('span', { class: 'title' }, el('span', { class: 'label' }, label));
+  if (field && field.required) title.append(el('span', { class: 'flag' + (field.filled ? ' done' : '') }, field.filled ? 'إلزامي · معبّأ' : 'إلزامي'));
+  const card = el('div', { class: 'card' + (field && field.required && !field.filled ? ' is-required' : ''), 'data-ref': item.ref },
+    el('div', { class: 'top' }, title, el('span', { class: 'badge ' + item.action }, BADGES[item.action] || item.action)));
+  if (item.suggested_value) card.append(el('div', { class: 'value', dir: 'auto' }, item.suggested_value));
+  if (item.note) card.append(el('p', { class: 'note' }, item.note));
+  const actions = el('div', { class: 'actions' });
+  if (item.suggested_value && (item.action === 'FILL' || item.action === 'CHOOSE')) {
+    actions.append(el('button', { type: 'button', class: 'fill', onclick: async () => {
+      if (await act({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value }, 'عُبّئ الحقل. راجعه قبل المتابعة.')) markFilled(item.ref);
+    } }, 'عبّئ في الصفحة'));
+    const copyButton = el('button', { type: 'button' }, 'نسخ');
+    copyButton.addEventListener('click', () => copy(item.suggested_value, copyButton));
+    actions.append(copyButton);
+  }
+  actions.append(el('button', { type: 'button', onclick: () => act({ type: 'wajhah:highlight', ref: item.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'أشّر على الحقل'));
+  card.append(actions);
+  return card;
+}
+
+function fieldWord(count) {
+  if (count === 1) return 'حقل واحد';
+  if (count === 2) return 'حقلان';
+  return count + (count <= 10 ? ' حقول' : ' حقلًا');
+}
+
+function render(data, snapshot, question) {
+  const out = $('result');
+  out.textContent = '';
+  if (question && data.answer) {
+    out.append(el('div', { class: 'chat me' }, question), el('div', { class: 'chat' }, data.answer));
+  }
+  const verdict = VERDICTS[data.page_type];
+  if (verdict) out.append(el('div', { class: 'verdict ' + data.page_type }, el('strong', {}, verdict[0]), el('span', {}, verdict[1])));
+  if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
+  if (data.next_step) {
+    const next = el('div', { class: 'next' }, el('h3', {}, 'الخطوة التالية'), el('p', {}, data.next_step));
+    if (data.highlight_ref) {
+      next.append(el('div', { class: 'actions' }, el('button', { type: 'button', onclick: () => act({ type: 'wajhah:highlight', ref: data.highlight_ref }, 'تم التأشير على المكان في الصفحة.') }, 'أشّر على المكان في الصفحة')));
+    }
+    out.append(next);
+    // On the way to the form, show the user where to press without being asked (a scroll and an outline, never a click).
+    if (data.highlight_ref && data.page_type === 'NAVIGATION') sendToTab({ type: 'wajhah:highlight', ref: data.highlight_ref }).catch(() => {});
+  }
+  if (data.warnings && data.warnings.length) {
+    const list = el('ul', { class: 'warnings' });
+    data.warnings.forEach((w) => list.append(el('li', {}, w)));
+    out.append(list);
+  }
+  const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
+  const advice = data.advice || [];
+  if (advice.length) {
+    pendingRefs = new Set(advice.filter((item) => { const f = fields.get(item.ref); return f && f.required && !f.filled; }).map((item) => item.ref));
+    const pending = pendingRefs.size;
+    out.append(el('div', { class: 'fields-head' }, el('strong', {}, 'حقول الصفحة (' + advice.length + ')'),
+      el('span', { class: 'left-required', id: 'leftRequired' })));
+    updatePending();
+  }
+  const fillable = advice.filter((item) => item.suggested_value && (item.action === 'FILL' || item.action === 'CHOOSE'));
+  if (fillable.length >= 2) {
+    const button = el('button', { type: 'button', class: 'primary wide fill-all' }, 'عبّئ كل الاقتراحات (' + fillable.length + ')');
+    button.addEventListener('click', () => fillAll(fillable, button));
+    out.append(button, el('p', { class: 'note fill-all-note' }, 'يعبّي الحقول اللي فيها اقتراح فقط، وما يكتب فوق شيء كتبته. البيانات الشخصية والإقرارات تبقى لك.'));
+  }
+  advice.forEach((item) => out.append(renderAdvice(item, fields.get(item.ref))));
+  if (data.notice) out.append(el('p', { class: 'notice' }, data.notice));
+}
+
+async function analyze(question) {
+  if (busy) return;
+  busy = true;
+  $('analyze').disabled = true;
+  $('banner').hidden = true;
+  setStatus('جارٍ قراءة الصفحة…');
+  try {
+    const read = await sendToTab({ type: 'wajhah:snapshot' });
+    if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
+    lastSnapshot = read.snapshot;
+    setStatus('جارٍ تجهيز الإرشاد…');
+    const data = await callGuide(lastSnapshot, question);
+    render(data, lastSnapshot, question);
+    const pressed = [...(lastSnapshot.buttons || []), ...(lastSnapshot.targets || [])].find((item) => item.ref === data.highlight_ref);
+    previousPage = { url: lastSnapshot.url, step: pressed ? pressed.text.slice(0, 120) : '', at: Date.now() };
+    setStatus('');
+  } catch (error) {
+    setStatus(explain(error), true);
+  } finally {
+    busy = false;
+    $('analyze').disabled = false;
+    if (followAgain) { followAgain = false; pageMayHaveChanged(); }
+  }
+}
+
+// Same page structure means typing, a highlight or a small update: nothing to do.
+function signature(page) {
+  // Every button and link text counts: a filter that swaps the cards keeps the same address.
+  // So does the number of choices: many lists (Form.io on e.gmedia.gov.sa) load them only when first opened.
+  return [page.url, page.title, ...(page.headings || []), ...page.fields.map((f) => f.kind + ':' + f.label + ':' + (f.options || []).length),
+    ...(page.buttons || []).map((b) => b.text), ...(page.targets || []).map((t) => t.text)].join('|');
+}
+
+// After a click takes the user to a new page, read it locally first (no AI, no cost);
+// only a page that really changed is analysed again, or offered as a banner when following is off.
+let followTimer = null;
+function pageMayHaveChanged() {
+  if (!lastSnapshot) return;
+  clearTimeout(followTimer);
+  followTimer = setTimeout(async () => {
+    if (busy) { followAgain = true; return; }
+    let read;
+    try { read = await sendToTab({ type: 'wajhah:snapshot' }); } catch { return; }
+    if (!read || !read.ok || signature(read.snapshot) === signature(lastSnapshot)) return;
+    const { autoFollow } = await chrome.storage.local.get('autoFollow');
+    if (autoFollow === false) {
+      const banner = $('banner');
+      banner.textContent = '';
+      banner.append(el('span', {}, 'تغيّرت الصفحة. الإرشاد أعلاه قد لا ينطبق.'), el('button', { type: 'button', onclick: () => analyze('') }, 'حلّل مجددًا'));
+      banner.hidden = false;
+      return;
+    }
+    analyze('');
+  }, 600);
+}
+
+async function refreshSite() {
+  const tab = await currentTab().catch(() => null);
+  let host = '';
+  try { host = new URL(tab.url).hostname; } catch { /* no tab */ }
+  $('site').textContent = host;
+  await checkTarget(host);
+}
+
+// The authority Wajhah routed this complaint to. Kept for half a day after a hand-off.
+const TARGET_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+// A plain host comparison, not the model's opinion: on another covered authority's site, say so.
+async function checkTarget(host) {
+  const box = $('mismatch');
+  const { target } = await chrome.storage.local.get('target');
+  const fresh = target && Date.now() - target.at < TARGET_MAX_AGE_MS;
+  if (!fresh || !host || host === target.host || !SUPPORTED_HOSTS.includes(host)) { box.hidden = true; return; }
+  box.textContent = '';
+  box.append(el('p', {}, 'هذا موقع جهة غير اللي وجّهك لها وجهة.'),
+    el('p', { class: 'note' }, 'شكواك موجّهة إلى ' + (target.authority || target.host) + ' (' + target.host + ')، وأنت الآن في ' + host + '.'));
+  if (target.url) {
+    box.append(el('button', { type: 'button', onclick: async () => {
+      const tab = await currentTab().catch(() => null);
+      if (tab) chrome.tabs.update(tab.id, { url: target.url });
+    } }, 'افتح نموذج الجهة الصحيحة'));
+  }
+  box.hidden = false;
+}
+
+function showConsent(visible) {
+  $('consent').hidden = !visible;
+  $('main').hidden = visible;
+}
+
+// A hand-off from the Wajhah site pre-fills the complaint. Nothing is sent until the user consents and presses analyze.
+async function applyHandoff() {
+  const { handoff } = await chrome.storage.session.get('handoff');
+  if (!handoff || Date.now() - handoff.at > HANDOFF_MAX_AGE_MS) return;
+  await chrome.storage.session.remove('handoff');
+  if (handoff.complaint) {
+    $('complaint').value = handoff.complaint;
+    await chrome.storage.local.set({ complaint: handoff.complaint });
+  }
+  if (handoff.host) {
+    await chrome.storage.local.set({ target: { host: handoff.host, url: handoff.url || '', authority: handoff.authority || '', serviceId: handoff.serviceId || '', at: Date.now() } });
+  }
+  const box = $('handoff');
+  box.textContent = '';
+  box.append(el('p', {}, 'من وجهة: ' + (handoff.serviceName || 'الخدمة المقترحة')));
+  if (handoff.authority) box.append(el('p', { class: 'note' }, handoff.authority));
+  box.append(el('p', { class: 'note' }, 'سجّل دخولك في الصفحة بنفسك، ثم اضغط «حلّل هذه الصفحة».'));
+  box.hidden = false;
+}
+
+async function init() {
+  const stored = await settings();
+  $('consentServer').textContent = stored.backend;
+  showConsent(!(await hasConsent()));
+  $('consentYes').addEventListener('click', async () => {
+    await chrome.storage.local.set({ consent: CONSENT_VERSION, shareStructure: $('consentShare').checked });
+    $('shareStructure').checked = $('consentShare').checked;
+    showConsent(false);
+  });
+  $('shareStructure').checked = (await chrome.storage.local.get('shareStructure')).shareStructure === true;
+  $('shareStructure').addEventListener('change', () => chrome.storage.local.set({ shareStructure: $('shareStructure').checked }));
+  $('revoke').addEventListener('click', async () => {
+    await chrome.storage.local.remove('consent');
+    $('result').textContent = '';
+    $('sentBox').hidden = true;
+    $('consentServer').textContent = (await settings()).backend;
+    showConsent(true);
+  });
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'session' && changes.handoff && changes.handoff.newValue) applyHandoff().then(refreshSite); });
+  // Saved text first, then a pending hand-off from the site replaces it (not the other way round).
+  $('complaint').value = stored.complaint;
+  await applyHandoff();
+  $('userType').value = stored.userType;
+  $('backend').value = stored.backend;
+  $('complaint').addEventListener('input', () => chrome.storage.local.set({ complaint: $('complaint').value }));
+  $('userType').addEventListener('change', () => chrome.storage.local.set({ userType: $('userType').value }));
+  $('autoFollow').checked = (await chrome.storage.local.get('autoFollow')).autoFollow !== false;
+  $('autoFollow').addEventListener('change', () => chrome.storage.local.set({ autoFollow: $('autoFollow').checked }));
+  $('backend').addEventListener('change', () => chrome.storage.local.set({ backend: $('backend').value.trim() || DEFAULT_BACKEND }));
+  $('analyze').addEventListener('click', () => analyze(''));
+  $('ask').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const question = $('question').value.trim();
+    // Keep the question in the box while an analysis is still running, so it is not lost.
+    if (!question) return;
+    if (busy) { setStatus('انتظر لين يخلص التحليل الحالي، ثم اضغط «اسأل».'); return; }
+    $('question').value = '';
+    analyze(question);
+  });
+
+  // Not async: a listener that returns a Promise can swallow replies meant for other
+  // listeners (the background answers the Wajhah site through the same message channel).
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (!message || message.type !== 'wajhah:page-changed') return false;
+    currentTab().catch(() => null).then((tab) => {
+      if (tab && sender.tab && sender.tab.id === tab.id) pageMayHaveChanged();
+    });
+    return false;
+  });
+  // A full navigation (or coming back from a login on another site) also counts.
+  chrome.tabs.onUpdated.addListener((id, change) => {
+    if (change.status !== 'complete') return;
+    currentTab().catch(() => null).then((tab) => { if (tab && tab.id === id) pageMayHaveChanged(); });
+  });
+  chrome.tabs.onActivated.addListener(refreshSite);
+  chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url) refreshSite(); });
+  refreshSite();
+}
+
+init();

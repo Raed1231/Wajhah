@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "وجهة — مرشد تعبئة النموذج",
+  "version": "0.1.0",
+  "description": "نموذج أولي: يقرأ نموذج الجهة الرسمية المفتوح في متصفحك ويرشدك خطوة بخطوة إلى ما تكتبه في كل حقل. لا يقدّم نيابة عنك.",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://tawasul.moe.gov.sa/*",
+    "https://937.moh.gov.sa/*",
+    "https://selfservice.hrsd.gov.sa/*",
+    "https://misa.gov.sa/*",
+    "https://www.misa.gov.sa/*",
+    "https://investsaudi.sa/*",
+    "https://www.investsaudi.sa/*",
+    "https://e.gmedia.gov.sa/*",
+    "https://zatca.gov.sa/*",
+    "https://wajhah-app.vercel.app/*",
+    "http://localhost:5173/*",
+    "http://127.0.0.1:5173/*",
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "وجهة — مرشد التعبئة"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://tawasul.moe.gov.sa/*",
+        "https://937.moh.gov.sa/*",
+        "https://selfservice.hrsd.gov.sa/*",
+        "https://misa.gov.sa/*",
+        "https://www.misa.gov.sa/*",
+        "https://investsaudi.sa/*",
+        "https://www.investsaudi.sa/*",
+        "https://e.gmedia.gov.sa/*",
+        "https://zatca.gov.sa/*"
+      ],
+      "js": [
+        "redact.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://wajhah-app.vercel.app/*",
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*"
+      ],
+      "js": [
+        "wajhah-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

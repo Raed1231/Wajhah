@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقديم بلاغ (محاكاة نمط موقع حقيقي)</title>
+<style>.dropdown{border:1px solid #888;padding:6px;width:240px}.text-danger{color:#c00}</style></head>
+<body>
+<header><input type="text" placeholder="بحث" id="siteSearch"></header>
+<form>
+  <h2>تقديم بلاغ</h2>
+  <div class="form-group">
+    <div class="d-flex"><span class="text-danger">* </span><span id="lblReportType" class="form-label">نوع البلاغ</span></div>
+    <select id="ddlReportType" name="ddlReportType" aria-hidden="true" tabindex="-1" style="display:none"><option value="">اختر</option><option>تهرب ضريبي</option><option>تهرب جمركي</option></select>
+    <div class="dropdown"><button type="button">اختر</button><input type="text" class="dropdown-search" placeholder="ابحث في القائمة"></div>
+  </div>
+  <div class="form-group">
+    <div class="d-flex"><span class="text-danger">* </span><label for="ddlCities" class="form-label m-0">المدينة</label></div>
+    <select id="ddlCities" name="ddlCities" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden"><option value="">اختر</option><option>الرياض</option><option>جدة</option></select>
+    <div class="dropdown"><button type="button">اختر</button></div>
+  </div>
+  <div class="form-group">
+    <div class="d-flex"><label for="notes" class="form-label">نص البلاغ</label></div>
+    <textarea id="notes" maxlength="500"></textarea>
+  </div>
+  <div class="form-group">
+    <div class="d-flex"><span class="text-danger">*</span><label for="tid" class="form-label">رقم الهوية</label></div>
+    <input id="tid" type="text" maxlength="10">
+  </div>
+  <div class="form-group">
+    <div class="d-flex"><span class="text-danger" style="display:none">*</span><label for="email" class="form-label">البريد الإلكتروني</label></div>
+    <input id="email" type="text">
+  </div>
+  <div class="form-check"><input type="checkbox" id="c1"> أقر بالاطلاع والموافقة على سياسة الخصوصية</div>
+  <div class="hidden-template" style="display:none"><select id="ddlHiddenElsewhere"><option>x</option></select></div>
+  <h4 class="subform-title">موقع البلاغ</h4>
+  <div>اختر الموقع على الخريطة</div>
+  <div id="map-canvas" style="width:738px;height:286px"><div aria-label="Map" style="width:738px;height:286px"><div class="gm-style" style="width:738px;height:286px"></div></div></div>
+  <button type="button">إرسال</button>
+</form>
+<div class="chat"><input type="file" name="hudhud-widget-file-input" style="display:none"></div>
+<div><fieldset><legend>هل كانت هذه الصفحة مفيدة؟</legend><label><input type="radio" name="useful" value="1"> نعم</label><label><input type="radio" name="useful" value="0"> لا</label></fieldset></div>
+<form id="survey">
+  <h3>هل كانت هذه الصفحة مفيدة؟</h3>
+  <label><input type="checkbox" id="s1"> كان مفيداً</label>
+  <textarea id="s2" placeholder="أخبرنا عن تجربتك"></textarea>
+</form>
+<div class="js-form-item"><label class="visually-hidden" for="">تاريخ البداية</label><div><div><div><div><input type="text" id="dp" placeholder="يوم/شهر/سنة"></div></div></div></div></div>
+</body></html>

@@ -177,12 +177,13 @@ class ConversationQualityTests(unittest.IsolatedAsyncioTestCase):
                 reply = self.ok(response)['reply']
                 self.assertIn(marker, reply)
                 self.assertNotIn('ما عندي خطوات صفحات', reply)
-        response, _ = await self.request(existing.seed(), existing.plan('PROCEDURE', 'EXACT_STEPS'))
+        response, _ = await self.request(existing.seed(existing.matched('svc.investment.service_contact')), existing.plan('PROCEDURE', 'EXACT_STEPS'))
         self.assertIn('ما عندي خطوات صفحات', self.ok(response)['reply'])
 
     async def test_unavailable_or_forged_answer_id_rejected_locally_without_state_commit(self):
-        token = existing.seed()
-        for key in ('preparation', 'limitations', 'invented_requirement'):
+        # The media service documents no declaration step; 'invented_requirement' is not a catalog key at all.
+        token = existing.seed(existing.matched('svc.media.report'))
+        for key in ('declaration', 'invented_requirement'):
             with self.subTest(key=key):
                 response, models = await self.request(token, existing.plan('PROCEDURE', 'PREPARATION', fact_ids=[key]))
                 self.assertEqual(response.status_code, 502, response.text)
@@ -191,8 +192,7 @@ class ConversationQualityTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(conversation._open(token).discussed, [])
                 schema = models.calls[0]['config'].response_json_schema
                 enum = schema['properties']['fact_ids']['items']['enum']
-                self.assertNotIn('preparation', enum)
-                self.assertNotIn('limitations', enum)
+                self.assertNotIn('declaration', enum)
                 self.assertNotIn('invented_requirement', enum)
                 self.assertIn('documents', enum)
                 self.assertEqual(len(models.calls), 1)
@@ -275,8 +275,10 @@ class ConversationQualityTests(unittest.IsolatedAsyncioTestCase):
                 catalog = conversation._catalog(state, 'en')
                 for requirement in requirements:
                     self.assertIn(requirement, catalog['preparation'])
-        school = conversation._open(existing.seed())
-        self.assertNotIn('preparation', conversation._catalog(school, 'en'))
+        school = conversation._catalog(conversation._open(existing.seed()), 'en').get('preparation', '')
+        for requirements in cases.values():
+            for requirement in requirements:
+                self.assertNotIn(requirement, school)
 
     async def test_known_login_is_separate_from_unknown_provider_and_document_mandatory_claim(self):
         response, _ = await self.request(existing.seed(), existing.plan('PROCEDURE', 'PREPARATION', fact_ids=['login']), language='en')

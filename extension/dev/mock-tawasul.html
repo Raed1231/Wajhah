@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>تقديم تذكرة شكوى (صفحة تجريبية تحاكي نموذج تواصل)</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; margin: 0; background: #f4f6f5; }
+    .container { max-width: 760px; margin: 0 auto; padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .control-label { display: block; font-weight: 700; margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 8px; border: 1px solid #bbb; border-radius: 6px; box-sizing: border-box; }
+    .text-danger { color: #b00020; }
+    .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #2f6b5a; color: #fff; cursor: pointer; }
+    fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+    .col-md-6 { display: inline-block; width: 48%; vertical-align: top; }
+    .invisible-file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>تقديم تذكرة شكوى</h2>
+  <h3>مرحبًا، رقم الهوية ١٠٢٣٤٥٦٧٨٩٠ والجوال 0501234567</h3>
+  <h3>الخطوة 1: بيانات مقدم الطلب</h3>
+  <form id="form1" onsubmit="document.getElementById('submitted').textContent='SUBMITTED'; return false;">
+    <input type="hidden" name="__VIEWSTATE" value="SECRET_VIEWSTATE">
+    <div class="form-group col-md-6">
+      <label class="control-label" for="ctl00_name">الاسم الكامل <span class="text-danger">*</span></label>
+      <input type="text" id="ctl00_name" name="ctl00$name" class="form-control" required>
+    </div>
+    <div class="form-group col-md-6">
+      <label class="control-label" for="ctl00_mobile">رقم الجوال *</label>
+      <input type="tel" id="ctl00_mobile" name="ctl00$mobile" class="form-control" required>
+    </div>
+    <div class="form-group col-md-6">
+      <label class="control-label" for="ctl00_email">البريد الإلكتروني</label>
+      <input type="email" id="ctl00_email" name="ctl00$email" class="form-control">
+    </div>
+    <fieldset>
+      <legend>نوع مقدم الطلب *</legend>
+      <label><input type="radio" name="applicant" value="1"> ولي أمر</label>
+      <label><input type="radio" name="applicant" value="2"> طالب</label>
+      <label><input type="radio" name="applicant" value="3"> أخرى</label>
+    </fieldset>
+
+    <h3>الخطوة 2: بيانات الشكوى</h3>
+    <div class="form-group">
+      <label class="control-label" for="ctl00_authority">الجهة المستقبلة <span class="text-danger">*</span></label>
+      <select id="ctl00_authority" name="ctl00$authority" class="form-control" required>
+        <option value="">-- اختر --</option>
+        <option value="10">إدارة تعليم الرياض</option>
+        <option value="11">إدارة تعليم جدة</option>
+        <option value="12">إدارة رعاية المستفيدين</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="control-label" for="ctl00_subject">عنوان الشكوى *</label>
+      <input type="text" id="ctl00_subject" name="ctl00$subject" class="form-control" maxlength="60" placeholder="عنوان مختصر">
+    </div>
+    <div class="form-group">
+      <label class="control-label" for="ctl00_details">تفاصيل الشكوى *</label>
+      <textarea id="ctl00_details" name="ctl00$details" class="form-control" rows="5" maxlength="2000"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="control-label" for="ctl00_file">المرفقات (اختياري)</label>
+      <input type="file" id="ctl00_file" name="ctl00$file" class="invisible-file">
+    </div>
+    <div class="form-group">
+      <label><input type="checkbox" name="agree"> أقر بصحة البيانات</label>
+    </div>
+    <div class="form-group">
+      <label class="control-label" for="ctl00_pwd">كلمة المرور</label>
+      <input type="password" id="ctl00_pwd" name="ctl00$pwd" class="form-control">
+    </div>
+    <div class="alert text-danger" role="alert">الرجاء تعبئة الحقول الإلزامية.</div>
+    <button type="submit" class="btn">تقديم التذكرة</button>
+    <a href="#" class="btn" role="button">إلغاء</a>
+  </form>
+  <p id="submitted"></p>
+</div>
+</body>
+</html>

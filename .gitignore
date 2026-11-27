@@ -33,3 +33,7 @@
 
 # Vercel CLI project link
 .vercel/
+_backups
+
+# local knowledge base of observed forms (SQLite)
+backend/data/
