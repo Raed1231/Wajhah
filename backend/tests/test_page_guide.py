@@ -370,3 +370,60 @@ class SectionPointer(unittest.TestCase):
         result = sanitize(answer, snapshot)
         self.assertEqual(result['highlight_ref'], '')
         self.assertIn('بقي حقل واحد', result['next_step'])
+
+
+class SaveInAnswers(unittest.TestCase):
+    """«حفظ» on e.gmedia.gov.sa saves a real request. Live Gemini (27 Nov) answered «أضغط حفظ؟» with
+    «لا تضغط حفظ إلا إذا أردت حفظ المسودة»: the answer text was not checked, only next_step and the pointer."""
+
+    def run_sanitize(self, answer_text, next_step='اضغط «التالي».', filled=False, language='ar'):
+        from page_guide import GuideAnswer, PageSnapshot, sanitize
+        snapshot = PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/request', 'title': 't', 'headings': [], 'messages': [],
+            'fields': [{'ref': 'f1', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': filled,
+                        'options': ['Establishment - منشأة', 'Individual - فرد']}],
+            'buttons': [{'ref': 'b1', 'text': 'التالي'}, {'ref': 'b2', 'text': 'حفظ'}, {'ref': 'b3', 'text': 'تقديم الطلب'}], 'targets': []})
+        answer = GuideAnswer.model_validate({'page_summary': 's', 'complaint_matches_page': True, 'page_type': 'TARGET_FORM',
+            'warnings': [], 'advice': [], 'answer': answer_text, 'next_step': next_step, 'highlight_ref': 'b1'})
+        return sanitize(answer, snapshot, language=language)
+
+    def test_a_save_is_only_a_draft_claim_is_removed_and_the_user_is_warned(self):
+        result = self.run_sanitize('بعد ما تخلص هذا القسم اضغط «التالي». لا تضغط حفظ إلا إذا أردت حفظ المسودة.')
+        self.assertNotIn('إلا إذا أردت حفظ المسودة', result['answer'])
+        self.assertIn('اضغط «التالي»', result['answer'])  # the useful part stays
+        self.assertIn('طلبًا حقيقيًا', result['answer'])
+        self.assertIn('«حفظ»', result['answer'])
+
+    def test_come_back_later_claims_are_removed_too(self):
+        # Gemini's own words on 27 Nov, none of them says draft.
+        for claim in ('زر حفظ يقوم بحفظ المدخلات الحالية مؤقتًا لتعود إليها لاحقًا دون تقديم الطلب نهائيًا.',
+                      'نعم، يمكنك الضغط على زر «حفظ» لحفظ ما أدخلته وإكمال البلاغ لاحقًا.',
+                      'زر حفظ يسمح لك بحفظ المدخلات مؤقتا والعودة لاحقا لإكمال البلاغ.'):
+            with self.subTest(claim=claim[:30]):
+                result = self.run_sanitize(claim)
+                self.assertNotIn(claim.rstrip('.'), result['answer'])
+                self.assertIn('لا يمكن التأكد', result['answer'])
+                self.assertIn('طلبًا حقيقيًا', result['answer'])
+
+    def test_a_plain_do_not_press_save_now_is_kept(self):
+        result = self.run_sanitize('لا تضغط على حفظ أو تقديم الطلب الآن، اضغط «التالي».')
+        self.assertIn('لا تضغط على حفظ أو تقديم الطلب الآن', result['answer'])
+        self.assertNotIn('لا يمكن التأكد', result['answer'])
+
+    def test_telling_the_user_to_press_save_gets_the_warning(self):
+        result = self.run_sanitize('نعم، اضغط حفظ بعد ما تخلص.')
+        self.assertIn('طلبًا حقيقيًا', result['answer'])
+        self.assertEqual(result['answer'].count('طلبًا حقيقيًا'), 1)
+
+    def test_an_answer_that_does_not_mention_save_or_submit_is_left_alone(self):
+        text = 'نوع المخالف تختاره بنفسك حسب حالتك.'
+        self.assertEqual(self.run_sanitize(text)['answer'], text)
+
+    def test_draft_claim_is_removed_from_next_step_even_when_all_is_filled(self):
+        result = self.run_sanitize('', next_step='راجع البيانات. اضغط حفظ لحفظ مسودة الطلب.', filled=True)
+        self.assertNotIn('مسود', result['next_step'])
+        self.assertIn('راجع البيانات', result['next_step'])
+
+    def test_english_answer_is_warned_in_english(self):
+        result = self.run_sanitize('You can press Save to keep a draft and continue later.', language='en')
+        self.assertNotIn('keep a draft', result['answer'])
+        self.assertIn('real request', result['answer'])

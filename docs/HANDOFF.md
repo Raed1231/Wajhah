@@ -66,13 +66,16 @@ without the chat history. Rules are in `/CLAUDE.md`.
   "go back to Wajhah"); list choices must quote the complaint in «» in the note or they are dropped
   (the offender type went from guessed every time to guessed 1 in 6; a company or «مشهور» named in the
   complaint is still chosen).
+- The «حفظ» rule now covers the answer to the user's own question (28 Nov): a sentence saying «حفظ» keeps a
+  draft / saves temporarily / lets you come back later is removed, and a code-written warning names the
+  page's save/submit buttons. Live: 4 questions × 3 runs, every claim removed, «التالي» advice kept, an
+  unrelated question left untouched. Gemini believes «حفظ» = draft almost every time it is asked, so this
+  check matters for any model.
 - Free tier is 15 requests/minute. The advice item schema is at Gemini's size limit: one more string
   property gives 400 "too many states" on every call (guarded by a test).
 
 ## Not yet proven
 - Gemini still guesses a choice now and then when the quote is real but does not decide it (1 in 6 above).
-- The `answer` text to a user question is not checked by the «حفظ» rule: once it said «حفظ» only saves a draft,
-  which is wrong on e.gmedia (it saves a real request).
 - An English user sees the observed form's Arabic labels in the chat facts (the portal is Arabic); decide if fine.
 - Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
 

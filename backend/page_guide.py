@@ -156,6 +156,28 @@ ATTACH = إرفاق ملف؛ SKIP = لا حاجة له؛ USER_ONLY = على ال
 '''
 
 
+# "Save only keeps a draft / lets you come back later" is a guess from the word; on e.gmedia.gov.sa
+# «حفظ» saves a real request. Live Gemini said it without the word draft («مؤقتًا»، «لتعود إليها لاحقًا»).
+_SAVE = r'(حفظ|تحفظ|احفظ|أحفظ|يحفظ|\bsav(e|es|ing)\b)'
+_LATER = (r'(مسود|draft|مؤقت|لاحق|بعدين|العودة|تعود|ترجع|الرجوع|دون تقديم|بدون تقديم|قبل التقديم|قبل تقديم'
+          r'|later|temporar|come back|without submitting)')
+DRAFT_CLAIM = re.compile(f'{_SAVE}.{{0,80}}{_LATER}|{_LATER}.{{0,80}}{_SAVE}', re.I)
+SENTENCE = re.compile(r'[^.!؟?؛\n]+[.!؟?؛\n]*')
+SAVE_UNSURE = {
+    'ar': 'لا يمكن التأكد أن «حفظ» يحفظ مسودة تكملها لاحقًا.',
+    'en': 'It cannot be confirmed that Save only keeps a draft to finish later.',
+}
+SAVE_WARNING = {
+    'ar': 'تنبيه: {buttons} في هذه الصفحة قد يحفظ طلبًا حقيقيًا في حسابك أو يرسله، لا مسودة فقط. لا تضغطه إلا بعد تعبئة كل الحقول ومراجعتها، والضغط بيدك.',
+    'en': 'Note: {buttons} on this page may save or send a real request on your account, not just a draft. Press it only after filling and reviewing every field; that is your own step.',
+}
+
+
+def _drop_draft_claims(text: str) -> str:
+    kept = [part for part in SENTENCE.findall(text or '') if not DRAFT_CLAIM.search(part)]
+    return ''.join(kept).strip()
+
+
 MISMATCH_WORDS = re.compile(r'تخص|مختلف|غير مناسب|لا تناسب|الجهة الصحيحة')
 MISMATCH_NEXT_STEP = 'لا تكمل في هذا النموذج الآن. ارجع إلى وجهة وتأكد من الجهة المناسبة لشكواك قبل أي تعبئة.'
 MAP_LABEL = re.compile(r'خريط|خارط|الموقع|map|location', re.I)
@@ -221,7 +243,8 @@ def _model_payload(request: GuideRequest):
     }, ensure_ascii=False, separators=(',', ':'))
 
 
-def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = True, complaint: str = '') -> dict:
+def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = True, complaint: str = '',
+             language: str = 'ar') -> dict:
     """Enforce locally what the prompt asks for; the model output is not trusted."""
     fields = {item.ref: item for item in snapshot.fields}
     cleaned, seen = [], set()
@@ -308,6 +331,16 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
         # Pointing at the next tab or the submit button would lead the user further into the wrong form.
         highlight = ''
         next_step = MISMATCH_NEXT_STEP
+    # The answer to the user's own question is checked too, not only next_step and the pointer.
+    reply = _clean_text(answer.answer)
+    next_step = _drop_draft_claims(next_step) if DRAFT_CLAIM.search(next_step) else next_step
+    submit_buttons = list(dict.fromkeys(b.text for b in snapshot.buttons if SUBMIT_WORDS.search(b.text)))
+    if reply and submit_buttons and (SUBMIT_WORDS.search(reply) or DRAFT_CLAIM.search(reply)):
+        if DRAFT_CLAIM.search(reply):
+            reply = f"{_drop_draft_claims(reply)} {SAVE_UNSURE.get(language, SAVE_UNSURE['ar'])}".strip()
+        warning = SAVE_WARNING.get(language, SAVE_WARNING['ar'])
+        named = ' / '.join(f'«{text}»' for text in submit_buttons[:3])
+        reply = f'{reply} {warning.format(buttons=named)}'.strip()
     page_type = answer.page_type
     if not snapshot.fields and page_type in ('TARGET_FORM', 'OTHER_FORM', 'LOGIN'):
         # A page with nothing to fill is not a form, whatever the model says.
@@ -317,7 +350,7 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
     return {
         'page_type': page_type,
         'page_summary': _clean_text(answer.page_summary), 'advice': cleaned, 'next_step': next_step,
-        'answer': _clean_text(answer.answer), 'warnings': warnings,
+        'answer': reply, 'warnings': warnings,
         'highlight_ref': highlight if highlight in pressable else '',
         'notice': 'إرشاد مولّد بالذكاء الاصطناعي من محتوى الصفحة. راجع كل حقل قبل التقديم؛ التقديم بيدك.',
     }
@@ -332,7 +365,8 @@ def known_route(url: str, service_id: str | None = None) -> str:
 async def page_guide(request: GuideRequest):
     answer = await generate(GuideAnswer, INSTRUCTIONS, _model_payload(request), 'ai_page_guide')
     complaint = request.complaint_text or ''
-    result = sanitize(answer, request.page, has_complaint=bool(complaint.strip()), complaint=complaint)
+    result = sanitize(answer, request.page, has_complaint=bool(complaint.strip()), complaint=complaint,
+                      language=request.language)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None
         observations.record(request.page, result, request.contributor, came_from, request.service_id or '')
