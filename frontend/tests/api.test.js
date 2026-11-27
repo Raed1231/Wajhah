@@ -125,7 +125,7 @@ test('structured backend failures preserve safe codes and retry metadata without
     ['INVALID_PDF', 'invalidPdf', 400], ['ENCRYPTED_PDF', 'encryptedPdf', 400],
     ['PDF_PAGE_LIMIT', 'pdfPageLimit', 400], ['INVALID_IMAGE', 'invalidImage', 400],
     ['MESSAGE_TOO_LONG', 'tooLong', 422], ['INVALID_HISTORY', 'invalidHistory', 422],
-    ['AI_OVERLOADED', 'aiOverloaded', 503], ['AI_RATE_LIMITED', 'rateLimit', 429],
+    ['AI_OVERLOADED', 'aiOverloaded', 503], ['AI_RATE_LIMITED', 'rateLimit', 429], ['TOO_MANY_REQUESTS', 'rateLimit', 429],
     ['AI_TIMEOUT', 'aiTimeout', 504], ['AI_CONNECTION_ERROR', 'aiConnection', 502],
     ['AI_UPSTREAM_ERROR', 'aiUnavailable', 502], ['AI_INVALID_RESPONSE', 'invalidResponse', 502],
     ['AI_INVALID_ROUTE', 'invalidRoute', 502],

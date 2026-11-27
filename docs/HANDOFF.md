@@ -111,7 +111,12 @@ The form page needs a Nafath sign-in (logged out, /request falls back to the hom
    0 errors, median 2.2 s. sanitize() corrections: «حفظ» = draft in the answer 6 (every save question),
    next step mentioning save/submit rewritten 11 (the original text is not visible, so not judged).
 2. Release: Chrome Web Store listing, privacy policy, remove test hosts, Vercel deploy, hosted database
-   for observations, rate limiting, `MIN_CONTRIBUTORS` ≥ 3.
+   for observations, `MIN_CONTRIBUTORS` ≥ 3.
+   Rate limiting is in (28 Nov, `backend/rate_limit.py`): per client 20 AI requests/minute and 200/hour across
+   /route, /route-with-attachment, /follow-up, /analyze-attachment, /page-guide; 10 sign-up/sign-in/code
+   requests per 10 minutes; optional global AI cap; 429 TOO_MANY_REQUESTS with Retry-After, refused before
+   the AI is called. Counts live in memory per process: on Vercel each instance counts alone, so production
+   needs a shared store (Redis/Upstash) and WAJHAH_TRUST_PROXY=1. Proven on the dev server: 20 × 422, then 429.
 3. Optional: a review tool to promote confirmed observations into `service_information.json`.
 4. Maybe: guided choosing inside Choices widgets (now manual by design: `custom_widget`).
 

@@ -23,6 +23,8 @@ PINNED = {
     'WAJHAH_OBSERVATIONS_MIN_CONTRIBUTORS': '1',
     'WAJHAH_OBSERVATIONS_SALT': 'wajhah-test',
     'WAJHAH_TEST_HOSTS': '',  # a local .env may list test hosts; tests opt in with patch.dict
+    'WAJHAH_RATE_LIMITS': 'off',  # many quick requests from one test client; test_rate_limit.py opts in
+    'WAJHAH_TRUST_PROXY': '',
 }
 
 # The test database is always this run's own; anything set from outside is replaced, not trusted.

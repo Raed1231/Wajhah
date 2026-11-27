@@ -15,6 +15,10 @@ import threading
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+import os
+
+# The e2e test sends many quick requests from one address; the per-client limits would refuse them.
+os.environ['WAJHAH_RATE_LIMITS'] = 'off'
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'backend'))

@@ -16,6 +16,7 @@ from complaint_drafts import router as drafts_router
 from service_guidance import router as guidance_router
 from page_guide import router as page_guide_router
 from request_deadline import RequestDeadline
+import rate_limit
 
 from ai_gateway import close_client, generate
 from attachment_analysis import ANALYSIS_INSTRUCTIONS, router as analysis_router
@@ -65,6 +66,15 @@ async def request_metrics(request: Request, call_next):
     token = current_request.set(context)
     started = time.perf_counter()
     try:
+        wait = rate_limit.limiter.check(rate_limit.client_key(request.headers, request.client and request.client.host),
+                                        request.url.path) if rate_limit.enabled() else 0
+        if wait:
+            # Refused before the body is read or the AI is called; the client is told when to try again.
+            problem = ServiceError('TOO_MANY_REQUESTS', 429, f'طلبات كثيرة خلال وقت قصير. انتظر {wait} ثانية ثم حاول مجددًا.', True)
+            logger.info('rate_limited request_id=%s endpoint=%s retry_after=%d', context['request_id'], request.url.path, wait)
+            response = JSONResponse(status_code=429, content={'detail': problem.detail(context['request_id'])},
+                                    headers={'Retry-After': str(wait), 'X-Request-ID': context['request_id']})
+            return response
         response = await call_next(request)
         context['timings']['total'] = (time.perf_counter() - started) * 1000
         response.headers['X-Request-ID'] = context['request_id']

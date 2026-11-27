@@ -11,7 +11,7 @@ const backendErrorCodes = {
   ATTACHMENT_TOO_LARGE: 'fileLarge', UNSUPPORTED_FILE_TYPE: 'fileType', EMPTY_FILE: 'fileEmpty',
   INVALID_FILE_CONTENT: 'fileContent', INVALID_PDF: 'invalidPdf', ENCRYPTED_PDF: 'encryptedPdf',
   PDF_PAGE_LIMIT: 'pdfPageLimit', INVALID_IMAGE: 'invalidImage', MESSAGE_TOO_LONG: 'tooLong',
-  INVALID_HISTORY: 'invalidHistory', AI_OVERLOADED: 'aiOverloaded', AI_RATE_LIMITED: 'rateLimit',
+  INVALID_HISTORY: 'invalidHistory', AI_OVERLOADED: 'aiOverloaded', AI_RATE_LIMITED: 'rateLimit', TOO_MANY_REQUESTS: 'rateLimit',
   AI_TIMEOUT: 'aiTimeout', AI_CONNECTION_ERROR: 'aiConnection', AI_UPSTREAM_ERROR: 'aiUnavailable',
   AI_INVALID_RESPONSE: 'invalidResponse', AI_INVALID_ROUTE: 'invalidRoute',
   CONVERSATION_LIMIT: 'conversationLimit', CONVERSATION_EXPIRED: 'conversationExpired',
