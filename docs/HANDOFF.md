@@ -35,6 +35,8 @@ without the chat history. Rules are in `/CLAUDE.md`.
 - **Knowledge base** (`observations.py`, SQLite at `backend/data/observations.sqlite3`, git-ignored):
   - One row per distinct shape of a page **section** (tab/step), not per visit. Same shape again →
     `times_seen`/`last_seen` only. Changed section → new version of that section only.
+    Old versions are kept, not deleted (owner's decision, 28 Nov): the newest confirmed one is shown, and one
+    install seeing a different shape cannot wipe a confirmed form.
   - Rows are tagged with the Wajhah **service_id** from the hand-off (e.gmedia uses one `/request` page for
     all its services). Tagged rows win; untagged rows are the fallback.
   - Shown only after `WAJHAH_OBSERVATIONS_MIN_CONTRIBUTORS` distinct installs (default 1 locally; use 3+ in
