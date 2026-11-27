@@ -246,6 +246,38 @@ class Sections(Store):
         self.assertEqual(form['versions'], 2)
         self.assertEqual(len(self.dump()['shapes']), 4)
 
+    def test_draft_notes_say_everything_the_form_will_ask_for(self):
+        # 28 Nov: for the real media-report form the draft only said «ستختار نوع المخالف…»; it did not say
+        # the form also wants a date, a required attachment and the pledge, so users came unprepared.
+        form = {
+            'بيانات أولية': [{'ref': 'f1', 'label': 'هل المخالف مجهول الهوية؟', 'kind': 'checkbox', 'required': False, 'filled': False},
+                             {'ref': 'f2', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': False,
+                              'options': ['Establishment - منشأة', 'Individual - فرد']}],
+            'التصنيف': [{'ref': 'f3', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False}],
+            'تفاصيل البلاغ': [{'ref': 'f4', 'label': 'تاريخ البلاغ', 'kind': 'text', 'required': True, 'filled': False},
+                              {'ref': 'f5', 'label': 'رابط البلاغ', 'kind': 'text', 'required': False, 'filled': False},
+                              {'ref': 'f6', 'label': 'وصف البلاغ', 'kind': 'textarea', 'required': True, 'filled': False}],
+            'المرفقات': [{'ref': 'f7', 'label': 'مرفق البلاغ الأول', 'kind': 'file', 'required': True, 'filled': False},
+                         {'ref': 'f8', 'label': 'مرفق البلاغ الثاني', 'kind': 'file', 'required': False, 'filled': False}],
+            'تعهُّد': [{'ref': 'f9', 'label': 'أقرّ أنا مقدّم البلاغ بأن المعلومات صحيحة', 'kind': 'checkbox', 'required': True, 'filled': False}],
+        }
+        for name, fields in form.items():
+            observations.record(tab(name, fields, tabs=tuple(form)), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa', None, 'svc.media.report')
+        import complaint_drafts
+        text = '\n'.join(complaint_drafts.form_notes('svc.media.report', 'نص المسودة', True))
+        for expected in ('«بيانات أولية» ← «التصنيف» ← «تفاصيل البلاغ» ← «المرفقات» ← «تعهُّد»',  # the sections, in order
+                         '«تاريخ البلاغ»',          # a required value to have ready
+                         '«وصف البلاغ»',            # where the draft goes
+                         '«مرفق البلاغ الأول»',     # a required attachment
+                         'إقرار',                  # the pledge at the end
+                         '«التصنيف الرئيسي»',       # a required list whose choices were not read
+                         '«رابط البلاغ»'):          # an optional field worth having
+            self.assertIn(expected, text)
+        self.assertNotIn('هل المخالف مجهول الهوية', text)  # an optional tick box is not worth a note
+        english = '\n'.join(complaint_drafts.form_notes('svc.media.report', 'draft', False))
+        self.assertIn('"مرفق البلاغ الأول"', english)
+        self.assertNotRegex(english.replace('"', ''), r'جهّز|ستختار|إقرار')
+
     def test_describe_names_the_sections(self):
         self.walk()
         text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))

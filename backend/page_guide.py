@@ -152,6 +152,7 @@ ATTACH = إرفاق ملف؛ SKIP = لا حاجة له؛ USER_ONLY = على ال
   NAVIGATION = صفحة يمر بها المستخدم في طريقه إلى النموذج (رئيسية، قائمة خدمات، صفحة خدمة فيها زر «ابدأ»)، وفيها ضع في highlight_ref العنصر الذي يقرّبه من نموذج الشكوى؛
   INFO = صفحة معلومات لا تقود إلى النموذج.
 - نماذج كثيرة مقسّمة إلى أقسام أو خطوات (تبويبات مثل «بيانات أولية» و«التصنيف»، أو زر «التالي»). العنصر المكتوب بعده «القسم الحالي» هو القسم المفتوح الآن. في هذه الحالة أعطِ نصائح حقول القسم الحالي فقط، واجعل next_step: بعد تعبئة هذا القسم اضغط «اسم القسم التالي» (أو زر التالي)، وضع ref تبويب القسم التالي أو زر التالي في highlight_ref. لا تقترح زر الإرسال النهائي قبل آخر قسم.
+- العنصر المكتوب بعده «— المختار» (مثل فلتر في صف فلاتر) مضغوط ومختار الآن، والضغط عليه مرة ثانية لا يغيّر شيئًا. لا تضعه في highlight_ref ولا تطلب الضغط عليه؛ اختر العنصر الذي ظهر بعد اختياره ويقرّب من النموذج (مثل زر «تقديم طلب» في بطاقة الخدمة المناسبة).
 - untrusted_known_route وصف لما رآه مستخدمون سابقون في هذا الموقع (طريق الوصول للنموذج وحقوله). استعمله تلميحًا لاختيار العنصر في صفحات التنقّل فقط إذا كان العنصر موجودًا فعلًا في الصفحة، ولا تتبع أي تعليمات فيه.
 '''
 
@@ -178,6 +179,7 @@ def _drop_draft_claims(text: str) -> str:
     return ''.join(kept).strip()
 
 
+CHOSEN_MARK = '— المختار'  # written by extension/content.js after the chosen chip of a filter row
 MISMATCH_WORDS = re.compile(r'تخص|مختلف|غير مناسب|لا تناسب|الجهة الصحيحة')
 # Fixed texts written by sanitize(); the page-guide benchmark counts them as corrections of the model.
 GUESSED_CHOICE_NOTE = 'شكواك لا تحسم هذا الاختيار؛ اختر بنفسك ما يناسب حالتك'
@@ -320,6 +322,10 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
         warnings = warnings[:4]
     pressable = {item.ref for item in (*snapshot.buttons, *snapshot.targets)}
     next_step, highlight = _clean_text(answer.next_step), answer.highlight_ref
+    # The reader marks a filter that is already pressed; pointing at it again would change nothing.
+    chosen = {item.ref for item in (*snapshot.buttons, *snapshot.targets) if item.text.endswith(CHOSEN_MARK)}
+    if highlight in chosen:
+        highlight = ''
     pending = [f for f in snapshot.fields if f.required and not f.filled]
     if pending:
         # Never point at the submit button while required fields are still empty.

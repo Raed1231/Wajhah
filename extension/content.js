@@ -416,6 +416,7 @@
         const title = cardTitle(item.el);
         if (title && title !== text) text = squash(text + ' — ' + title, 80);
       }
+      if (isChosenInRow(item.el)) text = squash(text, 80 - CHOSEN_MARK.length) + CHOSEN_MARK;
       if (seen.has(text)) continue; // the same control drawn twice (desktop and mobile headers)
       seen.add(text);
       (inChrome ? edge : main).push({ el: item.el, text });
@@ -432,6 +433,24 @@
   function isCurrentSection(el) {
     if (!el.closest(SECTION_LIST)) return false;
     return el.matches(CURRENT) || Boolean(el.parentElement && el.parentElement.matches(CURRENT));
+  }
+
+  // The chosen chip in a row of filters. e.gmedia.gov.sa marks it only by its colour classes (bg-primary
+  // against bg-background), with no .active and no aria. Without this mark the guide kept pointing at the
+  // filter the user had already pressed, and the page never changed. Classes, not computed colours: a
+  // hover changes the colour, not the class list.
+  const CHOSEN = '[aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current=true], [aria-current=page], .active, .selected';
+  const CHOSEN_MARK = ' — المختار';
+  function isChosenInRow(el) {
+    const row = el.parentElement;
+    if (!row || el.closest(SECTION_LIST)) return false; // tabs are marked «القسم الحالي» instead
+    const peers = [...row.children].filter((child) => child.tagName === el.tagName && isVisible(child));
+    if (peers.length < 4) return false; // a card's two buttons or a form's save/cancel are not a filter row
+    const marked = peers.filter((child) => child.matches(CHOSEN));
+    if (marked.length) return marked.length === 1 && marked[0] === el;
+    const look = (child) => [...child.classList].sort().join(' ');
+    const others = peers.filter((child) => child !== el).map(look);
+    return Boolean(look(el)) && others.every((other) => other === others[0]) && others[0] !== look(el);
   }
 
   function collectTargets(knownTexts) {
@@ -460,6 +479,7 @@
         if (title && title !== text) text = squash(text + ' — ' + title, 80);
       }
       if (isCurrentSection(item.el)) text = squash(text + ' — القسم الحالي', 80);
+      else if (isChosenInRow(item.el)) text = squash(text, 80 - CHOSEN_MARK.length) + CHOSEN_MARK;
       if (seen.has(text)) continue;
       seen.add(text);
       (inChrome ? edge : main).push({ el: item.el, text });

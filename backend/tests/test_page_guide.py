@@ -427,3 +427,20 @@ class SaveInAnswers(unittest.TestCase):
         result = self.run_sanitize('You can press Save to keep a draft and continue later.', language='en')
         self.assertNotIn('keep a draft', result['answer'])
         self.assertIn('real request', result['answer'])
+
+
+class ChosenFilter(unittest.TestCase):
+    def test_the_chosen_filter_is_never_the_pointer(self):
+        # Live Gemini, first visit (28 Nov): after «البلاغ الاعلامى» was pressed it pointed at it again 2 times
+        # in 3, and pressing it again changes nothing, so the user was stuck.
+        from page_guide import GuideAnswer, PageSnapshot, sanitize
+        snapshot = PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/', 'title': 't', 'headings': [], 'messages': [], 'fields': [],
+            'buttons': [{'ref': 'b1', 'text': 'الكل'}, {'ref': 'b2', 'text': 'البلاغ الاعلامى — المختار'},
+                        {'ref': 'b3', 'text': 'تقديم طلب — بلاغ إعلامي'}], 'targets': []})
+        answer = GuideAnswer.model_validate({'page_summary': 's', 'page_type': 'NAVIGATION', 'advice': [], 'answer': '',
+            'next_step': 'اضغط «البلاغ الاعلامى».', 'highlight_ref': 'b2'})
+        self.assertEqual(sanitize(answer, snapshot)['highlight_ref'], '')
+
+    def test_the_prompt_explains_the_chosen_mark(self):
+        from page_guide import INSTRUCTIONS
+        self.assertIn('— المختار', INSTRUCTIONS)

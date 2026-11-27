@@ -368,6 +368,9 @@ def main():
             check('services page: same-named card buttons are told apart by their card', 'تقديم طلب — تقديم شكوى' in sent_buttons and 'تقديم طلب — طلب وظيفة' in sent_buttons, str(sent_buttons[:20]))
             check('services page: the page\'s own buttons come before the header\'s', sent_buttons.index('تقديم طلب — تقديم شكوى') < sent_buttons.index('زر الترويسة 1'), str(sent_buttons))
             check('services page: a header drawn twice is read once', sent_buttons.count('زر الترويسة 1') == 1)
+            chosen = [text for text in sent_buttons if text.endswith('— المختار')]
+            check('services page: the chosen filter chip (marked only by its colour classes) is reported as chosen', chosen == ['البلاغ الإعلامي — المختار'], str(chosen))
+            check('services page: card buttons and identical header buttons are not marked as chosen', 'تفاصيل الخدمة — طلب وظيفة' in sent_buttons and 'زر الترويسة 2' in sent_buttons, str(sent_buttons[:30]))
             outlined = trip.eval_on_selector('#apply-complaint', 'e => e.style.outline')
             check('services page: the right card\'s button is pointed out', 'solid' in outlined, outlined)
             trip.click('#apply-complaint')

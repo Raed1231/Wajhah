@@ -124,26 +124,68 @@ def compose_draft(state, language, *, reviewed_facts=None, review_context_id_val
 
 
 def form_notes(service_id, draft, ar=True):
-    """What the authority's form, as extension users last saw it, asks beyond this draft."""
+    """What the authority's form, as extension users last saw it, asks beyond this draft: its sections,
+    where the draft goes, what to have ready (values, attachments), the lists and the pledge."""
+    from page_guide import CONSENT_LABEL
     from service_guidance import observed_form
     form = observed_form(service_id)
     if not form:
         return []
+    fields = form['fields']
+
+    def q(text):
+        return f'«{text}»' if ar else f'"{text}"'
+
+    def listed(items):
+        return ('، ' if ar else ', ').join(q(item) for item in items)
+
+    def files(count):
+        return {1: 'ملفًا واحدًا', 2: 'ملفين'}.get(count, f'{count} ملفات' if count <= 10 else f'{count} ملفًا')
+
     notes = []
-    long_text = [field for field in form['fields'] if field['kind'] == 'textarea' and field['max_length']]
+    sections = form.get('sections') or []
+    if len(sections) > 1:
+        notes.append(f"النموذج {len(sections)} أقسام تمر عليها بالترتيب: {' ← '.join(q(s) for s in sections)}." if ar else
+                     f"The form has {len(sections)} sections, in this order: {' → '.join(q(s) for s in sections)}.")
+    long_text = [field for field in fields if field['kind'] == 'textarea' and field['max_length']]
     for field in long_text:
         if len(draft) > field['max_length']:
             notes.append(f"حقل «{field['label']}» في النموذج يقبل {field['max_length']} حرفًا، والمسودة {len(draft)} حرفًا؛ اختصرها قبل اللصق." if ar else
                          f"The form's \"{field['label']}\" field takes {field['max_length']} characters and this draft has {len(draft)}; shorten it before pasting.")
-    for field in form['fields']:
-        if field['kind'] in ('text',) and field['max_length'] and field['required'] and any(word in field['label'] for word in ('عنوان', 'موضوع', 'Subject', 'Title')):
-            notes.append(f"«{field['label']}» في النموذج بحد أقصى {field['max_length']} حرفًا." if ar else f"\"{field['label']}\" on the form is limited to {field['max_length']} characters.")
-    for field in form['fields']:
+    body = [field for field in fields if field['kind'] == 'textarea' and field['required']]
+    if len(body) == 1:
+        notes.append(f"الصق المسودة في {q(body[0]['label'])}." if ar else f"Paste the draft into {q(body[0]['label'])}.")
+    subjects = [field for field in fields if field['kind'] in ('text',) and field['max_length'] and field['required']
+                and any(word in field['label'] for word in ('عنوان', 'موضوع', 'Subject', 'Title'))]
+    for field in subjects:
+        notes.append(f"«{field['label']}» في النموذج بحد أقصى {field['max_length']} حرفًا." if ar else f"\"{field['label']}\" on the form is limited to {field['max_length']} characters.")
+    for field in fields:
         if field['kind'] == 'select' and field['options']:
             notes.append(f"ستختار «{field['label']}» من: {'، '.join(field['options'][:8])}." if ar else f"You will pick \"{field['label']}\" from: {', '.join(field['options'][:8])}.")
-    personal = [field['label'] for field in form['fields'] if field['required'] and field['kind'] in ('tel', 'email', 'number')]
-    if personal:
-        notes.append(('جهّز أيضًا: ' if ar else 'Also have ready: ') + ('، ' if ar else ', ').join(personal) + '.')
+        elif field['kind'] == 'select' and field['required']:
+            notes.append(f"ستختار {q(field['label'])} من قائمة في النموذج." if ar else f"You will pick {q(field['label'])} from a list on the form.")
+    ready = [field['label'] for field in fields if field['required'] and field not in subjects
+             and field['kind'] in ('text', 'date', 'tel', 'email', 'number', 'other')]
+    if ready:
+        notes.append(f"جهّز قبل ما تفتح النموذج: {listed(ready)}." if ar else f"Have ready before you open the form: {listed(ready)}.")
+    needed = [field['label'] for field in fields if field['kind'] == 'file' and field['required']]
+    extra = sum(1 for field in fields if field['kind'] == 'file' and not field['required'])
+    if needed:
+        notes.append((f"مرفق إلزامي: {listed(needed)}؛ جهّز ملفًا يثبت شكواك (مثل صورة شاشة أو مستند)." if ar else
+                      f"Required attachment: {listed(needed)}; have a file that supports your complaint ready (a screenshot or a document).")
+                     + ((f" ويمكنك إرفاق حتى {files(extra)} غيره." if ar else f" You can add up to {extra} more.") if extra else ''))
+    elif extra:
+        notes.append(f"يمكنك إرفاق حتى {files(extra)} تدعم شكواك (اختياري)." if ar else f"You can attach up to {extra} files that support your complaint (optional).")
+    for field in fields:
+        if field['kind'] == 'checkbox' and field['required'] and CONSENT_LABEL.search(field['label']):
+            where = (f" (قسم {q(field['section'])})" if ar else f" (the {q(field['section'])} section)") if field.get('section') else ''
+            notes.append(f"في آخر النموذج{where} خانة إقرار إلزامية تحددها بنفسك بعد قراءتها." if ar else
+                         f"At the end of the form{where} there is a required declaration you tick yourself after reading it.")
+            break
+    useful = [field['label'] for field in fields if not field['required'] and field['kind'] in ('text', 'date', 'other')
+              and not any(word in field['label'] for word in ('بحث', 'Search'))]
+    if useful:
+        notes.append(f"حقول اختيارية تفيد إن توفرت: {listed(useful)}." if ar else f"Optional fields worth filling if you have them: {listed(useful)}.")
     notes.append((f"هذه ملاحظات من شكل النموذج كما رآه مستخدمو الإضافة آخر مرة (\u2066{form['last_seen']}\u2069)، وقد يتغيّر." if ar else
                   f"These notes come from the form as extension users last saw it ({form['last_seen']}); it may change."))
     return notes

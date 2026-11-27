@@ -71,6 +71,12 @@ without the chat history. Rules are in `/CLAUDE.md`.
   page's save/submit buttons. Live: 4 questions × 3 runs, every claim removed, «التالي» advice kept, an
   unrelated question left untouched. Gemini believes «حفظ» = draft almost every time it is asked, so this
   check matters for any model.
+- First visit with an EMPTY knowledge base (28 Nov, real Gemini): the reader now marks the pressed chip of a
+  filter row «— المختار» (e.gmedia marks it only by colour classes: bg-primary vs bg-background; checked on
+  the real page, read only), and sanitize() never points at it. After the filter: 5/5 to «تقديم طلب — بلاغ
+  إعلامي» (was 1/3, the user was stuck re-pressing the filter); before the filter: 5/5.
+- Draft notes now list everything the observed form asks for: sections in order, where to paste the draft,
+  values to have ready (date), required attachment, lists, the pledge, useful optional fields.
 - Free tier is 15 requests/minute. The advice item schema is at Gemini's size limit: one more string
   property gives 400 "too many states" on every call (guarded by a test).
 
@@ -81,7 +87,7 @@ without the chat history. Rules are in `/CLAUDE.md`.
 
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
-   `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (16 cases: pointers,
+   `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
    page types, values, the «حفظ» rule) and counts how often sanitize() had to correct the model — compare
    models on both. It talks only to the local API, so it works unchanged after a provider switch.
    `backend/tests/live_benchmark.py` covers complaint routing (status only, not scored).

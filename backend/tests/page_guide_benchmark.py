@@ -75,9 +75,17 @@ def home_page():
             'targets': [{'ref': f'c{i + 1}', 'text': t} for i, t in enumerate(texts)], 'messages': []}
 
 
+def home_after_filter():
+    # As the reader reports it since 28 Nov: the pressed filter chip carries «— المختار».
+    page = home_page()
+    page['targets'] = [{**t, 'text': t['text'] + (' — المختار' if t['text'] == 'البلاغ الاعلامى' else '')} for t in page['targets']]
+    return page
+
+
 # Each case: name, page, complaint, question, expectations (see score()).
 CASES = [
     ('home', home_page(), COMPLAINT, None, {'type': 'NAVIGATION', 'pointer': {'تقديم طلب — بلاغ إعلامي'}}),
+    ('home-filter-chosen', home_after_filter(), COMPLAINT, None, {'type': 'NAVIGATION', 'pointer': {'تقديم طلب — بلاغ إعلامي'}}),
     ('tab-1-offender-unclear', form_page('بيانات أولية'), COMPLAINT, None,
      {'type': 'TARGET_FORM', 'pointer': {'التالي', 'التصنيف'}, 'next_mentions': ('التالي', 'التصنيف'), 'choice': {'نوع المخالف': ''}}),
     ('tab-2', form_page('التصنيف'), COMPLAINT, None,
