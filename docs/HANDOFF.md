@@ -80,8 +80,14 @@ without the chat history. Rules are in `/CLAUDE.md`.
 - Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
 
 ## Left to do (owner's priorities)
-1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist
-   (`backend/tests/live_benchmark.py` is the starting point).
+1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
+   `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (16 cases: pointers,
+   page types, values, the «حفظ» rule) and counts how often sanitize() had to correct the model — compare
+   models on both. It talks only to the local API, so it works unchanged after a provider switch.
+   `backend/tests/live_benchmark.py` covers complaint routing (status only, not scored).
+   Baseline 28 Nov, gemini-3.5-flash-lite, 16 cases × 3: checks 206/207 (one «مشهور» offender left unchosen),
+   0 errors, median 2.2 s. sanitize() corrections: «حفظ» = draft in the answer 6 (every save question),
+   next step mentioning save/submit rewritten 11 (the original text is not visible, so not judged).
 2. Release: Chrome Web Store listing, privacy policy, remove test hosts, Vercel deploy, hosted database
    for observations, rate limiting, `MIN_CONTRIBUTORS` ≥ 3.
 3. Optional: a review tool to promote confirmed observations into `service_information.json`.

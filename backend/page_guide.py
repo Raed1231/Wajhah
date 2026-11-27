@@ -179,6 +179,10 @@ def _drop_draft_claims(text: str) -> str:
 
 
 MISMATCH_WORDS = re.compile(r'تخص|مختلف|غير مناسب|لا تناسب|الجهة الصحيحة')
+# Fixed texts written by sanitize(); the page-guide benchmark counts them as corrections of the model.
+GUESSED_CHOICE_NOTE = 'شكواك لا تحسم هذا الاختيار؛ اختر بنفسك ما يناسب حالتك'
+NOT_IN_COMPLAINT_NOTE = 'لم تذكر هذا في شكواك؛ اكتبه إن كنت تعرفه.'
+PENDING_NEXT_STEP = 'عبّئ الحقول الإلزامية أولًا'
 MISMATCH_NEXT_STEP = 'لا تكمل في هذا النموذج الآن. ارجع إلى وجهة وتأكد من الجهة المناسبة لشكواك قبل أي تعبئة.'
 MAP_LABEL = re.compile(r'خريط|خارط|الموقع|map|location', re.I)
 # Many portals end with a plain «حفظ» (save) that sends the request, as e.gmedia.gov.sa's form does.
@@ -275,7 +279,7 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
                 choices = [option for option in field.options if option.strip() and not PLACEHOLDER_OPTION.match(option)]
                 listed = '، '.join(choices[:4]) + ('…' if len(choices) > 4 else '')
                 action, value = 'USER_ONLY', ''
-                note = 'شكواك لا تحسم هذا الاختيار؛ اختر بنفسك ما يناسب حالتك' + (f': {listed}.' if listed else '.')
+                note = GUESSED_CHOICE_NOTE + (f': {listed}.' if listed else '.')
         elif action == 'FILL' and field.max_length and len(value) > field.max_length:
             value = value[:field.max_length].rsplit(' ', 1)[0]
             note = (note + ' ' if note else '') + f'قُصّ النص ليناسب الحد ({field.max_length} حرفًا)؛ راجعه.'
@@ -284,7 +288,7 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
         if action == 'FILL' and PLACEHOLDER_VALUE.match(value):
             # "غير متوفر" in a date or address field is invented data and fails validation.
             action, value = 'USER_ONLY', ''
-            note = 'لم تذكر هذا في شكواك؛ اكتبه إن كنت تعرفه.'
+            note = NOT_IN_COMPLAINT_NOTE
         if field.required and action == 'OPTIONAL':
             action = 'USER_ONLY'
             note = 'الصفحة تعلّم هذا الحقل إلزاميًا. ' + note
@@ -326,7 +330,7 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
             # In a form split into tabs the model's pointer is usually the next tab; keep it in the text.
             labels = {item.ref: item.text for item in (*snapshot.buttons, *snapshot.targets)}
             then = f'ثم اضغط «{labels[highlight]}».' if highlight in labels else 'ثم راجع النموذج.'
-            next_step = f'عبّئ الحقول الإلزامية أولًا (بقي {_count_fields(len(pending))})، {then}'
+            next_step = f'{PENDING_NEXT_STEP} (بقي {_count_fields(len(pending))})، {then}'
     if mismatch:
         # Pointing at the next tab or the submit button would lead the user further into the wrong form.
         highlight = ''
