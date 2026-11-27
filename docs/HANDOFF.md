@@ -92,6 +92,15 @@ without the chat history. Rules are in `/CLAUDE.md`.
 - An English user sees the observed form's Arabic labels in the chat facts (the portal is Arabic); decide if fine.
 - Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
 
+## Next: live test on e.gmedia (planned with the owner for 29 Nov)
+The form page needs a Nafath sign-in (logged out, /request falls back to the home page).
+1. Claude alone: Playwright + unpacked extension + real Gemini on the real home page; press only the
+   «البلاغ الاعلامى» filter. Expect the «— المختار» mark, the pointer moving to «تقديم طلب — بلاغ إعلامي»,
+   and auto-follow. Do not press «تقديم طلب» (leads to sign-in), «حفظ» or «تقديم الطلب».
+2. With the owner: reload the extension; owner signs in; start from the site's «افتح مع مساعد الإضافة» with
+   «ساعد غيرك» on; walk the 5 tabs; open each list and close it with Escape, choosing nothing. Check after
+   each step: sections and list choices stored, times_seen, no untagged rows; then switch browser tabs.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
