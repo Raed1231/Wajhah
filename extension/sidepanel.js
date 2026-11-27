@@ -1,8 +1,10 @@
 // Wajhah side panel. All text from the page or the model is rendered with
 // textContent, never innerHTML.
 const DEFAULT_BACKEND = 'https://wajhah-app.vercel.app/api';
+// extension/dev/build_release.py sets this to false for the store version: no test parameters, no other server.
+const DEV_BUILD = true;
 // The pages the reader runs on, taken from the manifest so the list lives in one place.
-// zatca.gov.sa there is for testing only: remove it before publishing.
+// Test-only hosts there are left out of the store version by extension/dev/build_release.py.
 const SUPPORTED_HOSTS = chrome.runtime.getManifest().content_scripts
   .filter((entry) => entry.js.includes('content.js'))
   .flatMap((entry) => entry.matches.map((pattern) => new URL(pattern.replace('/*', '/')).hostname));
@@ -13,9 +15,10 @@ const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const forcedTab = params.get('targetTab'); // development only: lets tests aim the panel at a tab
+const forcedTab = DEV_BUILD ? params.get('targetTab') : null; // development only: lets tests aim the panel at a tab
 // Development only: follow the active tab of this window (tests open the panel in a window of its own).
-const watchWindow = params.get('watchWindow');
+const watchWindow = DEV_BUILD ? params.get('watchWindow') : null;
+const allowAny = DEV_BUILD && params.get('allowAny') === '1'; // development only: the e2e mock pages
 
 let lastSnapshot = null;
 let busy = false;
@@ -53,7 +56,7 @@ async function currentTab() {
 }
 
 function supported(url) {
-  try { return SUPPORTED_HOSTS.includes(new URL(url).hostname) || params.get('allowAny') === '1'; } catch { return false; }
+  try { return SUPPORTED_HOSTS.includes(new URL(url).hostname) || allowAny; } catch { return false; }
 }
 
 async function sendToTab(message) {
@@ -82,7 +85,7 @@ function explain(error) {
 
 async function settings() {
   const stored = await chrome.storage.local.get(['complaint', 'userType', 'backend']);
-  return { complaint: stored.complaint || '', userType: stored.userType || '', backend: stored.backend || DEFAULT_BACKEND };
+  return { complaint: stored.complaint || '', userType: stored.userType || '', backend: (DEV_BUILD && stored.backend) || DEFAULT_BACKEND };
 }
 
 async function hasConsent() {
@@ -430,6 +433,7 @@ async function init() {
   await applyHandoff();
   $('userType').value = stored.userType;
   $('backend').value = stored.backend;
+  if (!DEV_BUILD) $('backend').closest('label').hidden = true; // the store version talks to Wajhah only
   $('complaint').addEventListener('input', () => chrome.storage.local.set({ complaint: $('complaint').value }));
   $('userType').addEventListener('change', () => chrome.storage.local.set({ userType: $('userType').value }));
   $('autoFollow').checked = (await chrome.storage.local.get('autoFollow')).autoFollow !== false;

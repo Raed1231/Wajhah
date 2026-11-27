@@ -37,3 +37,6 @@ _backups
 
 # local knowledge base of observed forms (SQLite)
 backend/data/
+
+# extension store builds (extension/dev/build_release.py)
+build/

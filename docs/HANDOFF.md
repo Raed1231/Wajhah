@@ -117,6 +117,14 @@ The form page needs a Nafath sign-in (logged out, /request falls back to the hom
    requests per 10 minutes; optional global AI cap; 429 TOO_MANY_REQUESTS with Retry-After, refused before
    the AI is called. Counts live in memory per process: on Vercel each instance counts alone, so production
    needs a shared store (Redis/Upstash) and WAJHAH_TRUST_PROXY=1. Proven on the dev server: 20 × 422, then 429.
+   Production settings are in (28 Nov): `backend/production.py` stops the server with WAJHAH_ENV=production while
+   any setting is unsafe (list in CLAUDE.md). Not switched on for the current wajhah-app.vercel.app deployment:
+   set WAJHAH_ENV=production there only together with the settings it asks for. Found on the way: the
+   conversation signing key was random per process (on Vercel follow-ups would fail between instances; now
+   WAJHAH_SESSION_KEY), and without SMTP the verification code is written to the log (now blocked in production).
+   Store build: `extension/dev/build_release.py` (no zatca/localhost, DEV_BUILD=false, server field hidden;
+   loaded in Chromium: no errors, allowAny ignored). Privacy policy draft: `docs/PRIVACY_POLICY.md` — the owner
+   fills the [placeholders] and decides on the Gemini free tier (Google may use free-tier content).
 3. Optional: a review tool to promote confirmed observations into `service_information.json`.
 4. Maybe: guided choosing inside Choices widgets (now manual by design: `custom_widget`).
 
