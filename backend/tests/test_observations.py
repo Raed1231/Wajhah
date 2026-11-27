@@ -246,6 +246,28 @@ class Sections(Store):
         self.assertEqual(form['versions'], 2)
         self.assertEqual(len(self.dump()['shapes']), 4)
 
+    def test_choices_read_once_stay_known_after_a_later_visit_without_them(self):
+        # e.gmedia's lists load their choices only when opened. A later visit that does not open the list
+        # used to become «the latest version» again and hid the choices from the site and the draft.
+        closed = [{'ref': 'f1', 'label': 'فئة البلاغ', 'kind': 'select', 'required': True, 'filled': False},
+                  {'ref': 'f2', 'label': 'تاريخ البلاغ', 'kind': 'text', 'required': True, 'filled': False}]
+        opened = [{**closed[0], 'options': ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية']}, closed[1]]
+        for fields in (closed, opened, closed):
+            observations.record(tab('تفاصيل البلاغ', fields, tabs=('تفاصيل البلاغ',)), {'page_type': 'TARGET_FORM'},
+                                'install-aaaaaaaaaaaaaaaa', None, 'svc.media.report')
+        form = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.media.report')['form']
+        self.assertEqual(form['fields'][0]['options'], ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'])
+        self.assertEqual([field['label'] for field in form['fields']], ['فئة البلاغ', 'تاريخ البلاغ'])
+
+    def test_a_list_whose_choices_really_changed_shows_the_new_ones(self):
+        old = [{'ref': 'f1', 'label': 'فئة البلاغ', 'kind': 'select', 'required': True, 'filled': False, 'options': ['منصات', 'قديم']}]
+        new = [{**old[0], 'options': ['منصات', 'جديد']}]
+        for fields in (old, new):
+            observations.record(tab('تفاصيل البلاغ', fields, tabs=('تفاصيل البلاغ',)), {'page_type': 'TARGET_FORM'},
+                                'install-aaaaaaaaaaaaaaaa', None, 'svc.media.report')
+        form = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.media.report')['form']
+        self.assertEqual(form['fields'][0]['options'], ['منصات', 'جديد'])
+
     def test_draft_notes_say_everything_the_form_will_ask_for(self):
         # 28 Nov: for the real media-report form the draft only said «ستختار نوع المخالف…»; it did not say
         # the form also wants a date, a required attachment and the pledge, so users came unprepared.

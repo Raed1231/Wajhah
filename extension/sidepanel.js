@@ -14,13 +14,18 @@ const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const forcedTab = params.get('targetTab'); // development only: lets tests aim the panel at a tab
+// Development only: follow the active tab of this window (tests open the panel in a window of its own).
+const watchWindow = params.get('watchWindow');
 
 let lastSnapshot = null;
 let busy = false;
 // A question asked while an analysis is running; it is sent as soon as that analysis ends.
 let pendingQuestion = '';
 let followAgain = false;
-let previousPage = null; // the page analysed before, to record how users reach the form
+let previousPage = null; // the page analysed before in the same tab, to record how users reach the form
+// The last analysis of each browser tab: going back to a tab whose page has not changed shows its
+// guidance again without a new AI call.
+const byTab = new Map();
 
 // A plain verdict on where the user stands; the type itself is checked on the server.
 const VERDICTS = {
@@ -43,7 +48,7 @@ function el(tag, props = {}, ...children) {
 
 async function currentTab() {
   if (forcedTab) return chrome.tabs.get(Number(forcedTab));
-  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const [tab] = await chrome.tabs.query(watchWindow ? { active: true, windowId: Number(watchWindow) } : { active: true, lastFocusedWindow: true });
   return tab;
 }
 
@@ -85,7 +90,7 @@ async function hasConsent() {
   return consent === CONSENT_VERSION;
 }
 
-async function callGuide(snapshot, question) {
+async function callGuide(snapshot, question, tabId) {
   if (!(await hasConsent())) throw new Error('NO_CONSENT');
   const { complaint, userType, backend } = await settings();
   const body = { page: snapshot, language: 'ar' };
@@ -97,7 +102,8 @@ async function callGuide(snapshot, question) {
   if (shareStructure === true) {
     body.share = true;
     body.contributor = await installId();
-    if (previousPage && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
+    // Only a page reached in the same tab: switching tabs is not a step on the way to the form.
+    if (previousPage && previousPage.tabId === tabId && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
       body.came_from = { url: previousPage.url, step: previousPage.step };
     }
   }
@@ -263,14 +269,16 @@ async function analyze(question) {
   $('banner').hidden = true;
   setStatus('جارٍ قراءة الصفحة…');
   try {
+    const tab = await currentTab();
     const read = await sendToTab({ type: 'wajhah:snapshot' });
     if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
     lastSnapshot = read.snapshot;
     setStatus('جارٍ تجهيز الإرشاد…');
-    const data = await callGuide(lastSnapshot, question);
+    const data = await callGuide(lastSnapshot, question, tab && tab.id);
     render(data, lastSnapshot, question);
     const pressed = [...(lastSnapshot.buttons || []), ...(lastSnapshot.targets || [])].find((item) => item.ref === data.highlight_ref);
-    previousPage = { url: lastSnapshot.url, step: pressed ? pressed.text.slice(0, 120) : '', at: Date.now() };
+    previousPage = { url: lastSnapshot.url, step: pressed ? pressed.text.slice(0, 120) : '', at: Date.now(), tabId: tab && tab.id };
+    if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
     setStatus('');
   } catch (error) {
     setStatus(explain(error), true);
@@ -316,6 +324,32 @@ function pageMayHaveChanged() {
     }
     analyze('');
   }, 600);
+}
+
+// The user switched browser tabs. The panel used to keep showing the other tab's guidance.
+async function tabSwitched() {
+  if (!lastSnapshot) return; // nothing analysed in this panel yet: wait for «حلّل»
+  let tab;
+  let read;
+  try {
+    tab = await currentTab();
+    read = await sendToTab({ type: 'wajhah:snapshot' });
+  } catch {
+    const banner = $('banner');
+    banner.textContent = '';
+    banner.append(el('span', {}, 'هذا التبويب ليس من مواقع الجهات المدعومة؛ الإرشاد أعلاه لتبويب آخر.'));
+    banner.hidden = false;
+    return;
+  }
+  if (!read || !read.ok) return;
+  $('banner').hidden = true;
+  const cached = tab && byTab.get(tab.id);
+  if (cached && cached.signature === signature(read.snapshot)) {
+    lastSnapshot = read.snapshot;
+    render(cached.data, read.snapshot, cached.question);
+    return;
+  }
+  pageMayHaveChanged();
 }
 
 async function refreshSite() {
@@ -427,7 +461,7 @@ async function init() {
     if (change.status !== 'complete') return;
     currentTab().catch(() => null).then((tab) => { if (tab && tab.id === id) pageMayHaveChanged(); });
   });
-  chrome.tabs.onActivated.addListener(refreshSite);
+  chrome.tabs.onActivated.addListener(() => { refreshSite(); tabSwitched(); });
   chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url) refreshSite(); });
   refreshSite();
 }

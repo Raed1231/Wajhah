@@ -458,6 +458,11 @@ def main():
             lazy_field = next((f for f in lazy['fields'] if f['label'] == 'فئة البلاغ'), {})
             check('tabbed form: opening a list that loads its choices is noticed and read again', lazy_field.get('options') == ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'], str(lazy_field))
             check('tabbed form: the lazily loaded list is a required select', lazy_field.get('kind') == 'select' and lazy_field.get('required') is True, str(lazy_field))
+            lazy_body = json.loads(tab_requests[0].post_data) if tab_requests else {}
+            tab_guide.wait_for_timeout(3000)  # the request is seen when it leaves; let the server answer and store it
+            stored_tabs = observations._page_view('127.0.0.1', '/mock-journey-tabs.html', 'TARGET_FORM')
+            stored_lazy = next((f for f in stored_tabs.get('fields', []) if f['label'] == 'فئة البلاغ'), {})
+            check('tabbed form: with sharing on, the choices read on opening reach the knowledge base', lazy_body.get('share') is True and stored_lazy.get('options') == ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'], str((lazy_body.get('share'), stored_lazy)))
             tabs_page.click('a[href="#classification"]')
             tab_guide.wait_for_timeout(3500)
             tab_requests.clear()
@@ -467,6 +472,47 @@ def main():
             check('tabbed form: nothing was sent for the user', tabs_page.inner_text('#sent') == '')
             tab_guide.close()
             tabs_page.close()
+
+            # --- switching browser tabs: the panel follows the tab the user is looking at -------------
+            # The panel runs in a window of its own and follows the active tab of the main window.
+            page_a = context.new_page()
+            page_a.goto('http://127.0.0.1:8765/mock-tawasul.html?switch=a')
+            page_b = context.new_page()
+            page_b.goto('http://127.0.0.1:8765/mock-home.html?switch=b')
+            main_window = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-tawasul.html?switch=a'}))[0].windowId")
+            with context.expect_page() as opened:
+                worker.evaluate("async (url) => { await chrome.windows.create({ url, type: 'popup', focused: false }); }",
+                                f'chrome-extension://{ext_id}/sidepanel.html?watchWindow={main_window}&allowAny=1')
+            switch_panel = opened.value
+            switch_panel.wait_for_selector('#analyze')
+            switch_requests = []
+            switch_panel.on('request', lambda r: switch_requests.append(r) if r.url.endswith('/page-guide') else None)
+
+            def settle(count, timeout=40):
+                for _ in range(timeout):
+                    if len(switch_requests) >= count and 'الخطوة التالية' in switch_panel.inner_text('#result'):
+                        break
+                    switch_panel.wait_for_timeout(250)
+                switch_panel.wait_for_timeout(800)
+
+            page_a.bring_to_front()
+            switch_panel.wait_for_timeout(500)
+            switch_panel.click('#analyze')
+            settle(1)
+            a_text = switch_panel.inner_text('#result')
+            page_b.bring_to_front()
+            settle(2)
+            b_body = json.loads(switch_requests[1].post_data) if len(switch_requests) > 1 else {}
+            check('switching to another browser tab analyses that tab', len(switch_requests) == 2 and b_body['page']['url'].endswith('/mock-home.html')
+                  and switch_panel.inner_text('#result') != a_text, str([json.loads(r.post_data)['page']['url'] for r in switch_requests]))
+            check('switching tabs is not recorded as a step on the way to the form', b_body.get('share') is True and 'came_from' not in b_body, str({k: b_body.get(k) for k in ('share', 'came_from')}))
+            page_a.bring_to_front()
+            switch_panel.wait_for_timeout(2500)
+            check('going back to a tab whose page did not change shows its guidance again, with no new AI call',
+                  len(switch_requests) == 2 and switch_panel.inner_text('#result') == a_text, str(len(switch_requests)))
+            switch_panel.close()
+            page_a.close()
+            page_b.close()
 
             # --- the unsupported-page message ------------------------------------------------------
             blank = context.new_page()

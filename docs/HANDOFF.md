@@ -79,6 +79,11 @@ without the chat history. Rules are in `/CLAUDE.md`.
   إعلامي» (was 1/3, the user was stuck re-pressing the filter); before the filter: 5/5.
 - Draft notes now list everything the observed form asks for: sections in order, where to paste the draft,
   values to have ready (date), required attachment, lists, the pledge, useful optional fields.
+- Lazy list choices (28 Nov): the extension sends them on opening and the knowledge base stores them (e2e).
+  A later visit that did not open the list used to become «the latest version» and hide them; now the
+  newest version that has the choices fills them in (a list whose choices really changed shows the new ones).
+- Switching browser tabs (28 Nov): the panel analyses the tab now in front; going back to a tab whose page
+  did not change shows its guidance again with no AI call; a tab switch is never recorded as a route step.
 - Free tier is 15 requests/minute. The advice item schema is at Gemini's size limit: one more string
   property gives 400 "too many states" on every call (guarded by a test).
 

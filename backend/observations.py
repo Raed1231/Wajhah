@@ -208,8 +208,17 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     newest = max((latest[section] for section in keep), key=lambda row: row['last_seen'])
     structure = json.loads(newest['structure'])
     fields, sections = [], []
+    # A list that loads its choices only when opened (Form.io on e.gmedia.gov.sa) is seen both ways. A later
+    # visit that did not open it must not hide choices an earlier visit read: take them from the newest
+    # version of the same section that has them.
+    known_choices: dict[tuple, list] = {}
+    for row in rows:  # newest first
+        for field in json.loads(row['structure'])['fields']:
+            if field['options']:
+                known_choices.setdefault((row['section'], field['label'], field['kind']), field['options'])
     for section in keep:
-        section_fields = json.loads(latest[section]['structure'])['fields']
+        section_fields = [field if field['options'] else {**field, 'options': known_choices.get((section, field['label'], field['kind']), [])}
+                          for field in json.loads(latest[section]['structure'])['fields']]
         name = section if section in safe else ''
         if section and section_fields:
             sections.append(name)
