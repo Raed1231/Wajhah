@@ -52,12 +52,12 @@ without the chat history. Rules are in `/CLAUDE.md`.
 - Lazy lists (read by opening, nothing chosen): التصنيف الرئيسي = التراخيص، المحتوى، البث، العاملون في قطاع
   الإعلام; فئة البلاغ = منصات، مواقع إلكترونية، واقعة ميدانية.
 - The real final button on that form is «تقديم الطلب» (disabled until valid); «حفظ» saves a request.
+- Service id from the **installed** extension (27 Nov, owner's Chrome, journey started from the site's
+  hand-off button): one «حلّل هذه الصفحة» on the e.gmedia form → the `/request` «بيانات أولية» row for
+  `svc.media.report` went `times_seen` 1 → 2 with a second distinct contributor; no untagged row was created
+  (0 untagged rows in `shapes`). Note: the service id is only sent after the site hand-off (≤ 12 h, same host).
 
 ## Not yet proven
-- The service id reaching the backend from the **installed** extension in the owner's Chrome
-  (proven in the Playwright test; live check needs: reload extension, enable «ساعد غيرك», press
-  «حلّل هذه الصفحة» once on e.gmedia, then the `/` row for `svc.media.report` should get `times_seen + 1`
-  and no untagged row should appear).
 - Real Gemini answers after the latest sanitize changes (next-tab wording, «حفظ» rule, placeholder drop).
 - Tawasul (education) and 937 forms behind login; HRSD was not permitted in the owner's Chrome.
 
