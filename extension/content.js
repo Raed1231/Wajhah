@@ -868,6 +868,18 @@
   // Switching a tab or opening a section often only toggles classes, which the observer above
   // does not see; a click is the user's own act, so it is a cheap moment to let the panel check.
   document.addEventListener('click', notify, true);
+  // Which button or link the user pressed, so the way to the form is learnt from what users did, not from what the
+  // guide suggested (a wrong suggestion used to become the recorded way, and a missing one left none). Only the
+  // reference of an element the last reading already named is sent; the panel names it from that reading, which
+  // went through the redactor. Header and footer buttons (a greeting with the user's name, the language switch)
+  // are not steps on the way; their links are.
+  document.addEventListener('click', (event) => {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
+    const el = path.find((node) => node && node.getAttribute && /^[bc]\d+$/.test(node.getAttribute(REF) || ''));
+    if (!el) return;
+    if (closestDeep(el, 'header, footer, [role=banner], [role=contentinfo]') && !el.matches('a[href]')) return;
+    try { chrome.runtime.sendMessage({ type: 'wajhah:pressed', ref: el.getAttribute(REF), url: location.href.split(/[?#]/)[0] }); } catch (error) { /* extension reloaded */ }
+  }, true);
   window.addEventListener('popstate', notify);
   window.addEventListener('hashchange', notify);
 })();

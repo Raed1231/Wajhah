@@ -29,6 +29,29 @@ let previousPage = null; // the page analysed before in the same tab, to record 
 // The last analysis of each browser tab: going back to a tab whose page has not changed shows its
 // guidance again without a new AI call.
 const byTab = new Map();
+// What the user pressed on the page they are on, in order, per tab: the step recorded when the next page is reached.
+// A portal that opens a service without changing the address («العمل» then «شكاوى على موظفي مراكز الاتصال 19911»
+// on selfservice.hrsd.gov.sa/complaints) needs every press on that page, not only the last one.
+const presses = new Map();
+const STEP_MAX = 120; // the server keeps at most this much of a step
+function pressedOn(tabId, url, text) {
+  let trail = presses.get(tabId);
+  if (!trail || trail.url !== url) { trail = { url, texts: [] }; presses.set(tabId, trail); }
+  if (trail.texts[trail.texts.length - 1] !== text) trail.texts.push(text);
+  trail.texts = trail.texts.slice(-4);
+}
+function stepFrom(tabId, url) {
+  const trail = presses.get(tabId);
+  if (!trail || trail.url !== url) return '';
+  // Keep the last presses that fit: the last one is the one that left the page.
+  let step = '';
+  for (let i = trail.texts.length - 1; i >= 0; i -= 1) {
+    const longer = step ? `${trail.texts[i]} ← ${step}` : trail.texts[i];
+    if (longer.length > STEP_MAX) break;
+    step = longer;
+  }
+  return step || trail.texts[trail.texts.length - 1].slice(0, STEP_MAX);
+}
 
 // A plain verdict on where the user stands; the type itself is checked on the server.
 const VERDICTS = {
@@ -165,7 +188,7 @@ async function callGuide(snapshot, question, tabId) {
     body.contributor = await installId();
     // Only a page reached in the same tab: switching tabs is not a step on the way to the form.
     if (previousPage && previousPage.tabId === tabId && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
-      body.came_from = { url: previousPage.url, step: previousPage.step };
+      body.came_from = { url: previousPage.url, step: stepFrom(tabId, previousPage.url) };
     }
     if (branch) body.branch = branch;
     if (tabId) {
@@ -398,8 +421,7 @@ async function analyze(question) {
     setStatus('جارٍ تجهيز الإرشاد…');
     const data = await callGuide(lastSnapshot, question, tab && tab.id);
     render(data, lastSnapshot, question);
-    const pressed = [...(lastSnapshot.buttons || []), ...(lastSnapshot.targets || [])].find((item) => item.ref === data.highlight_ref);
-    previousPage = { url: lastSnapshot.url, step: pressed ? pressed.text.slice(0, 120) : '', at: Date.now(), tabId: tab && tab.id };
+    previousPage = { url: lastSnapshot.url, at: Date.now(), tabId: tab && tab.id };
     if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
     setStatus('');
   } catch (error) {
@@ -572,6 +594,16 @@ async function init() {
 
   // Not async: a listener that returns a Promise can swallow replies meant for other
   // listeners (the background answers the Wajhah site through the same message channel).
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (!message || message.type !== 'wajhah:pressed' || !sender.tab) return false;
+    // Named from the last reading of that tab (already redacted); an element it did not name is not recorded.
+    const known = byTab.get(sender.tab.id);
+    const page = known && known.snapshot;
+    if (!page || page.url !== message.url) return false;
+    const item = [...(page.buttons || []), ...(page.targets || [])].find((entry) => entry.ref === message.ref);
+    if (item) pressedOn(sender.tab.id, page.url, item.text.replace(/ — (المختار|القسم الحالي)$/, ''));
+    return false;
+  });
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (!message || message.type !== 'wajhah:page-changed') return false;
     currentTab().catch(() => null).then((tab) => {

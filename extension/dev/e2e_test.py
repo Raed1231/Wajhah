@@ -379,6 +379,11 @@ def main():
             check('services page: card buttons and identical header buttons are not marked as chosen', 'تفاصيل الخدمة — طلب وظيفة' in sent_buttons and 'زر الترويسة 2' in sent_buttons, str(sent_buttons[:30]))
             outlined = trip.eval_on_selector('#apply-complaint', 'e => e.style.outline')
             check('services page: the right card\'s button is pointed out', 'solid' in outlined, outlined)
+            # What the user really presses is the way learnt: a sector opened in place first, then the card's button.
+            # The header button pressed on the way is not a step (it may carry the user's name, as a greeting).
+            trip.click('header >> text=زر الترويسة 1')
+            trip.click('#open-education')
+            guide.wait_for_timeout(300)
             trip.click('#apply-complaint')
             check('form page: recognised as the complaint form', verdict_on('TARGET_FORM') and 'هذا نموذج الشكوى' in guide.inner_text('.verdict'))
             check('one analysis per page, no extra calls', len(trip_requests) == 3, str(len(trip_requests)))
@@ -395,12 +400,12 @@ def main():
             # --- what the journey taught Wajhah (the user opted in to sharing the page shape) -------
             bodies = [json.loads(r.post_data) for r in trip_requests]
             check('sharing sends a random install id, the same on every page', all(b.get('share') is True for b in bodies) and len({b.get('contributor') for b in bodies}) == 1 and bodies[0]['contributor'].startswith('wj-'))
-            check('each page names the page before it and the link pressed there', 'came_from' not in bodies[0] and bodies[1]['came_from']['step'] == 'الخدمات الإلكترونية' and bodies[2]['came_from']['step'] == 'تقديم طلب — تقديم شكوى', str([b.get('came_from') for b in bodies]))
+            check('each page names the page before it and what the user pressed there, in order, without header buttons', 'came_from' not in bodies[0] and bodies[1]['came_from']['step'] == 'الخدمات الإلكترونية' and bodies[2]['came_from']['step'] == 'قطاع التعليم ← تقديم طلب — تقديم شكوى', str([b.get('came_from') for b in bodies]))
             sys.path.insert(0, str(ROOT / 'backend'))
             import observations
             observations.DB_PATH = OBS_DB
             stored = observations.form_knowledge({'127.0.0.1'})
-            check('the server learnt the way to the form', stored and [step['click'] for step in stored['route']] == ['الخدمات الإلكترونية', 'تقديم طلب — تقديم شكوى'], str(stored and stored['route']))
+            check('the server learnt the way to the form', stored and [step['click'] for step in stored['route']] == ['الخدمات الإلكترونية', 'قطاع التعليم ← تقديم طلب — تقديم شكوى'], str(stored and stored['route']))
             check('the server learnt the form fields', stored and [f['label'] for f in stored['form']['fields']][:3] == ['الاسم الكامل', 'رقم الجوال', 'تصنيف الشكوى'], str(stored and [f['label'] for f in stored['form']['fields']]))
             raw = OBS_DB.read_bytes().decode('utf-8', 'ignore')
             check('nothing the user typed or wrote was kept', 'المدرسة الأهلية رفعت' not in raw and 'رفع الرسوم الدراسية دون إشعار' not in raw and bodies[0]['contributor'] not in raw)

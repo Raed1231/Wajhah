@@ -294,3 +294,14 @@ Fields now come in page order. This site has no required markers at all, so noth
 - Gov sites log out when the laptop sleeps; the owner must sign in again.
 - e.gmedia.gov.sa blocks Playwright's Chromium ("Web Page Blocked!", 28 Nov). Do not try to get around it:
   live checks there run in the owner's own Chrome with the installed extension.
+
+### The way to the form is learnt from what users press (28 Nov, HRSD /complaints)
+
+Before: the step recorded for a page was the button the guide had *suggested* there. A wrong or missing suggestion
+became the recorded way (HRSD /complaints → /caministryStaff was stored with an empty step), and presses that do
+not change the address (HRSD: «العمل» then «شكاوى على موظفي مراكز الاتصال 19911» on the same /complaints) were lost.
+Now `content.js` reports each press on an element the last reading named (ref only; header/footer buttons are
+skipped, their links kept); `sidepanel.js` names it from that redacted reading and sends the presses on the page,
+in order, as `came_from.step` («قطاع التعليم ← تقديم طلب — تقديم شكوى», at most 120 characters, last presses kept).
+The prompt tells the model to pick the last of those present on the page. Production still needs MIN_CONTRIBUTORS
+installs to agree on a step before it is shown, so a one-off press (or a name) never becomes the way.
