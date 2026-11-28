@@ -24,7 +24,7 @@
         { type: 'panel', key: 'person', title: 'Panel', input: false,
           customConditional: "show = (data.unidentified !== true) && !!(data.violatorType && data.violatorType === 6);",
           components: [
-            { type: 'textfield', key: 'nationalId', label: 'ID Number', input: true },
+            { type: 'textfield', key: 'nationalId', label: 'ID Number', input: true, placeholder: 'ID Hint', validate: { maxLength: 10 } },
             { type: 'select', key: 'gender', label: 'Gender', input: true, widget: 'choicesjs', dataSrc: 'values',
               data: { values: [{ label: 'Male | ذكر', value: 'm' }, { label: 'Female | انثي', value: 'f' }] } },
             { type: 'textfield', key: 'firstName', label: 'First Name', input: true }] },
@@ -55,7 +55,7 @@
         { type: 'file', key: 'violationFile', label: 'First Violation Attachment', input: true, storage: 'base64', validate: { required: true } }] }] }] };
     const i18n = { ar: { 'Basic Data': 'بيانات أولية', 'Classification': 'التصنيف', 'Report Details': 'تفاصيل البلاغ',
       'Basic classification': 'التصنيف الرئيسي', 'Subcategory': 'التصنيف الفرعي', 'Is the violator unidentified': 'هل المخالف مجهول الهوية؟',
-      'Violator Type': 'نوع المخالف', 'ID Number': 'رقم الهوية', 'Gender': 'الجنس', 'First Name': 'الاسم الأول', 'Facility Name': 'اسم المنشأة',
+      'Violator Type': 'نوع المخالف', 'ID Number': 'رقم الهوية', 'ID Hint': '10 أرقام تبدأ بـ 1 أو 2', 'Gender': 'الجنس', 'First Name': 'الاسم الأول', 'Facility Name': 'اسم المنشأة',
       'Media License Number': 'رقم الترخيص الإعلامي', 'Report Category': 'فئة البلاغ', 'Platform': 'المنصة', 'Specify the Platform': 'حدد المنصة',
       'Report Description': 'وصف البلاغ',
       'Date of Violation': 'تاريخ المخالفة', 'First Violation Attachment': 'مرفق المخالفة الأول' } };

@@ -188,6 +188,15 @@ The knowledge base now keeps each form as a tree: "picking «فرد» in «نو�
   disappeared from the reading once a file was attached (so it vanished from the form's required list). e2e covers
   both on the real Form.io.
 
+### What Wajhah knows without the extension (owner's goal, 28 Nov)
+The owner's aim: asked about an authority's form with no extension running, Wajhah knows every field, whether it
+is required, its kind and choices, what to write in it, and what each choice brings up. `observations.describe()`
+(used by the chat as `observed_form` and as the model's hint) now lists every field section by section with
+required/optional, kind, choices, length limit and the page's own hint («يقول الموقع: …»), and each branch's fields
+the same way. Hints are kept only without long numbers, e-mails or markup. The real KB's attachment section was
+repaired (row from the attachment bug removed; backup `_backups/observations-2026-11-28-before-attachment-repair.sqlite3`).
+Known gap: Form.io dates are read as text from the page (the map knows them as dates).
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

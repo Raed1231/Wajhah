@@ -73,8 +73,15 @@
       try { return library.Utils.checkCondition(part, data, data, form.form, form) !== false; } catch (error) { return true; }
     });
     const visible = (data) => new Set(items.filter((item) => shows(item, data)));
-    const plain = (item) => ({ label: item.label, kind: item.kind, required: item.required,
-      options: item.options.map((o) => o.label), section: item.section, ...(item.fromServer ? { options_from_server: true } : {}) });
+    const plain = (item) => {
+      const definition = item.component;
+      const limit = definition.validate && Number(definition.validate.maxLength);
+      // What the form tells the user to write: its placeholder, description or tooltip.
+      const hint = t(definition.placeholder) || t(definition.description) || t(definition.tooltip);
+      return { label: item.label, kind: item.kind, required: item.required, options: item.options.map((o) => o.label), section: item.section,
+        ...(item.fromServer ? { options_from_server: true } : {}), ...(limit > 0 ? { max_length: limit } : {}),
+        ...(hint && hint !== item.label ? { hint: hint.slice(0, 200) } : {}) };
+    };
 
     const base = visible({});
     const branches = [];

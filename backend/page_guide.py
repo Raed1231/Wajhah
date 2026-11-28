@@ -97,6 +97,8 @@ class MapField(StrictModel):
     options: list[Annotated[str, Field(max_length=80)]] = Field(default_factory=list, max_length=40)
     section: Annotated[str, Field(max_length=80)] = ''
     options_from_server: bool = False
+    max_length: int | None = Field(default=None, ge=1, le=100000)
+    hint: Annotated[str, Field(max_length=200)] = ''
 
 
 class MapBranch(StrictModel):

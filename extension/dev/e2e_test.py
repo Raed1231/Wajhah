@@ -427,6 +427,9 @@ def main():
                   and fio_branches.get(('نوع المخالف', 'Establishment - منشأة')) == ['اسم المنشأة', 'رقم الترخيص الإعلامي'], str(fio_branches))
             check('Form.io: nested picks and lists filled from the server are in the map',
                   fio_branches.get(('المنصة', 'موقع الكتروني | Website')) == ['حدد المنصة'] and fio_branches.get(('التصنيف الرئيسي', '(أي خيار)')) == ['التصنيف الفرعي'], str(fio_branches))
+            person_adds = next((b['adds'] for b in fio_map.get('branches', []) if b['option'] == 'Individual - فرد'), [])
+            national = next((a for a in person_adds if a['label'] == 'رقم الهوية'), {})
+            check('Form.io: the map says what to write in a field and its limit', national.get('hint') == '10 أرقام تبدأ بـ 1 أو 2' and national.get('max_length') == 10, str(national))
             check('Form.io: a list about the person is never a branch of the map', not any(control == 'الجنس' for control, _ in fio_branches), str(list(fio_branches)))
             check('Form.io: reading the map changed nothing on the page', fio.evaluate('window.__mockForm.data.violatorType') in ('', None) and not fio.is_visible('input[name="data[nationalId]"]'))
             fio_guide.wait_for_timeout(1500)

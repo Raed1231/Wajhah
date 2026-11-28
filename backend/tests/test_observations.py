@@ -354,7 +354,7 @@ class Branches(Store):
         self.assertEqual([(b['option'], [a['label'] for a in b['adds']]) for b in kind['branches']], [('فرد', ['رقم الهوية', 'تاريخ الميلاد'])])
         self.assertEqual(form['versions'], 1)  # picking did not make a second version of the section
         text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))
-        self.assertIn('إذا اخترت في «نوع المخالف»: «فرد» يطلب أيضًا: رقم الهوية، تاريخ الميلاد', text)
+        self.assertIn('إذا اخترت في «نوع المخالف»: «فرد» يطلب أيضًا: رقم الهوية (اختياري، نص)؛ تاريخ الميلاد (إلزامي، نص) | ', text)
         self.assertIn('لم يُعرف بعد ما يطلبه: «منشأة»', text)
 
     def test_fields_seen_before_their_branch_was_known_move_under_it(self):
@@ -431,6 +431,20 @@ class Branches(Store):
                                   'adds': [{**add('التصنيف الفرعي', 'select', True), 'section': 'التصنيف'}]}]}
         form_map.update(change)
         return form_map
+
+    def test_without_the_extension_wajhah_says_what_each_field_asks_for(self):
+        # The owner (28 Nov): asked about a form without the extension, Wajhah should know every field, whether it is
+        # required, its choices and what to write in it.
+        fields = BASE + [{'ref': 'f6', 'label': 'رابط البلاغ', 'kind': 'text', 'required': False, 'filled': False, 'hint': 'https://'},
+                         {'ref': 'f7', 'label': 'وصف البلاغ', 'kind': 'textarea', 'required': True, 'filled': False, 'max_length': 1000},
+                         {'ref': 'f8', 'label': 'رقم الطلب', 'kind': 'text', 'required': False, 'filled': False, 'hint': 'مثل 1234567890'}]
+        self.visit(fields)
+        text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))
+        self.assertIn('نوع المخالف (إلزامي، قائمة: منشأة، فرد)', text)
+        self.assertIn('رابط البلاغ (اختياري، نص، يقول الموقع: «https://»)', text)
+        self.assertIn('وصف البلاغ (إلزامي، نص طويل، حتى 1000 حرف)', text)
+        self.assertIn('رقم الطلب (اختياري، نص)', text)  # a hint with a long number is never kept
+        self.assertNotIn('1234567890', self.path.read_bytes().decode('utf-8', 'ignore'))
 
     def test_one_tab_written_with_its_marks_in_another_order_is_one_section(self):
         # e.gmedia (28 Nov): «تعهُّد» arrived as damma+shadda and as shadda+damma; the form showed the tab twice.

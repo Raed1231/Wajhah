@@ -149,10 +149,18 @@ def _options(options) -> list:
     return [option for option in options if option.strip()][:40]
 
 
+def _hint(text, label='') -> str:
+    """What the page says to write in a field ("https://", "YYYY-MM-DD"): kept unless it could be someone's data."""
+    text = _nfc(' '.join(str(text or '').split()))[:120]
+    if not text or text == _nfc(label) or _LONG_DIGITS.search(text) or _MARKUP.search(text):
+        return ''
+    return text
+
+
 def _structure(snapshot) -> dict:
     fields = [{'label': _nfc(field.label), 'kind': field.kind, 'required': field.required,
                'options': [_nfc(option) for option in _options(field.options)],
-               'max_length': field.max_length} for field in snapshot.fields
+               'max_length': field.max_length, 'hint': _hint(field.hint, field.label)} for field in snapshot.fields
               if field.label.strip() and field.label.strip().lower() not in _NOT_A_LABEL]
     return {'title': snapshot.title, 'headings': list(snapshot.headings)[:6], 'fields': fields}
 
@@ -275,7 +283,8 @@ def record_map(url: str, form_map: dict, install_id: str, service_id: str = '') 
                 if control not in lists or option not in lists[control] or PERSONAL_CHOICE.search(control):
                     continue
                 adds = [{'label': add['label'], 'kind': add['kind'], 'required': bool(add.get('required')),
-                         'options': _options(add.get('options') or []), 'max_length': None}
+                         'options': _options(add.get('options') or []), 'max_length': add.get('max_length'),
+                         'hint': _hint(add.get('hint'), add['label'])}
                         for add in branch.get('adds', [])[:40] if add.get('label', '').strip().lower() not in _NOT_A_LABEL]
                 if not adds:
                     continue
@@ -392,6 +401,35 @@ def _with_branches(field: dict, section: str, tree: dict, depth: int = 0) -> dic
                                   for option, adds in sorted(picks.items(), key=lambda item: order.get(item[0], 99))]}
 
 
+KIND_WORDS = {'ar': {'text': 'نص', 'textarea': 'نص طويل', 'date': 'تاريخ', 'select': 'قائمة', 'radio': 'اختيار واحد',
+                      'checkbox': 'خانة تحديد', 'file': 'مرفق', 'tel': 'رقم جوال', 'email': 'بريد إلكتروني', 'number': 'رقم',
+                      'password': 'كلمة مرور', 'other': 'حقل خاص'},
+              'en': {'text': 'text', 'textarea': 'long text', 'date': 'date', 'select': 'list', 'radio': 'single choice',
+                     'checkbox': 'tick box', 'file': 'attachment', 'tel': 'mobile number', 'email': 'e-mail', 'number': 'number',
+                     'password': 'password', 'other': 'special field'}}
+
+
+def field_text(field: dict, language: str = 'ar') -> str:
+    """«وصف البلاغ (إلزامي، نص طويل حتى 1000 حرف)»: the field as the user will meet it."""
+    ar = language == 'ar'
+    label = field['label'] if len(field['label']) <= 70 else field['label'][:60].rsplit(' ', 1)[0] + '…'
+    details = [('إلزامي' if field.get('required') else 'اختياري') if ar else ('required' if field.get('required') else 'optional')]
+    kind = KIND_WORDS['ar' if ar else 'en'].get(field.get('kind'), '')
+    choices = [option for option in field.get('options') or [] if not _PLACEHOLDER.match(option)]
+    if choices:
+        listed = ('، ' if ar else ', ').join(choices[:8]) + ('…' if len(choices) > 8 else '')
+        details.append((f'{kind}: {listed}' if ar else f'{kind}: {listed}'))
+    elif field.get('options_from_server'):
+        details.append(f'{kind} تأتي خياراتها من موقع الجهة' if ar else f'{kind} filled from the authority\'s site')
+    elif kind:
+        details.append(kind)
+    if field.get('max_length'):
+        details.append(f"حتى {field['max_length']} حرف" if ar else f"up to {field['max_length']} characters")
+    if field.get('hint'):
+        details.append(f"يقول الموقع: «{field['hint']}»" if ar else f'the site says: "{field["hint"]}"')
+    return f"{label} ({'، '.join(details) if ar else ', '.join(details)})"
+
+
 def branch_lines(fields: list, language: str = 'ar', depth: int = 0) -> list[str]:
     """One line per list whose picks change the form: what each known pick brings up, and what is not known yet."""
     ar = language == 'ar'
@@ -402,10 +440,10 @@ def branch_lines(fields: list, language: str = 'ar', depth: int = 0) -> list[str
         parts = []
         for branch in field['branches']:
             if branch['option'] == ANY_CHOICE:
-                names = '، '.join(add['label'] for add in branch['adds']) if ar else ', '.join(add['label'] for add in branch['adds'])
+                names = ('؛ ' if ar else '; ').join(field_text(add, language) for add in branch['adds'])
                 parts.append(f'بعد أي اختيار يطلب أيضًا: {names}' if ar else f'after any pick it also asks for: {names}')
                 continue
-            names = '، '.join(add['label'] for add in branch['adds']) if ar else ', '.join(add['label'] for add in branch['adds'])
+            names = ('؛ ' if ar else '; ').join(field_text(add, language) for add in branch['adds'])
             if ar:
                 parts.append(f"«{branch['option']}» يطلب أيضًا: {names}" if names else f"«{branch['option']}» لا يطلب شيئًا إضافيًا")
             else:
@@ -415,7 +453,7 @@ def branch_lines(fields: list, language: str = 'ar', depth: int = 0) -> list[str
         if unknown:
             parts.append(('لم يُعرف بعد ما يطلبه: ' if ar else 'not known yet: ') + ('، ' if ar else ', ').join(f'«{o}»' for o in unknown[:6]))
         indent = '  ' * depth
-        lines.append(indent + (f"إذا اخترت في «{field['label']}»: " if ar else f'If you pick in "{field["label"]}": ') + ('؛ ' if ar else '; ').join(parts))
+        lines.append(indent + (f"إذا اخترت في «{field['label']}»: " if ar else f'If you pick in "{field["label"]}": ') + ' | '.join(parts))
         for branch in field['branches']:
             lines.extend(branch_lines(branch['adds'], language, depth + 1))
     return lines
@@ -477,9 +515,6 @@ def describe(knowledge: dict | None, language: str = 'ar') -> str:
         label = field['label'] if len(field['label']) <= 70 else field['label'][:60].rsplit(' ', 1)[0] + '…'
         return f"{label} ({field['section']})" if field.get('section') and len(form.get('sections') or []) > 1 else label
     required = [named(field) for field in form['fields'] if field['required']]
-    optional = [named(field) for field in form['fields'] if not field['required']]
-    lists = [f"{field['label']}: {'، '.join([option for option in field['options'] if not _PLACEHOLDER.match(option)][:8])}"
-             for field in form['fields'] if field['kind'] == 'select' and any(not _PLACEHOLDER.match(option) for option in field['options'])]
     lines = []
     if knowledge['route']:
         steps = ' ← '.join(f"«{step['click']}»" for step in knowledge['route'])
@@ -489,10 +524,12 @@ def describe(knowledge: dict | None, language: str = 'ar') -> str:
                      + sep.join(f"«{name}»" for name in form['sections']))
     if required:
         lines.append(('الحقول الإلزامية: ' if ar else 'Required fields: ') + '، '.join(required))
-    if optional:
-        lines.append(('حقول اختيارية: ' if ar else 'Optional fields: ') + '، '.join(optional))
-    if lists:
-        lines.append(('خيارات القوائم: ' if ar else 'List options: ') + ' | '.join(lists))
+    # Every field, section by section: required or optional, what kind, its choices, its limit, the site's hint.
+    lines.append('تفاصيل الحقول:' if ar else 'Field by field:')
+    order = [*(form.get('sections') or []), '']
+    for section in sorted({field.get('section') or '' for field in form['fields']}, key=lambda name: order.index(name) if name in order else 99):
+        details = ('؛ ' if ar else '; ').join(field_text(field, language) for field in form['fields'] if (field.get('section') or '') == section)
+        lines.append(f'- «{section}»: {details}' if section else f'- {details}')
     lines.extend(branch_lines(form['fields'], language))
     lines.append((f"رُصد هذا من استخدام الإضافة (آخر مرة \u2066{form['last_seen']}\u2069، {_times(form['observations'])})، وقد يتغيّر النموذج." if ar else
                   f"Seen through the extension (last on {form['last_seen']}, {form['observations']} times); the form may change."))
