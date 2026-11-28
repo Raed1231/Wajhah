@@ -129,10 +129,23 @@ def _section(snapshot) -> str:
     return ''
 
 
+_MARKUP = re.compile(r'<[^>]*>')
+_NOT_A_LABEL = {'false', 'true', 'null', 'undefined', 'nan'}
+
+
+def _options(options) -> list:
+    # An older extension read a picked Choices.js list as its one chosen item, written as markup
+    # ("<span>Individual - فرد</span>"): that is the user's pick, not the list. Never kept.
+    if any(_MARKUP.search(option) for option in options):
+        return []
+    return [option for option in options if option.strip()][:40]
+
+
 def _structure(snapshot) -> dict:
     fields = [{'label': field.label, 'kind': field.kind, 'required': field.required,
-               'options': [option for option in field.options if option.strip()][:40],
-               'max_length': field.max_length} for field in snapshot.fields if field.label.strip()]
+               'options': _options(field.options),
+               'max_length': field.max_length} for field in snapshot.fields
+              if field.label.strip() and field.label.strip().lower() not in _NOT_A_LABEL]
     return {'title': snapshot.title, 'headings': list(snapshot.headings)[:6], 'fields': fields}
 
 

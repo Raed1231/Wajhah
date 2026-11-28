@@ -215,6 +215,8 @@ def main():
             check('checkboxes in a titled group carry the group title', 'المرفقات المتوفرة: فاتورة' in labels_e and 'المرفقات المتوفرة: عقد' in labels_e, str(list(labels_e)))
             check('a lone radio is labelled by its own text', 'أ' in labels_e, str(list(labels_e)))
             check('a radio option takes its text from the label next to it (no for=)', any(f['kind'] == 'radio' and f['options'] == ['ذكر', 'أنثى'] for f in snap_e['fields']), str([f for f in snap_e['fields'] if f['kind'] == 'radio']))
+            check('«(مطلوب)» after a label makes the field required and is not part of the label', labels_e.get('اسم الكيان', {}).get('required') is True, str([f for f in snap_e['fields'] if 'الكيان' in f['label']]))
+            check('a field marked «(اختياري)» stays optional', labels_e.get('المستندات المرجعية (اختياري)', {}).get('required') is False, str([f for f in snap_e['fields'] if 'المرجعية' in f['label']]))
             check('a star drawn by CSS (::after) makes the field required', labels_e.get('الاسم الكامل', {}).get('required') is True, str(labels_e.get('الاسم الكامل')))
             check('a "required" class on the field wrapper makes it required', labels_e.get('المدينة', {}).get('required') is True, str(labels_e.get('المدينة')))
             check('a field with no marker stays optional', labels_e.get('ملاحظات', {}).get('required') is False, str(labels_e.get('ملاحظات')))

@@ -407,6 +407,19 @@ class Branches(Store):
         self.assertEqual(form['service_id'], 'svc.media.report')
         self.assertEqual(form['fields'][0]['branches'][0]['option'], 'فرد')
 
+    def test_what_an_older_extension_sent_wrongly_is_not_kept(self):
+        # Before 28 Nov the reader sent a picked Choices.js list as "<span>Individual - فرد</span>" and a list's
+        # search box as a field labelled "false". An extension not yet updated may still send them.
+        picked = [{**BASE[0], 'options': ['<span>Individual - فرد</span>']},
+                  {'ref': 'f9', 'label': 'false', 'kind': 'text', 'required': True, 'filled': False}]
+        self.visit(BASE)
+        self.visit(picked)
+        raw = self.path.read_bytes().decode('utf-8', 'ignore')
+        self.assertNotIn('<span>', raw)
+        form = self.first()
+        self.assertEqual([field['label'] for field in form['fields']], ['نوع المخالف'])
+        self.assertEqual(form['fields'][0]['options'], ['منشأة', 'فرد'])
+
     def test_the_site_and_the_draft_show_the_branches(self):
         self.visit(BASE)
         self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})

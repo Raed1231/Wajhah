@@ -184,9 +184,12 @@
     return titleBefore(el) || el.name || el.id || '';
   }
 
+  // Some portals write the requirement as text after the label (misa.gov.sa, Gravity Forms: «الاسم الكامل(مطلوب)»).
+  const REQUIRED_TEXT = /[(（]\s*(مطلوب|مطلوبة|إلزامي|إلزامية|required)\s*[)）]/i;
   function cleanLabel(raw) {
     const text = squash(raw, 260);
-    return { text: text.replace(/\*/g, '').replace(/[:：]+\s*$/, '').trim().slice(0, 200), star: text.includes('*') };
+    const bare = text.replace(new RegExp(REQUIRED_TEXT.source, 'gi'), ' ');
+    return { text: squash(bare.replace(/\*/g, ''), 260).replace(/[:：]+\s*$/, '').trim().slice(0, 200), star: text.includes('*') || REQUIRED_TEXT.test(text) };
   }
 
   function hintFor(el) {

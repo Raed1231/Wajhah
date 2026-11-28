@@ -140,6 +140,24 @@ The knowledge base now keeps each form as a tree: "picking «فرد» in «نو�
 - Next: a mapping session with the owner per authority (he picks each choice, never «حفظ»/«تقديم»); Claude checks
   the tree after each pick and lists what is still unknown. Not proven yet with the installed extension.
 
+### misa.gov.sa and investsaudi.sa, read only (28 Nov, first look)
+- `misa.gov.sa/ar/complaints/` loads without login and is the **integrity / misconduct report** form (Gravity
+  Forms), which matches the KB (that service is the integrity route; service complaints go to investsaudi contact-us,
+  as the page itself says). Today's fields: الاسم الكامل، البريد الإلكتروني، الهاتف، رقم الهوية/الإقامة، **العنوان**
+  (not in the documented list), معلومات عن صاحب العمل، اسم الكيان، نوع الشكوى (11 checkboxes incl. أخرى)، تفاصيل
+  الشكوى، المستندات الداعمة (8 MB)، two pledges، CAPTCHA. «اللقب المهني» from the old documentation is gone.
+  Fixed: required is written as «(مطلوب)» text, not a star or `required`, so the reader called every field optional;
+  `cleanLabel` now reads «(مطلوب)/(إلزامي)/(required)» as required and drops it from the label (e2e mock-edge).
+- `investsaudi.sa/contact-us` loads without login, in English. Radio «Local/Foreign Investment», text fields,
+  mobile with a +966 country picker, file, terms checkbox. «Reason For Contact» (Complaint | Inquiry), «Select
+  Category» and «Select Sub-Category» are custom buttons, not inputs: the reader passes them as buttons (the model
+  can point at «Complaint»), but the knowledge base does not learn them as lists. Not fixed (needs a reader for
+  button-group choices and custom dropdowns).
+- Not tried on either: the extension panel itself (Claude cannot open it); nothing typed or pressed.
+- Gemini 503 retries left at 2 attempts (pinned by tests, free-tier quota); revisit with the model switch.
+- Server guard: a list option written as markup (an older extension's pick) and labels such as "false" are never
+  kept (`observations._structure`).
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
