@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>أنماط النماذج الحكومية</title>
+<style>.card { display: inline-block; border: 1px solid #ccc; padding: 12px; margin: 6px; } [role=radio], [role=option], [role=switch], [role=combobox] { cursor: pointer; padding: 4px; }</style></head>
+<body>
+  <!-- Patterns met on Saudi government portals, collected ahead of time so the reader is ready for them. -->
+  <main>
+    <h1>شكاوى على موظفي مراكز الاتصال 19911</h1>
+    <!-- 1. selfservice.hrsd.gov.sa (28 Nov): cards whose action is a DGA web component (open shadow root), titled by plain text. -->
+    <div class="cards">
+      <div class="card"><div><p>سوء تعامل موظف</p></div><dga-button label="طلب جديد" id="rude"></dga-button></div>
+      <div class="card"><div><p>تقصير في أداء موظف</p></div><dga-button label="طلب جديد" id="slow"></dga-button></div>
+    </div>
+    <form onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
+      <!-- 2. A web component text field whose label and input live in its shadow root. -->
+      <dga-input label="رقم الطلب" required></dga-input>
+      <!-- 3. Radio cards drawn with ARIA roles, no inputs. -->
+      <p id="channel-title">قناة التواصل</p>
+      <div role="radiogroup" aria-labelledby="channel-title" aria-required="true">
+        <div role="radio" aria-checked="false" tabindex="0">اتصال هاتفي</div>
+        <div role="radio" aria-checked="true" tabindex="-1">زيارة الفرع</div>
+      </div>
+      <!-- 4. A switch. -->
+      <span id="anon-label">إخفاء هويتي عن الموظف</span>
+      <button type="button" role="switch" aria-checked="false" aria-labelledby="anon-label"></button>
+      <!-- 5. An ARIA combobox whose options are drawn only while it is open (MUI / ng-select style). -->
+      <span id="region-label">المنطقة *</span>
+      <div id="region" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="region-label" tabindex="0">اختر المنطقة</div>
+      <div id="region-list"></div>
+      <textarea aria-label="تفاصيل الشكوى" aria-required="true"></textarea>
+      <button type="submit">إرسال</button>
+    </form>
+  </main>
+  <p id="sent"></p>
+  <script>
+    customElements.define('dga-button', class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = `<button aria-label="${this.getAttribute('label')}"><span>${this.getAttribute('label')}</span></button>`;
+        root.querySelector('button').addEventListener('click', () => { document.title = 'فتح: ' + this.id; });
+      }
+    });
+    customElements.define('dga-input', class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = `<label for="inner">${this.getAttribute('label')}${this.hasAttribute('required') ? ' *' : ''}</label><input id="inner" type="text">`;
+      }
+    });
+    for (const radio of document.querySelectorAll('[role=radio]')) radio.addEventListener('click', () => {
+      for (const other of document.querySelectorAll('[role=radio]')) other.setAttribute('aria-checked', String(other === radio));
+    });
+    document.querySelector('[role=switch]').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-checked', String(event.currentTarget.getAttribute('aria-checked') !== 'true'));
+    });
+    const region = document.getElementById('region');
+    const list = document.getElementById('region-list');
+    region.addEventListener('click', () => {
+      if (list.firstChild) { list.innerHTML = ''; region.setAttribute('aria-expanded', 'false'); return; }
+      region.setAttribute('aria-expanded', 'true');
+      list.innerHTML = '<div role="listbox">' + ['الرياض', 'مكة المكرمة', 'المنطقة الشرقية'].map((name) => `<div role="option">${name}</div>`).join('') + '</div>';
+      list.querySelectorAll('[role=option]').forEach((option) => option.addEventListener('click', () => {
+        region.textContent = option.textContent; list.innerHTML = ''; region.setAttribute('aria-expanded', 'false');
+      }));
+    });
+  </script>
+</body>
+</html>

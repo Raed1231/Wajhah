@@ -5,6 +5,28 @@
   if (window.__wajhahGuide) return;
 
   const REF = 'data-wajhah-ref';
+  // Web components keep real controls inside an open shadow root (the DGA design system's <dga-button> on
+  // selfservice.hrsd.gov.sa, 28 Nov): every lookup below goes through these roots too, and walks up across them.
+  let rootsCache = null;
+  function allRoots() {
+    if (rootsCache) return rootsCache;
+    const roots = [document];
+    for (let i = 0; i < roots.length && roots.length < 300; i += 1) {
+      for (const el of roots[i].querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
+    }
+    return roots;
+  }
+  const deepAll = (selector) => allRoots().flatMap((root) => [...root.querySelectorAll(selector)]);
+  const rootOf = (el) => (el && typeof el.getRootNode === 'function' ? el.getRootNode() : document);
+  const upward = (node) => node.parentElement || (node.parentNode && node.parentNode.host) || null;
+  function closestDeep(el, selector) {
+    for (let node = el; node; node = upward(node)) if (node.matches && node.matches(selector)) return node;
+    return null;
+  }
+  function containsDeep(outer, inner) {
+    for (let node = inner; node; node = upward(node)) if (node === outer) return true;
+    return false;
+  }
   const WIDGET_MARK = 'data-wajhah-widget';
   // Zero-width and bidi control characters show up in CMS-authored labels and only add noise.
   const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -98,7 +120,7 @@
 
   function markedRequired(el) {
     const nodes = [];
-    if (el.id) { const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`); if (explicit) nodes.push(explicit); }
+    if (el.id) { const explicit = rootOf(el).querySelector(`label[for="${CSS.escape(el.id)}"]`); if (explicit) nodes.push(explicit); }
     const wrapper = el.closest('label'); if (wrapper) nodes.push(wrapper);
     for (const id of (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)) {
       const node = document.getElementById(id); if (node) nodes.push(node);
@@ -181,7 +203,7 @@
       if (squash(text, 5)) return text;
     }
     if (el.id) {
-      const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      const explicit = rootOf(el).querySelector(`label[for="${CSS.escape(el.id)}"]`);
       if (explicit) return labelOnly(explicit);
     }
     const wrapper = el.closest('label');
@@ -244,8 +266,8 @@
   }
 
   function optionLabel(radio) {
-    return squash(radio.id && document.querySelector(`label[for="${CSS.escape(radio.id)}"]`)
-      ? labelOnly(document.querySelector(`label[for="${CSS.escape(radio.id)}"]`))
+    return squash(radio.id && rootOf(radio).querySelector(`label[for="${CSS.escape(radio.id)}"]`)
+      ? labelOnly(rootOf(radio).querySelector(`label[for="${CSS.escape(radio.id)}"]`))
       : radio.closest('label') ? labelOnly(radio.closest('label'))
         : siblingText(radio) || radio.value, 80);
   }
@@ -320,8 +342,11 @@
         // A row of 2–8 choice buttons and nothing else, titled by the line before it.
         if (kids.length >= 2 && kids.length <= 8 && kids.every((kid) => (kid.tagName === 'BUTTON' && kid.type !== 'submit') || kid.getAttribute('role') === 'radio')
             && kids.every((kid) => { const t = squash(kid.textContent, 60); return t.length > 0 && t.length <= 40; })) {
-          const title = cleanLabel(box.getAttribute('aria-label') || shortTitleBefore(box));
+          const named = box.getAttribute('aria-labelledby') && rootOf(box).getElementById
+            ? box.getAttribute('aria-labelledby').split(/\s+/).map((id) => (rootOf(box).getElementById(id) || {}).textContent || '').join(' ') : '';
+          const title = cleanLabel(box.getAttribute('aria-label') || named || shortTitleBefore(box));
           if (!title.text) continue;
+          if (box.getAttribute('aria-required') === 'true') title.star = true;
           const picked = kids.find((kid) => kid.matches(CHOSEN) || kid.getAttribute('aria-checked') === 'true');
           box.setAttribute(WIDGET_MARK, 'buttons');
           found.push({ ref: refFor(box, 'f'), kind: 'radio', filled: Boolean(picked), label: title.text, required: title.star,
@@ -342,7 +367,38 @@
           options: [...new Set(options)].slice(0, 40), hint: '', chosen: picked });
       }
     }
+    for (const el of deepAll('[role=switch], [role=combobox]')) {
+      if (found.length >= limit) break;
+      if (el.matches(CONTROLS) || el.closest(WIDGET_HOST) || closestDeep(el, PAGE_CHROME) || !isVisible(el) || el.querySelector(CONTROLS)) continue;
+      const root = rootOf(el);
+      const byIds = (attr) => (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map((id) => (root.getElementById ? root.getElementById(id) : null)).filter(Boolean);
+      const title = cleanLabel(el.getAttribute('aria-label') || byIds('aria-labelledby').map((node) => node.textContent).join(' ') || shortTitleBefore(el));
+      if (!title.text) continue;
+      const required = title.star || el.getAttribute('aria-required') === 'true';
+      if (el.getAttribute('role') === 'switch') {
+        // An on/off switch is the user's own choice, like a checkbox: read, never pressed for them.
+        found.push({ ref: refFor(el, 'f'), kind: 'checkbox', filled: el.getAttribute('aria-checked') === 'true', label: title.text, required, options: [], hint: '',
+          chosen: el.getAttribute('aria-checked') === 'true' ? 'نعم' : '' });
+        continue;
+      }
+      // A combobox drawn with ARIA (MUI, ng-select…): its choices are the options of the list it controls, often drawn
+      // only while it is open; the shown text is the pick unless it is a placeholder.
+      const shown = squash(el.textContent, 80);
+      const options = comboOptions(el).map((option) => squash(option.textContent, 80)).filter(Boolean);
+      const picked = shown && shown !== title.text && !CHOICE_PLACEHOLDER.test(shown) ? shown : '';
+      el.setAttribute(WIDGET_MARK, 'combobox');
+      found.push({ ref: refFor(el, 'f'), kind: 'select', filled: Boolean(picked), label: title.text, required,
+        options: [...new Set(options)].slice(0, 40), hint: '', chosen: picked });
+    }
     return found;
+  }
+  function comboOptions(el) {
+    const root = rootOf(el);
+    const ids = `${el.getAttribute('aria-controls') || ''} ${el.getAttribute('aria-owns') || ''}`.split(/\s+/).filter(Boolean);
+    const lists = ids.map((id) => (root.getElementById ? root.getElementById(id) : null)).filter(Boolean);
+    if (el.nextElementSibling) lists.push(el.nextElementSibling);
+    if (el.parentElement) lists.push(el.parentElement);
+    return [...new Set(lists.flatMap((list) => [...list.querySelectorAll('[role=option]')]))].filter((option) => option.getAttribute('aria-disabled') !== 'true');
   }
   const DROP_ZONE = '.fileSelector, .dropzone, [class*=dropzone], [class*=drop-zone], [class*=file-drop], [class*=upload-area]';
   const FIELD_GROUP = '.formio-component, .form-group, .form-item, .field, .ant-form-item';
@@ -413,11 +469,11 @@
     const owners = [];
     const doneRadioGroups = new Set();
     const doneCheckGroups = new Set();
-    for (const el of document.querySelectorAll(CONTROLS)) {
+    for (const el of deepAll(CONTROLS)) {
       if (fields.length >= 60) break;
       if (el.matches(WIDGET_SEARCH) && (el.closest(WIDGET_HOST) || document).querySelector('select')) continue; // a list's own search box
       if (el.closest(CALENDAR)) continue; // a date picker's own month list and year box («شهر»، «سنة»), not fields
-      if (el.matches(':disabled') || el.closest('header, nav, footer, [role=search], [role=navigation]') || el.closest(RATING_WIDGET) || NOISE.test(`${el.name} ${el.id} ${el.className}`)) continue;
+      if (el.matches(':disabled') || closestDeep(el, 'header, nav, footer, [role=search], [role=navigation]') || el.closest(RATING_WIDGET) || NOISE.test(`${el.name} ${el.id} ${el.className}`)) continue;
       // Read-only boxes that already hold a value are display fields. Empty read-only boxes stay: date pickers use them.
       if (el.readOnly && el.value.trim() && !['checkbox', 'radio'].includes(el.type)) continue;
       const kind = kindOf(el);
@@ -434,7 +490,7 @@
         const key = el.name || base.ref;
         if (doneRadioGroups.has(key)) continue;
         doneRadioGroups.add(key);
-        const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+        const group = el.name ? [...rootOf(el).querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
         const fieldset = el.closest('fieldset');
         const legend = fieldset && fieldset.querySelector('legend');
         const { text, star } = cleanLabel(legend ? legend.textContent : nearestLabel(el) || groupTitle(group) || el.name);
@@ -505,7 +561,8 @@
     const withChoices = trimmed.concat(collectChoiceWidgets(60 - trimmed.length));
     const withZones = withChoices.concat(collectDropZones(60 - withChoices.length));
     // In the order the user meets them on the page, whichever way each one was found.
-    const at = (field) => byRef(field.ref);
+    const anchorOf = (el) => { let node = el; while (node && rootOf(node) !== document && rootOf(node).host) node = rootOf(node).host; return node; };
+    const at = (field) => anchorOf(byRef(field.ref));
     withZones.sort((a, b) => (at(a) && at(b) && at(a) !== at(b) ? (at(a).compareDocumentPosition(at(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1) : 0));
     return withZones.concat(collectMaps(60 - withZones.length));
   }
@@ -518,21 +575,33 @@
   const MAX_BUTTONS = 60;
 
   // The title of the card a button sits in: the nearest ancestor that holds a heading of its own.
-  function cardTitle(el) {
-    let node = el.parentElement;
-    for (let depth = 0; node && node !== document.body && depth < 6; depth += 1, node = node.parentElement) {
+  // The card an action belongs to, named by its heading, or else by its own first line of text («سوء تعامل موظف»
+  // above «طلب جديد» on selfservice.hrsd.gov.sa) as long as the box holds only this one of the same-named actions.
+  function cardTitle(el, sameNamed = [el]) {
+    const own = squash(el.textContent, 80);
+    let node = upward(el);
+    for (let depth = 0; node && node !== document.body && depth < 7; depth += 1, node = upward(node)) {
+      if (!node.querySelectorAll) continue;
+      if (sameNamed.filter((other) => containsDeep(node, other)).length > 1) return '';
       const heading = [...node.querySelectorAll('h1, h2, h3, h4, h5, h6, [class*=title], [class*=Title]')]
-        .find((h) => !h.contains(el) && isVisible(h) && squash(h.textContent, 60));
+        .find((h) => !containsDeep(h, el) && isVisible(h) && squash(h.textContent, 60));
       if (heading) return squash(heading.textContent, 60);
+      // Plain text only: a sibling button («تفاصيل الخدمة») or link is another action, not the card's name.
+      const ACTION = 'button, a, [role=button], [role=link], input, select, textarea';
+      const plain = [...node.children].find((child) => !containsDeep(child, el) && !child.shadowRoot && !child.matches(ACTION)
+        && !child.querySelector(ACTION) && isVisible(child) && squash(child.textContent, 60) && squash(child.textContent, 60) !== own);
+      if (plain) return squash(plain.textContent, 60);
     }
     return '';
   }
 
   function collectButtons() {
     const found = [];
-    for (const el of document.querySelectorAll('button, input[type=submit], input[type=button], a.btn, [role=button]')) {
+    for (const el of deepAll('button, input[type=submit], input[type=button], a.btn, [role=button]')) {
       if (found.length >= 150) break;
-      if (!isVisible(el) || el.matches(':disabled') || el.closest(CONSENT)) continue;
+      if (!isVisible(el) || el.matches(':disabled') || closestDeep(el, CONSENT)) continue;
+      // A web component's host that is itself [role=button] and holds the real button: keep only the inner one.
+      if (el.shadowRoot && el.shadowRoot.querySelector('button')) continue;
       const text = squash(el.tagName === 'INPUT' ? el.value : el.textContent, 80);
       if (text) found.push({ el, text });
     }
@@ -544,9 +613,9 @@
     const edge = [];
     for (const item of found) {
       let text = item.text;
-      const inChrome = Boolean(item.el.closest(PAGE_CHROME));
+      const inChrome = Boolean(closestDeep(item.el, PAGE_CHROME));
       if (counts.get(text) > 1 && !inChrome) {
-        const title = cardTitle(item.el);
+        const title = cardTitle(item.el, found.filter((other) => other.text === item.text).map((other) => other.el));
         if (title && title !== text) text = squash(text + ' — ' + title, 80);
       }
       if (isChosenInRow(item.el)) text = squash(text, 80 - CHOSEN_MARK.length) + CHOSEN_MARK;
@@ -588,7 +657,7 @@
 
   function collectTargets(knownTexts) {
     const found = [];
-    const nodes = document.querySelectorAll('a[href], [onclick], [role=link], [role=tab], [role=menuitem], [tabindex="0"], h2, h3, h4, h5, h6, summary');
+    const nodes = deepAll('a[href], [onclick], [role=link], [role=tab], [role=menuitem], [tabindex="0"], h2, h3, h4, h5, h6, summary');
     for (const el of nodes) {
       if (found.length >= 300) break;
       if (!isVisible(el) || el.matches('button, input, select, textarea')) continue;
@@ -606,9 +675,9 @@
     const edge = [];
     for (const item of found) {
       let text = item.text;
-      const inChrome = Boolean(item.el.closest(PAGE_CHROME));
+      const inChrome = Boolean(closestDeep(item.el, PAGE_CHROME));
       if (counts.get(text) > 1 && !inChrome && !/^H[1-6]$/.test(item.el.tagName)) {
-        const title = cardTitle(item.el);
+        const title = cardTitle(item.el, found.filter((other) => other.text === item.text).map((other) => other.el));
         if (title && title !== text) text = squash(text + ' — ' + title, 80);
       }
       if (isCurrentSection(item.el)) text = squash(text + ' — القسم الحالي', 80);
@@ -622,7 +691,7 @@
 
   function collectTexts(selector, limit, max) {
     const seen = new Set();
-    for (const el of document.querySelectorAll(selector)) {
+    for (const el of deepAll(selector)) {
       if (seen.size >= limit) break;
       const text = squash(el.textContent, max);
       if (text && isVisible(el)) seen.add(text);
@@ -631,6 +700,12 @@
   }
 
   function snapshot() {
+    rootsCache = null;
+    rootsCache = allRoots(); // one walk through the shadow roots for the whole reading
+    try { return readPage(); } finally { rootsCache = null; }
+  }
+
+  function readPage() {
     const buttons = collectButtons();
     const raw = {
       // Only the page address, never the query string or fragment (they can carry ids).
@@ -649,7 +724,10 @@
     return { url, ...redactDeep(rest) };
   }
 
-  const byRef = (ref) => document.querySelector(`[${REF}="${CSS.escape(String(ref))}"]`);
+  const byRef = (ref) => {
+    const selector = `[${REF}="${CSS.escape(String(ref))}"]`;
+    return document.querySelector(selector) || deepAll(selector)[0] || null;
+  };
 
   function highlight(ref) {
     const found = byRef(ref);
@@ -683,6 +761,21 @@
       button.click();
       return { ok: true };
     }
+    if (el.getAttribute(WIDGET_MARK) === 'combobox') {
+      const shown = squash(el.textContent, 80);
+      if (options.onlyEmpty && shown && !CHOICE_PLACEHOLDER.test(shown)) return { ok: false, reason: 'already_filled' };
+      const pick = () => comboOptions(el).find((option) => squash(option.textContent, 80) === wanted);
+      return new Promise((resolve) => {
+        const ready = pick();
+        if (!ready) el.click();
+        setTimeout(() => {
+          const option = ready || pick();
+          if (!option) { el.click(); resolve({ ok: false, reason: 'option_not_found' }); return; }
+          option.click();
+          resolve({ ok: true });
+        }, ready ? 0 : 400);
+      });
+    }
     // A button that opens a list: open it, press the matching choice, as the user would.
     const box = el.parentElement;
     const shown = squash(el.textContent, 80);
@@ -712,7 +805,7 @@
     const kind = kindOf(el);
     if (['password', 'file', 'checkbox'].includes(kind) || isMap(el) || !el.matches(CONTROLS)) return { ok: false, reason: 'not_allowed' };
     if (options.onlyEmpty) {
-      const group = kind === 'radio' && el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+      const group = kind === 'radio' && el.name ? [...rootOf(el).querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
       if (group.some((member) => isFilled(member, kind))) return { ok: false, reason: 'already_filled' };
     }
     // A hidden <select> behind a styled widget would change without the page noticing.
@@ -720,7 +813,7 @@
     if (isStandIn(el)) return { ok: false, reason: 'custom_widget', name: el.tagName === 'SELECT' ? String(el.name || '').slice(0, 200) : '' };
     const text = String(value || '');
     if (kind === 'radio') {
-      const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
+      const group = el.name ? [...rootOf(el).querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
       const target = group.find((r) => optionLabel(r) === squash(text, 80));
       if (!target) return { ok: false, reason: 'option_not_found' };
       target.click();

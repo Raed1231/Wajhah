@@ -438,6 +438,38 @@ def main():
             check('buttons: nothing was submitted', btn.inner_text('#sent') == '')
             btn.close()
 
+            # --- patterns of government forms, collected ahead of time (mock-patterns.html) ------------------------
+            pat = context.new_page()
+            pat.goto('http://127.0.0.1:8765/mock-patterns.html')
+            pat.wait_for_timeout(300)
+            pat_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-patterns.html'}))[0].id")
+            pat_read = lambda: worker.evaluate("async (id) => (await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})).snapshot", pat_tab)
+            pat_page = pat_read()
+            pat_fields = {f['label']: f for f in pat_page['fields']}
+            pat_buttons = [b['text'] for b in pat_page['buttons']]
+            check('patterns: buttons inside web components (open shadow root, as on selfservice.hrsd.gov.sa) are read, each named by its card',
+                  'طلب جديد — سوء تعامل موظف' in pat_buttons and 'طلب جديد — تقصير في أداء موظف' in pat_buttons, str(pat_buttons))
+            check('patterns: a text field inside a web component is read with its label and requirement',
+                  pat_fields.get('رقم الطلب', {}).get('kind') == 'text' and pat_fields['رقم الطلب'].get('required') is True, str(pat_fields.get('رقم الطلب')))
+            check('patterns: ARIA radio cards are one required choice field, with the pick known',
+                  pat_fields.get('قناة التواصل', {}).get('options') == ['اتصال هاتفي', 'زيارة الفرع'] and pat_fields['قناة التواصل'].get('required') is True
+                  and pat_fields['قناة التواصل'].get('filled') is True, str(pat_fields.get('قناة التواصل')))
+            check('patterns: an ARIA switch is read like a checkbox', pat_fields.get('إخفاء هويتي عن الموظف', {}).get('kind') == 'checkbox', str(list(pat_fields)))
+            check('patterns: an ARIA combobox is a required list field', pat_fields.get('المنطقة', {}).get('kind') == 'select' and pat_fields['المنطقة'].get('required') is True, str(pat_fields.get('المنطقة')))
+            check('patterns: fields come in page order, inside web components too', [f['label'] for f in pat_page['fields']][:2] == ['رقم الطلب', 'قناة التواصل'], str([f['label'] for f in pat_page['fields']]))
+            pat.click('#region')
+            pat.wait_for_timeout(200)
+            check('patterns: the combobox\'s choices are read while it is open', next(f for f in pat_read()['fields'] if f['label'] == 'المنطقة')['options'] == ['الرياض', 'مكة المكرمة', 'المنطقة الشرقية'])
+            pat.click('#region')
+            region_ref = next(f['ref'] for f in pat_read()['fields'] if f['label'] == 'المنطقة')
+            picked = worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'مكة المكرمة'})", [pat_tab, region_ref])
+            check('patterns: «عبّئ» opens the combobox and picks the choice', picked == {'ok': True} and pat.inner_text('#region') == 'مكة المكرمة', str(picked))
+            switch_ref = next(f['ref'] for f in pat_read()['fields'] if f['label'] == 'إخفاء هويتي عن الموظف')
+            refused = worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'نعم'})", [pat_tab, switch_ref])
+            check('patterns: a switch is never pressed for the user', refused.get('ok') is False and pat.get_attribute('[role=switch]', 'aria-checked') == 'false', str(refused))
+            check('patterns: nothing was submitted', pat.inner_text('#sent') == '')
+            pat.close()
+
             # --- a real Form.io form (the library e.gmedia.gov.sa runs): its map, and choosing in its lists ----------
             worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: false, shareStructure: true }); }")
             fio = context.new_page()

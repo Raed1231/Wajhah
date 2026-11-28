@@ -242,6 +242,21 @@ Fields now come in page order. This site has no required markers at all, so noth
   address, or iam.gov.sa / nafath.sa) and says to sign in yourself, what to do if no code arrives, and that it
   continues after. e2e covers it. Nothing was stored for 937 yet.
 
+### selfservice.hrsd.gov.sa, and reading patterns ahead of time (owner, 28 Nov)
+- The 19911 page shows two cards («سوء تعامل موظف», «تقصير في أداء موظف»), each with «طلب جديد». The panel pointed at the
+  search box: the buttons are DGA design-system web components (`<dga-button>`, open shadow root), invisible to the
+  reader, and the card titles are plain text, not headings.
+- The owner rightly asked for anticipation instead of fixing site by site. So, besides the fix:
+  - the reader now looks through open shadow roots everywhere (fields, buttons, links, texts, labels, radio groups,
+    refs) and walks up across them; DGA components are spreading over government portals;
+  - a card with no heading is named by its plain text (never by a sibling action);
+  - `extension/dev/mock-patterns.html` collects patterns met or likely on government portals and e2e checks each:
+    web-component buttons and inputs, ARIA radio cards (aria-required), ARIA switches (read, never pressed), ARIA
+    comboboxes with options drawn while open (read; «عبّئ» opens and picks), page order across shadow roots.
+- Checked on the real page with the same logic (read only): «طلب جديد — سوء تعامل موظف» / «— تقصير في أداء موظف».
+- Not covered yet, known: forms inside iframes (the content script runs in the top frame only), closed shadow roots.
+- 937: the OTP still does not arrive (the ministry's side).
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
