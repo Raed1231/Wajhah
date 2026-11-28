@@ -570,7 +570,8 @@
       if (group.some((member) => isFilled(member, kind))) return { ok: false, reason: 'already_filled' };
     }
     // A hidden <select> behind a styled widget would change without the page noticing.
-    if (isStandIn(el)) return { ok: false, reason: 'custom_widget' };
+    // A list drawn by a widget (Choices.js on Form.io portals): the panel may pick through the form library itself.
+    if (isStandIn(el)) return { ok: false, reason: 'custom_widget', name: el.tagName === 'SELECT' ? String(el.name || '').slice(0, 200) : '' };
     const text = String(value || '');
     if (kind === 'radio') {
       const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];

@@ -62,6 +62,7 @@ def contributor_hash(install_id: str) -> str:
 
 SCHEMA = 3  # 2: forms split into sections (tabs/steps) and tagged with the Wajhah service; 3: branches
 LIST_KINDS = frozenset({'select', 'radio', 'checkbox'})
+ANY_CHOICE = '(أي خيار)'  # a list whose choices come from the authority's server: what any pick brings up
 # Lists whose pick says something about the person, not about the form (the panel drops them too).
 PERSONAL_CHOICE = re.compile(r'جنس|الجنسية|الحالة الاجتماعية|ديانة|العمر|تاريخ الميلاد|gender|\bsex\b|nationality|marital|religion|\bage\b', re.I)
 
@@ -240,6 +241,46 @@ def record(snapshot, result: dict, install_id: str, came_from: dict | None = Non
         return False
 
 
+def record_map(url: str, form_map: dict, install_id: str, service_id: str = '') -> int:
+    """Keep the branches of a form map the extension read from the page's form library. Returns how many.
+
+    A branch needs a real list of the map (or of another branch) and one of its choices; lists about the person
+    are never kept. Like everything else here, it is shown to others only after MIN_CONTRIBUTORS installs."""
+    if not ENABLED or not install_id or not form_map:
+        return 0
+    key = page_key(url)
+    if key is None:
+        return 0
+    lists = {}
+    for field in [*form_map.get('fields', []), *(add for branch in form_map.get('branches', []) for add in branch.get('adds', []))]:
+        if field.get('kind') in LIST_KINDS:
+            lists.setdefault(field['label'], set()).update(field.get('options') or [])
+            if field.get('options_from_server'):
+                lists[field['label']].add(ANY_CHOICE)
+            if field.get('kind') == 'checkbox':
+                lists[field['label']].add('نعم')
+    who, now, kept = contributor_hash(install_id), _now(), 0
+    try:
+        with _lock, _connect() as connection:
+            for branch in form_map.get('branches', [])[:80]:
+                control, option = branch.get('control', ''), branch.get('option', '')
+                if control not in lists or option not in lists[control] or PERSONAL_CHOICE.search(control):
+                    continue
+                adds = [{'label': add['label'], 'kind': add['kind'], 'required': bool(add.get('required')),
+                         'options': _options(add.get('options') or []), 'max_length': None}
+                        for add in branch.get('adds', [])[:40] if add.get('label', '').strip().lower() not in _NOT_A_LABEL]
+                if not adds:
+                    continue
+                text = json.dumps(adds, ensure_ascii=False)
+                connection.execute('INSERT OR REPLACE INTO branches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                   (*key, service_id or '', (branch.get('section') or '')[:80], control, option,
+                                    hashlib.sha256(text.encode()).hexdigest()[:24], text, who, now))
+                kept += 1
+        return kept
+    except (sqlite3.Error, OSError):
+        return 0
+
+
 def _query(sql: str, args: tuple) -> list[sqlite3.Row]:
     if not ENABLED or not DB_PATH.exists():
         return []
@@ -350,13 +391,17 @@ def branch_lines(fields: list, language: str = 'ar', depth: int = 0) -> list[str
             continue
         parts = []
         for branch in field['branches']:
+            if branch['option'] == ANY_CHOICE:
+                names = '، '.join(add['label'] for add in branch['adds']) if ar else ', '.join(add['label'] for add in branch['adds'])
+                parts.append(f'بعد أي اختيار يطلب أيضًا: {names}' if ar else f'after any pick it also asks for: {names}')
+                continue
             names = '، '.join(add['label'] for add in branch['adds']) if ar else ', '.join(add['label'] for add in branch['adds'])
             if ar:
                 parts.append(f"«{branch['option']}» يطلب أيضًا: {names}" if names else f"«{branch['option']}» لا يطلب شيئًا إضافيًا")
             else:
                 parts.append(f'"{branch["option"]}" also asks for: {names}' if names else f'"{branch["option"]}" asks for nothing more')
         known = {branch['option'] for branch in field['branches']}
-        unknown = [option for option in field['options'] if option not in known and not _PLACEHOLDER.match(option)]
+        unknown = [] if ANY_CHOICE in known else [option for option in field['options'] if option not in known and not _PLACEHOLDER.match(option)]
         if unknown:
             parts.append(('لم يُعرف بعد ما يطلبه: ' if ar else 'not known yet: ') + ('، ' if ar else ', ').join(f'«{o}»' for o in unknown[:6]))
         indent = '  ' * depth

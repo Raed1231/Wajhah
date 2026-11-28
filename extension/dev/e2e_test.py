@@ -230,7 +230,8 @@ def main():
             reply = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})", tab_id)
             by_label = {f['label']: f for f in reply['snapshot']['fields']}
             ref = by_label['المدينة']['ref']
-            check('custom dropdowns cannot be filled by the extension', worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'جدة'})", [tab_id, ref]) == {'ok': False, 'reason': 'custom_widget'})
+            widget_fill = worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'جدة'})", [tab_id, ref])
+            check('the page reader leaves custom dropdowns to the panel (which picks only through a form library it knows)', widget_fill.get('ok') is False and widget_fill.get('reason') == 'custom_widget', str(widget_fill))
             worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:highlight', ref})", [tab_id, ref])
             portal.wait_for_timeout(300)
             outlined = portal.evaluate("() => [...document.querySelectorAll('*')].filter(e => e.style.outline).map(e => e.className + ':' + e.tagName)")
@@ -402,6 +403,45 @@ def main():
             check('nothing the user typed or wrote was kept', 'المدرسة الأهلية رفعت' not in raw and 'رفع الرسوم الدراسية دون إشعار' not in raw and bodies[0]['contributor'] not in raw)
             guide.close()
             trip.close()
+
+            # --- a real Form.io form (the library e.gmedia.gov.sa runs): its map, and choosing in its lists ----------
+            worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: false, shareStructure: true }); }")
+            fio = context.new_page()
+            fio.goto('http://127.0.0.1:8765/mock-formio.html')
+            fio.wait_for_function('window.__mockForm', timeout=20000)
+            fio.wait_for_timeout(500)
+            fio_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-formio.html'}))[0].id")
+            fio_guide = context.new_page()
+            fio_requests = []
+            fio_guide.on('request', lambda r: fio_requests.append(r) if r.url.endswith('/page-guide') else None)
+            fio_guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={fio_tab}&allowAny=1')
+            fio_guide.fill('#complaint', 'حساب شخصي على تيك توك ينشر محتوى مسيء وكاذب.')
+            fio_guide.click('#analyze')
+            fio_guide.wait_for_selector('.card', timeout=30000)
+            fio_body = json.loads(fio_requests[0].post_data) if fio_requests else {}
+            fio_map = fio_body.get('form_map') or {}
+            fio_branches = {(b['control'], b['option']): [a['label'] for a in b['adds']] for b in fio_map.get('branches', [])}
+            check('Form.io: the form map is read from the page on the first visit', fio_map.get('engine') == 'formio' and fio_map.get('version') == '4.21.6', str({k: fio_map.get(k) for k in ('engine', 'version')}))
+            check('Form.io: the map knows what each pick brings up, before anyone picks',
+                  fio_branches.get(('نوع المخالف', 'Individual - فرد')) == ['رقم الهوية', 'الجنس', 'الاسم الأول']
+                  and fio_branches.get(('نوع المخالف', 'Establishment - منشأة')) == ['اسم المنشأة', 'رقم الترخيص الإعلامي'], str(fio_branches))
+            check('Form.io: nested picks and lists filled from the server are in the map',
+                  fio_branches.get(('المنصة', 'موقع الكتروني | Website')) == ['حدد المنصة'] and fio_branches.get(('التصنيف الرئيسي', '(أي خيار)')) == ['التصنيف الفرعي'], str(fio_branches))
+            check('Form.io: a list about the person is never a branch of the map', not any(control == 'الجنس' for control, _ in fio_branches), str(list(fio_branches)))
+            check('Form.io: reading the map changed nothing on the page', fio.evaluate('window.__mockForm.data.violatorType') in ('', None) and not fio.is_visible('input[name="data[nationalId]"]'))
+            fio_guide.wait_for_timeout(1500)
+            stored_fio = observations._page_view('127.0.0.1', '/mock-formio.html', 'TARGET_FORM')
+            stored_kind = next((f for f in stored_fio.get('fields', []) if f['label'] == 'نوع المخالف'), {})
+            check('Form.io: the knowledge base keeps the map\'s branches', [b['option'] for b in stored_kind.get('branches', [])] == ['Establishment - منشأة', 'Individual - فرد'], str(stored_kind))
+            fio_cards = {c.query_selector('.label').inner_text(): c for c in fio_guide.query_selector_all('.card')}
+            fio_cards['نوع المخالف'].query_selector('text=عبّئ في الصفحة').click()
+            fio.wait_for_timeout(1000)
+            check('Form.io: «عبّئ» picks the suggested choice in a Form.io list', fio.evaluate('window.__mockForm.data.violatorType') == 6, str(fio.evaluate('window.__mockForm.data.violatorType')))
+            check('Form.io: and the fields that choice brings up appear', fio.is_visible('input[name="data[nationalId]"]'))
+            check('Form.io: nothing was submitted', fio.inner_text('#sent') == '')
+            fio_guide.close()
+            fio.close()
+            worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: true }); }")
 
             # --- a form split into tabs that only toggle classes (as on e.gmedia.gov.sa) -------------
             tabs_page = context.new_page()

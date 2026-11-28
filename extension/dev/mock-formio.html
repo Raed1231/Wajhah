@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>نموذج بلاغ (Form.io)</title>
+  <!-- Form.io 4.21.6, the version e.gmedia.gov.sa runs, served from frontend/node_modules by stub_server.py. -->
+  <link rel="stylesheet" href="/vendor/formiojs/formio.full.min.css">
+  <script src="/vendor/formiojs/formio.full.min.js"></script>
+</head>
+<body>
+  <h1>بلاغ إعلامي</h1>
+  <div id="formio"></div>
+  <p id="sent"></p>
+  <script>
+    // The shape of e.gmedia.gov.sa's report form (28 Nov 2026): English labels translated to Arabic by i18n,
+    // a list whose pick shows a panel through customConditional, a "simple" condition, a nested list, a
+    // personal list, tabs. Nothing here is submitted anywhere.
+    const definition = { display: 'form', components: [{ type: 'tabs', key: 'tabs', components: [
+      { label: 'Basic Data', key: 'basic', components: [
+        { type: 'checkbox', key: 'unidentified', label: 'Is the violator unidentified', input: true },
+        { type: 'select', key: 'violatorType', label: 'Violator Type', input: true, widget: 'choicesjs', validate: { required: true },
+          dataSrc: 'values', data: { values: [{ label: 'Establishment - منشأة', value: '5' }, { label: 'Individual - فرد', value: '6' }] },
+          conditional: { show: false, when: 'unidentified', eq: 'true' } },
+        { type: 'panel', key: 'person', title: 'Panel', input: false,
+          customConditional: "show = (data.unidentified !== true) && !!(data.violatorType && data.violatorType === 6);",
+          components: [
+            { type: 'textfield', key: 'nationalId', label: 'ID Number', input: true },
+            { type: 'select', key: 'gender', label: 'Gender', input: true, widget: 'choicesjs', dataSrc: 'values',
+              data: { values: [{ label: 'Male | ذكر', value: 'm' }, { label: 'Female | انثي', value: 'f' }] } },
+            { type: 'textfield', key: 'firstName', label: 'First Name', input: true }] },
+        { type: 'panel', key: 'facility', title: 'Panel', input: false,
+          customConditional: "show = (data.unidentified !== true) && !!(data.violatorType && data.violatorType !== 6);",
+          components: [
+            { type: 'textfield', key: 'facilityName', label: 'Facility Name', input: true, validate: { required: true } },
+            { type: 'textfield', key: 'licenseNumber', label: 'Media License Number', input: true }] }] },
+      { label: 'Classification', key: 'classification', components: [
+        // Choices that come from the authority's server (here an address that does not answer): not in the page.
+        { type: 'select', key: 'mainClass', label: 'Basic classification', input: true, widget: 'choicesjs', validate: { required: true },
+          dataSrc: 'url', lazyLoad: true, data: { url: 'http://127.0.0.1:8765/no-such-list' } },
+        { type: 'select', key: 'subClass', label: 'Subcategory', input: true, widget: 'choicesjs', validate: { required: true },
+          dataSrc: 'url', lazyLoad: true, data: { url: 'http://127.0.0.1:8765/no-such-list' },
+          customConditional: "show = !!(data.mainClass && data.mainClass.id);" }] },
+      { label: 'Report Details', key: 'details', components: [
+        { type: 'select', key: 'category', label: 'Report Category', input: true, widget: 'choicesjs', validate: { required: true },
+          dataSrc: 'values', data: { values: [{ label: 'منصات', value: '1' }, { label: 'مواقع إلكترونية', value: '2' }, { label: 'واقعة ميدانية', value: '3' }] } },
+        { type: 'select', key: 'platform', label: 'Platform', input: true, widget: 'choicesjs', validate: { required: true },
+          dataSrc: 'values', data: { values: [{ label: 'X', value: 'x' }, { label: 'تيك توك | TikTok', value: 'tiktok' }, { label: 'موقع الكتروني | Website', value: 'web' }] },
+          conditional: { show: true, when: 'category', eq: '1' } },
+        { type: 'textfield', key: 'platformName', label: 'Specify the Platform', input: true, validate: { required: true },
+          conditional: { show: true, when: 'platform', eq: 'web' } },
+        { type: 'textarea', key: 'description', label: 'Report Description', input: true, validate: { required: true } }] }] }] };
+    const i18n = { ar: { 'Basic Data': 'بيانات أولية', 'Classification': 'التصنيف', 'Report Details': 'تفاصيل البلاغ',
+      'Basic classification': 'التصنيف الرئيسي', 'Subcategory': 'التصنيف الفرعي', 'Is the violator unidentified': 'هل المخالف مجهول الهوية؟',
+      'Violator Type': 'نوع المخالف', 'ID Number': 'رقم الهوية', 'Gender': 'الجنس', 'First Name': 'الاسم الأول', 'Facility Name': 'اسم المنشأة',
+      'Media License Number': 'رقم الترخيص الإعلامي', 'Report Category': 'فئة البلاغ', 'Platform': 'المنصة', 'Specify the Platform': 'حدد المنصة',
+      'Report Description': 'وصف البلاغ' } };
+    Formio.createForm(document.getElementById('formio'), definition, { language: 'ar', i18n }).then((form) => { window.__mockForm = form; });
+  </script>
+</body>
+</html>

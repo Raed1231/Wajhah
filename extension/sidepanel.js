@@ -10,7 +10,7 @@ const SUPPORTED_HOSTS = chrome.runtime.getManifest().content_scripts
   .flatMap((entry) => entry.matches.map((pattern) => new URL(pattern.replace('/*', '/')).hostname));
 const BADGES = { FILL: 'اكتب', OPTIONAL: 'اختياري', CHOOSE: 'اختر', ATTACH: 'أرفق', SKIP: 'لا حاجة', USER_ONLY: 'بنفسك' };
 const REQUEST_TIMEOUT_MS = 75000;
-const CONSENT_VERSION = 2; // bump when what is sent changes, so users are asked again
+const CONSENT_VERSION = 3; // bump when what is sent changes, so users are asked again
 const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
 
 const $ = (id) => document.getElementById(id);
@@ -153,6 +153,10 @@ async function callGuide(snapshot, question, tabId) {
       body.came_from = { url: previousPage.url, step: previousPage.step };
     }
     if (branch) body.branch = branch;
+    if (tabId) {
+      const map = await formMap(tabId, snapshot.url);
+      if (map) body.form_map = map;
+    }
   }
   // Which Wajhah service this journey is for, so a portal that hosts many services (one /request
   // page for all of them) does not mix their forms. Only sent on the host the hand-off pointed to.
@@ -190,9 +194,65 @@ async function copy(text, button) {
   setTimeout(() => { button.textContent = 'نسخ'; }, 1500);
 }
 
+// Runs in the page (world: 'MAIN') when a list is drawn by Form.io's widget: picks the choice through Form.io's own
+// API, the way a click would. Only the one list named, only a choice the list really has, only on the user's press.
+function formioChoose(name, text) {
+  try {
+    const library = window.Formio;
+    const match = /^data\[([^\]]+)\]$/.exec(String(name || ''));
+    if (!library || !library.forms || !match) return { ok: false, reason: 'custom_widget' };
+    const clean = (value) => String(value == null ? '' : value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    for (const form of Object.values(library.forms)) {
+      if (!form || !form.element || !form.element.isConnected || typeof form.getComponent !== 'function') continue;
+      const component = form.getComponent(match[1]);
+      if (!component || Array.isArray(component) || typeof component.setValue !== 'function') continue;
+      const t = (value) => { try { return clean(typeof form.t === 'function' ? form.t(String(value)) : value); } catch (error) { return clean(value); } };
+      const definition = component.component || {};
+      const listed = ((definition.data && Array.isArray(definition.data.values)) ? definition.data.values : (definition.values || []))
+        .map((option) => ({ label: t(option.label), value: option.value, listed: true }));
+      const loaded = (Array.isArray(component.selectOptions) ? component.selectOptions : []).map((option) => ({ label: clean(option.label), value: option.value }));
+      const option = [...listed, ...loaded].find((item) => item.label && item.label === clean(text));
+      if (!option) return { ok: false, reason: 'option_not_found' };
+      let value = option.value;
+      // As Form.io stores it: 'auto' (the default) keeps "6" as the number 6, which is what the form's conditions expect.
+      const type = definition.dataType || 'auto';
+      if (option.listed && typeof value === 'string' && (type === 'number' || (type === 'auto' && /^-?\d+(\.\d+)?$/.test(value)))) value = Number(value);
+      component.setValue(value, { modified: true });
+      if (typeof component.triggerChange === 'function') component.triggerChange({ modified: true });
+      return { ok: true };
+    }
+    return { ok: false, reason: 'custom_widget' };
+  } catch (error) { return { ok: false, reason: 'custom_widget' }; }
+}
+
+async function fillField(message) {
+  const result = await sendToTab(message);
+  if (!result || result.reason !== 'custom_widget' || !result.name || !message.value) return result;
+  try {
+    const tab = await currentTab();
+    const [run] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: formioChoose, args: [result.name, message.value] });
+    return (run && run.result) || result;
+  } catch (error) { return result; }
+}
+
+// The form's map as its form library holds it (page-maps.js): every field, list choices and which pick brings up
+// which fields, known on the first visit. Only sent with sharing on, once per page and tab.
+const mapsSent = new Set();
+async function formMap(tabId, url) {
+  const key = tabId + '|' + url;
+  if (mapsSent.has(key)) return null;
+  try {
+    const [run] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['page-maps.js'] });
+    const map = run && run.result;
+    if (!map || !Array.isArray(map.branches) || !Array.isArray(map.fields)) return null;
+    mapsSent.add(key);
+    return map;
+  } catch (error) { return null; }
+}
+
 async function act(message, okText) {
   try {
-    const result = await sendToTab(message);
+    const result = message.type === 'wajhah:fill' ? await fillField(message) : await sendToTab(message);
     if (result && result.ok) { setStatus(okText); return true; }
     const reasons = { not_found: 'الحقل لم يعد موجودًا. حلّل الصفحة مجددًا.', option_not_found: 'القيمة غير موجودة في القائمة. اخترها بنفسك.', not_allowed: 'هذا الحقل تعبّئه بنفسك.', custom_widget: 'هذه قائمة مخصّصة في الصفحة. اخترها بنفسك (يمكنك نسخ القيمة المقترحة).' };
     setStatus(reasons[result && result.reason] || 'تعذّر تنفيذ الإجراء.', true);
@@ -224,7 +284,7 @@ async function fillAll(items, button) {
   let filled = 0, kept = 0, manual = 0, firstRef = '';
   try {
     for (const item of items) {
-      const result = await sendToTab({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value, onlyEmpty: true, quiet: true });
+      const result = await fillField({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value, onlyEmpty: true, quiet: true });
       if (result && result.ok) { filled += 1; firstRef = firstRef || item.ref; markFilled(item.ref); }
       else if (result && result.reason === 'already_filled') kept += 1;
       else manual += 1;

@@ -85,6 +85,18 @@ def fake_answer(contents):
     page, complaint = payload['untrusted_page'], payload['untrusted_complaint']
     if page['title'].startswith('رحلة:'):
         return journey_answer(page, complaint)
+    if 'Form.io' in page['title']:
+        # mock-formio.html: pick the violator type the complaint names, write the description, nothing else.
+        advice = []
+        for field in page['fields']:
+            item = {'ref': field['ref'], 'action': 'USER_ONLY', 'suggested_value': '', 'note': ''}
+            if field['label'] == 'نوع المخالف':
+                item.update(action='CHOOSE', suggested_value='Individual - فرد', note='لأن الشكوى تذكر «حساب شخصي».')
+            elif field['label'] == 'وصف البلاغ':
+                item.update(action='FILL', suggested_value=complaint)
+            advice.append(item)
+        return {'page_type': 'TARGET_FORM', 'page_summary': 'نموذج البلاغ.', 'advice': advice, 'warnings': [], 'answer': '',
+                'next_step': 'عبّئ الحقول الإلزامية ثم راجعها، والتقديم بيدك.', 'highlight_ref': '', 'complaint_matches_page': True}
     advice = []
     for field in page['fields']:
         label = field['label']
@@ -128,6 +140,13 @@ def serve_mock_page(port=8765):
 
         def log_message(self, *args):
             pass
+
+        def translate_path(self, path):
+            # mock-formio.html loads the real Form.io (the version e.gmedia.gov.sa runs) from the site's dev packages.
+            if path.startswith('/vendor/formiojs/'):
+                name = Path(path.split('?')[0]).name
+                return str(Path(__file__).resolve().parents[2] / 'frontend' / 'node_modules' / 'formiojs' / 'dist' / name)
+            return super().translate_path(path)
 
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     server = socketserver.ThreadingTCPServer(('127.0.0.1', port), Handler)

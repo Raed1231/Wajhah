@@ -420,6 +420,53 @@ class Branches(Store):
         self.assertEqual([field['label'] for field in form['fields']], ['نوع المخالف'])
         self.assertEqual(form['fields'][0]['options'], ['منشأة', 'فرد'])
 
+    def map_of_the_form(self, **change):
+        add = lambda label, kind='text', required=False, options=(): {'label': label, 'kind': kind, 'required': required, 'options': list(options), 'section': 'بيانات أولية'}
+        form_map = {'engine': 'formio', 'version': '4.21.6', 'sections': ['بيانات أولية', 'التصنيف'],
+                    'fields': [add('نوع المخالف', 'select', True, ['منشأة', 'فرد']), add('الجنس الأساسي', 'select', False, ['ذكر', 'أنثى']),
+                               {**add('التصنيف الرئيسي', 'select', True), 'section': 'التصنيف', 'options_from_server': True}],
+                    'branches': [{'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'منشأة', 'adds': [add('اسم المنشأة', required=True)]},
+                                 {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': [add('رقم الهوية')]},
+                                 {'section': 'التصنيف', 'control': 'التصنيف الرئيسي', 'option': observations.ANY_CHOICE,
+                                  'adds': [{**add('التصنيف الفرعي', 'select', True), 'section': 'التصنيف'}]}]}
+        form_map.update(change)
+        return form_map
+
+    def test_a_form_map_gives_every_branch_on_the_first_visit(self):
+        self.visit(BASE)
+        observations.record(tab('التصنيف', [{'ref': 'f5', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False}]),
+                            {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        self.assertEqual(observations.record_map(GMEDIA_FORM, self.map_of_the_form(), 'install-aaaaaaaaaaaaaaaa'), 3)
+        text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))
+        self.assertIn('«منشأة» يطلب أيضًا: اسم المنشأة', text)
+        self.assertIn('«فرد» يطلب أيضًا: رقم الهوية', text)
+        self.assertIn('إذا اخترت في «التصنيف الرئيسي»: بعد أي اختيار يطلب أيضًا: التصنيف الفرعي', text)
+        self.assertNotIn('لم يُعرف بعد', text)
+
+    def test_a_form_map_cannot_slip_in_choices_or_personal_lists(self):
+        bad = self.map_of_the_form(branches=[
+            {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'محمد العتيبي', 'adds': [{'label': 'س', 'kind': 'text'}]},
+            {'section': 'بيانات أولية', 'control': 'الجنس الأساسي', 'option': 'أنثى', 'adds': [{'label': 'س', 'kind': 'text'}]},
+            {'section': 'بيانات أولية', 'control': 'لا توجد', 'option': 'فرد', 'adds': [{'label': 'س', 'kind': 'text'}]},
+            {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': observations.ANY_CHOICE, 'adds': [{'label': 'س', 'kind': 'text'}]}])
+        self.assertEqual(observations.record_map(GMEDIA_FORM, bad, 'install-aaaaaaaaaaaaaaaa'), 0)
+        self.assertNotIn('محمد العتيبي', self.path.read_bytes().decode('utf-8', 'ignore') if self.path.exists() else '')
+
+    def test_the_endpoint_keeps_a_map_only_with_sharing(self):
+        from fastapi.testclient import TestClient
+        import main
+        import page_guide
+        answer = page_guide.GuideAnswer.model_validate({'page_type': 'TARGET_FORM', 'page_summary': '', 'advice': [], 'next_step': '', 'answer': '', 'warnings': []})
+        body = {'page': tab('بيانات أولية', BASE).model_dump(), 'form_map': self.map_of_the_form()}
+        with patch.object(page_guide, 'generate', return_value=answer):
+            client = TestClient(main.app)
+            self.assertEqual(client.post('/page-guide', json=body).status_code, 200)
+            self.assertFalse(self.path.exists() and sqlite3.connect(self.path).execute("SELECT name FROM sqlite_master WHERE name='branches'").fetchone()
+                             and sqlite3.connect(self.path).execute('SELECT COUNT(*) FROM branches').fetchone()[0])
+            shared = {**body, 'share': True, 'contributor': 'install-aaaaaaaaaaaaaaaa'}
+            self.assertEqual(client.post('/page-guide', json=shared).status_code, 200)
+        self.assertEqual(sqlite3.connect(self.path).execute('SELECT COUNT(*) FROM branches').fetchone()[0], 3)
+
     def test_the_site_and_the_draft_show_the_branches(self):
         self.visit(BASE)
         self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})

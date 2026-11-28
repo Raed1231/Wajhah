@@ -125,7 +125,7 @@ def main():
             check('the matched service id travelled with the hand-off', got_service == 'school.complaint', str(service))
             # A panel opened fresh must show the hand-off text, not an older saved complaint.
             ext_id = worker.url.split('/')[2]
-            worker.evaluate("chrome.storage.local.set({ complaint: 'شكوى قديمة محفوظة', consent: 2 })")
+            worker.evaluate("chrome.storage.local.set({ complaint: 'شكوى قديمة محفوظة', consent: 3 })")
             panel = context.new_page()
             # Hand this page its own pending hand-off, so the side panel already open cannot take it first.
             fake_handoff = json.dumps({'handoff': {'complaint': COMPLAINT, 'serviceName': 'خدمة'}}, ensure_ascii=False)

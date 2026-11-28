@@ -61,6 +61,8 @@
 - إذا اخترت من قائمة فظهرت حقول جديدة، يُرسل ويُحفظ **الخيار الذي اخترته في تلك القائمة وأسماء الحقول التي ظهرت** (مثل: «فرد» في «نوع المخالف» يطلب «رقم الهوية»)،
   لتعرف وجهة مسبقًا ما يطلبه كل خيار. لا يُرسل الخيار إذا لم يغيّر النموذج، ولا يُرسل أبدًا من القوائم الشخصية (الجنس، الجنسية،
   الحالة الاجتماعية، الديانة، العمر).
+- في المواقع المبنية بأداة نماذج معروفة (حاليًا Form.io)، تقرأ الإضافة **تعريف النموذج** الموجود في الصفحة (الحقول، والقوائم،
+  وأي خيار يُظهر أي حقول) وتُرسله. هذا وصف النموذج نفسه، لا ما كتبته أو اخترته، ولا تُغيّر الإضافة شيئًا في الصفحة بقراءته.
 - **لا يُحفظ أبدًا** ما كتبته في الحقول، ولا نص شكواك، ولا سؤالك.
 - بدل الرقم العشوائي للتثبيت يُحفظ **رمز مشتق منه بمفتاح سري** (hash)، فقط لنعرف أن أكثر من مستخدم رأى الشكل نفسه. لا يرتبط
   هذا الرمز باسمك ولا بحسابك.
@@ -110,7 +112,9 @@ anything for you.**
 - **"Help others" (opt-in, off by default):** stores the form's *shape* only (labels, types, required flags, choices, section names,
   page address, the link pressed to get there) with a keyed hash of a random install id — never your input, complaint or question.
   When picking a list choice brings up new fields, that choice and the new fields' labels are kept, so Wajhah knows what each choice
-  asks for; never for lists about you (gender, nationality, marital status, religion, age).
+  asks for; never for lists about you (gender, nationality, marital status, religion, age). On sites built with a known form library
+  (Form.io for now) the form's own definition in the page is read and sent: the form's description, not your input, and reading it
+  changes nothing on the page.
   Shown to others only after several different installs saw it. Not linked to you, so contributions cannot be singled out for deletion.
 - **Logs:** request id, path, status, timings and AI attempt count; no complaint or page content. IP addresses are used in memory for
   rate limiting only. The hosting provider may keep its own logs.

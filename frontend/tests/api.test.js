@@ -262,6 +262,10 @@ test('observed form keeps what each pick brings up, nested and bounded', async (
   assert.deepEqual(kind.branches[0].adds.map((a) => a.label), ['رقم الهوية', 'الجنس'])
   assert.equal(kind.branches[0].adds[1].branches[0].adds[0].label, 'ملاحظة')
   assert.deepEqual(normalizeGuidance(payload, 'svc.education.complaint', 'ar').observed_form.fields[0].branches, [])
+  const any = { ...payload.observed_form, fields: [{ label: 'التصنيف الرئيسي', kind: 'select', required: true, options: [],
+    branches: [{ option: '(أي خيار)', adds: [add('التصنيف الفرعي', { kind: 'select', required: true })] }] }] }
+  const anyForm = normalizeGuidance({ ...payload, observed_form: any }, 'svc.education.complaint', 'ar').observed_form
+  assert.equal(anyForm.fields[0].branches[0].option, '(أي خيار)')
 })
 
 test('draft form notes are optional and bounded', async () => {

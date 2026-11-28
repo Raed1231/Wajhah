@@ -158,6 +158,25 @@ The knowledge base now keeps each form as a tree: "picking «فرد» in «نو�
 - Server guard: a list option written as markup (an older extension's pick) and labels such as "false" are never
   kept (`observations._structure`).
 
+### Form maps and choosing in Form.io lists (28 Nov, owner approved)
+- e.gmedia.gov.sa is built with Form.io 4.21.6, which keeps the whole form definition in the page (fields,
+  required, list choices, show/hide conditions). `extension/page-maps.js` runs in the page (world MAIN, through
+  `chrome.scripting`, new `scripting` permission; hosts unchanged) only when the panel asks, and READS it: it
+  evaluates the conditions on made-up data with Form.io's own `Utils.checkCondition` (values stored the way
+  Form.io stores them: "6" becomes 6), never on the user's data, and changes nothing. Result: every branch on the
+  first visit, nested two levels; lists whose choices come from the authority's server give "(أي خيار)" branches
+  when any pick brings up the same fields (or real choices once the list was opened). Personal lists are skipped.
+- Live check, read only, on the real form: منشأة → 8 fields, فرد → 6, التصنيف الرئيسي (any pick) → التصنيف الفرعي.
+  «فئة البلاغ» → the platforms table depends on which server choice: left to what users pick.
+- Sent as `form_map` with sharing on (once per page and tab), kept by `observations.record_map` (real lists and
+  choices only, personal lists never, same MIN_CONTRIBUTORS); not sent to the model.
+- «عبّئ» on a Form.io list now picks the choice through Form.io's API (`formioChoose` in sidepanel.js, on the
+  user's press only, only a choice the list really has). Text filling on Form.io already worked (checked on the
+  real library): the owner's "fill did nothing" was the lists. Other widget libraries are still manual.
+- Tests: `extension/dev/mock-formio.html` runs the real Form.io 4.21.6 (frontend devDependency `formiojs`, served
+  by stub_server at /vendor/formiojs/); e2e covers the map, the KB and choosing. CONSENT_VERSION = 3.
+- Gravity Forms (misa) also keeps conditions in the page, but its form has none today; no reader for it yet.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

@@ -7,13 +7,16 @@ function SourceLinks({ ids, sources, url, t }) {
   return <p className="guidance-source-links"><span>{t.verificationVerified}:</span>{links.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer" dir="auto">{source.title}</a>)}{url && <a href={url} target="_blank" rel="noopener noreferrer">{t.guidanceChannel}</a>}</p>
 }
 
+const ANY_PICK = '(أي خيار)'
+
 // "If you pick «فرد»: it also asks for …", for each pick seen, and the picks nobody has tried yet.
 function Branches({ field, t }) {
   if (!field.branches.length) return null
   const known = new Set(field.branches.map((branch) => branch.option))
-  const unknown = field.options.filter((option) => !known.has(option))
+  // ANY_PICK: a list whose choices come from the authority's server; what any pick brings up.
+  const unknown = known.has(ANY_PICK) ? [] : field.options.filter((option) => !known.has(option))
   return <ul className="observed-branches">
-    {field.branches.map((branch) => <li key={branch.option}>{t.observedIfPick} «<bdi>{branch.option}</bdi>»: {branch.adds.length
+    {field.branches.map((branch) => <li key={branch.option}>{branch.option === ANY_PICK ? t.observedAnyPick : <>{t.observedIfPick} «<bdi>{branch.option}</bdi>»</>}: {branch.adds.length
       ? <>{t.observedAlsoAsks} <span dir="auto">{branch.adds.map((add) => add.label + (add.required ? ' *' : '')).join('، ')}</span>
         {branch.adds.map((add) => <Branches key={add.label} field={add} t={t} />)}</>
       : t.observedNothingMore}</li>)}

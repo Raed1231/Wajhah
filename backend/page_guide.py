@@ -90,6 +90,31 @@ class Branch(StrictModel):
     adds: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=40)
 
 
+class MapField(StrictModel):
+    label: Annotated[str, Field(min_length=1, max_length=200)]
+    kind: FieldKind
+    required: bool = False
+    options: list[Annotated[str, Field(max_length=80)]] = Field(default_factory=list, max_length=40)
+    section: Annotated[str, Field(max_length=80)] = ''
+    options_from_server: bool = False
+
+
+class MapBranch(StrictModel):
+    section: Annotated[str, Field(max_length=80)] = ''
+    control: Annotated[str, Field(min_length=1, max_length=200)]
+    option: Annotated[str, Field(min_length=1, max_length=80)]
+    adds: list[MapField] = Field(default_factory=list, max_length=40)
+
+
+class FormMap(StrictModel):
+    """The form as its form library defines it in the page (extension/page-maps.js): read, never changed."""
+    engine: Literal['formio']
+    version: Annotated[str, Field(max_length=20)] = ''
+    sections: list[Annotated[str, Field(max_length=80)]] = Field(default_factory=list, max_length=20)
+    fields: list[MapField] = Field(default_factory=list, max_length=120)
+    branches: list[MapBranch] = Field(default_factory=list, max_length=80)
+
+
 class GuideRequest(StrictModel):
     page: PageSnapshot
     complaint_text: Annotated[Text, Field(max_length=MAX_MESSAGE)] | None = None
@@ -101,6 +126,7 @@ class GuideRequest(StrictModel):
     contributor: Annotated[str, Field(pattern=r'^[A-Za-z0-9-]{16,64}$')] | None = None
     came_from: CameFrom | None = None
     branch: Branch | None = None  # only kept with share; checked against the page in observations.record
+    form_map: FormMap | None = None  # only kept with share (observations.record_map); not sent to the model
     # The Wajhah service this journey started from (sent by the extension after a hand-off).
     service_id: Annotated[str, Field(pattern=r'^[A-Za-z0-9_.-]{1,100}$')] | None = None
 
@@ -397,4 +423,6 @@ async def page_guide(request: GuideRequest):
         came_from = request.came_from.model_dump() if request.came_from else None
         branch = request.branch.model_dump() if request.branch else None
         observations.record(request.page, result, request.contributor, came_from, request.service_id or '', branch)
+        if request.form_map:
+            observations.record_map(request.page.url, request.form_map.model_dump(), request.contributor, request.service_id or '')
     return result
