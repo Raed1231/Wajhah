@@ -508,6 +508,18 @@ def main():
             switch_ref = next(f['ref'] for f in pat_read()['fields'] if f['label'] == 'إخفاء هويتي عن الموظف')
             refused = worker.evaluate("async ([id, ref]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value: 'نعم'})", [pat_tab, switch_ref])
             check('patterns: a switch is never pressed for the user', refused.get('ok') is False and pat.get_attribute('[role=switch]', 'aria-checked') == 'false', str(refused))
+            # Lists whose choices exist only while open are opened, read and closed by the reader, nothing chosen.
+            pat.focus('#details')
+            check('patterns: before, the listbox\'s choices are not in the page', next(f for f in pat_read()['fields'] if f['label'] == 'الجهة المختصة')['options'] == [])
+            peek = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:peek'})", pat_tab)
+            hl_field = next(f for f in pat_read()['fields'] if f['label'] == 'الجهة المختصة')
+            check('patterns: a listbox that draws its choices only when open is read without the user opening it',
+                  hl_field['options'] == ['فرع الرياض', 'فرع جدة', 'فرع الدمام'] and hl_field['required'] is True and peek.get('ok') is True, str((peek, hl_field)))
+            check('patterns: and it is closed again, nothing chosen, focus put back',
+                  pat.get_attribute('#hl', 'aria-expanded') == 'false' and pat.inner_text('#hl') == 'اختر' and not pat.query_selector('#hl-list')
+                  and pat.inner_text('#region') == 'مكة المكرمة' and pat.evaluate('document.activeElement.id') == 'details',
+                  str((pat.get_attribute('#hl', 'aria-expanded'), pat.inner_text('#hl'), pat.inner_text('#region'), pat.evaluate('document.activeElement.id'))))
+            check('patterns: a menu is never opened by the reader', pat.get_attribute('#menu', 'data-opened') is None)
             check('patterns: nothing was submitted', pat.inner_text('#sent') == '')
             pat.close()
 

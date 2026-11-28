@@ -360,7 +360,8 @@
         const title = cleanLabel(label.textContent);
         const shown = squash(trigger.textContent, 80);
         if (!title.text) continue;
-        const options = [...box.querySelectorAll('button')].filter((button) => button !== trigger && !trigger.contains(button)).map(optionTitle).filter(Boolean);
+        const live = listOptions(trigger);
+        const options = live.length ? live : (peeked.get(trigger) || []);
         const picked = shown && shown !== title.text && !CHOICE_PLACEHOLDER.test(shown) ? shown : '';
         trigger.setAttribute(WIDGET_MARK, 'dropdown');
         found.push({ ref: refFor(trigger, 'f'), kind: 'select', filled: Boolean(picked), label: title.text, required: title.star,
@@ -384,7 +385,8 @@
       // A combobox drawn with ARIA (MUI, ng-select…): its choices are the options of the list it controls, often drawn
       // only while it is open; the shown text is the pick unless it is a placeholder.
       const shown = squash(el.textContent, 80);
-      const options = comboOptions(el).map((option) => squash(option.textContent, 80)).filter(Boolean);
+      const live = comboOptions(el).map((option) => squash(option.textContent, 80)).filter(Boolean);
+      const options = live.length ? live : (peeked.get(el) || []);
       const picked = shown && shown !== title.text && !CHOICE_PLACEHOLDER.test(shown) ? shown : '';
       el.setAttribute(WIDGET_MARK, 'combobox');
       found.push({ ref: refFor(el, 'f'), kind: 'select', filled: Boolean(picked), label: title.text, required,
@@ -392,6 +394,49 @@
     }
     return found;
   }
+  // The choices of a list drawn by a script: its own option buttons (investsaudi.sa), or [role=option] in the box or
+  // in the list it controls (Headless UI on selfservice.hrsd.gov.sa: «المنطقة»). Most are in the page only while open.
+  function listOptions(trigger) {
+    const box = trigger.parentElement;
+    const buttons = box ? [...box.querySelectorAll('button')].filter((button) => button !== trigger && !trigger.contains(button)).map(optionTitle) : [];
+    const roles = [...comboOptions(trigger), ...(box ? box.querySelectorAll('[role=option]') : [])]
+      .filter((option) => option.getAttribute('aria-disabled') !== 'true').map((option) => squash(option.textContent, 80));
+    return [...new Set([...roles, ...buttons].filter(Boolean))];
+  }
+
+  // Lists whose choices appear only once opened are opened here, read, and closed with Escape (or a second press on
+  // the same button), without choosing; focus and scroll are put back. Only lists: a button the reader took for a
+  // list, or one that says it opens a listbox; never a menu, a dialog or a submit button. What is read is kept, so a
+  // list is opened once per page. The owner (28 Nov, HRSD «المنطقة»): «ما يمديك تقراها بدون ما افتحها انا».
+  const peeked = new WeakMap();
+  const LIST_TRIGGER = `[${WIDGET_MARK}=dropdown], [${WIDGET_MARK}=combobox], button[aria-haspopup=listbox], [role=combobox][aria-haspopup=listbox]`;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function peekLists(limit = 8) {
+    snapshot(); // marks the lists the reader recognises
+    const lists = deepAll(LIST_TRIGGER).filter((el) => !peeked.has(el) && isVisible(el) && !el.disabled && el.type !== 'submit'
+      && el.getAttribute('aria-expanded') !== 'true' && !closestDeep(el, PAGE_CHROME) && !listOptions(el).length).slice(0, limit);
+    let read = 0;
+    for (const el of lists) {
+      const focused = document.activeElement;
+      const scroll = [window.scrollX, window.scrollY];
+      el.click();
+      let options = [];
+      for (let tries = 0; tries < 12 && !options.length; tries += 1) { await wait(100); options = listOptions(el); }
+      peeked.set(el, options.slice(0, 40));
+      if (options.length) read += 1;
+      const isOpen = () => el.getAttribute('aria-expanded') === 'true' || listOptions(el).length > 0;
+      for (const target of [document.activeElement, el]) {
+        if (target) target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+      }
+      await wait(150);
+      if (isOpen()) { el.click(); await wait(150); }
+      if (focused && focused !== document.body && typeof focused.focus === 'function') focused.focus({ preventScroll: true });
+      else if (document.activeElement === el) el.blur();
+      window.scrollTo(scroll[0], scroll[1]);
+    }
+    return read;
+  }
+
   function comboOptions(el) {
     const root = rootOf(el);
     const ids = `${el.getAttribute('aria-controls') || ''} ${el.getAttribute('aria-owns') || ''}`.split(/\s+/).filter(Boolean);
@@ -859,6 +904,10 @@
     if (!message || typeof message.type !== 'string' || !message.type.startsWith('wajhah:')) return false;
     try {
       if (message.type === 'wajhah:snapshot') respond({ ok: true, snapshot: snapshot() });
+      else if (message.type === 'wajhah:peek') {
+        peekLists().then((read) => respond({ ok: true, read }), () => respond({ ok: false, reason: 'error' }));
+        return true; // the answer comes once the lists were opened and closed
+      }
       else if (message.type === 'wajhah:highlight') respond({ ok: highlight(message.ref) });
       else if (message.type === 'wajhah:fill') {
         const result = fill(message.ref, message.value, { onlyEmpty: message.onlyEmpty === true, quiet: message.quiet === true });
@@ -894,6 +943,7 @@
   // went through the redactor. Header and footer buttons (a greeting with the user's name, the language switch)
   // are not steps on the way; their links are.
   document.addEventListener('click', (event) => {
+    if (!event.isTrusted) return; // the reader's own opening of a list is not the user's press
     const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
     const el = path.find((node) => node && node.getAttribute && /^[bc]\d+$/.test(node.getAttribute(REF) || ''));
     if (!el) return;

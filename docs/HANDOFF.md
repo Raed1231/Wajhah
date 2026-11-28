@@ -328,3 +328,13 @@ after sanitize) points a NAVIGATION page at the deepest step of the service's pl
 scope_description, then the name), unless the page's headings already name the service. Live Gemini without the code
 rule varied between «شكاوى سلوكية» and «الشكاوى»; with it, «الشكاوى» both runs. Only HRSD 19911 has a «ضمن … :» place
 so far; other services can get one in the routing data.
+
+### Lists whose choices exist only while open are read by the extension (28 Nov, HRSD «المنطقة»)
+
+HRSD's «المنطقة» is a Headless UI listbox: a button (aria-haspopup=listbox) whose [role=option] items are in the page
+only while open; the reader also collected only <button> options for such lists. Now `listOptions()` reads buttons and
+[role=option] (box and aria-controls), and before each analysis the panel asks the content script to `wajhah:peek`:
+lists the reader recognises (dropdown/combobox marks, or aria-haspopup=listbox) and has no choices for are opened,
+read, closed with Escape (or a second press), focus and scroll restored; never menus, dialogs or submit buttons;
+synthetic clicks are not counted as the user's presses. Read once per page (WeakMap). Verified by hand on the live
+HRSD form: 13 regions, closed with Escape, nothing chosen. Not yet seen through the installed extension.

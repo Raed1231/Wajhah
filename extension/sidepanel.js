@@ -419,6 +419,8 @@ async function analyze(question) {
   setStatus('جارٍ قراءة الصفحة…');
   try {
     const tab = await currentTab();
+    // Lists whose choices appear only when opened are opened, read and closed first (nothing is chosen).
+    await sendToTab({ type: 'wajhah:peek' }).catch(() => null);
     const read = await sendToTab({ type: 'wajhah:snapshot' });
     if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
     lastSnapshot = read.snapshot;

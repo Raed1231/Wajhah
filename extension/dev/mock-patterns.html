@@ -27,9 +27,13 @@
       <span id="region-label">المنطقة *</span>
       <div id="region" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="region-label" tabindex="0">اختر المنطقة</div>
       <div id="region-list"></div>
-      <textarea aria-label="تفاصيل الشكوى" aria-required="true"></textarea>
+      <!-- 6. A Headless UI listbox (selfservice.hrsd.gov.sa «المنطقة»): a button after a label; its options exist only while open. -->
+      <div><label>الجهة المختصة *</label><div><button type="button" id="hl" aria-haspopup="listbox" aria-expanded="false"><span>اختر</span></button></div></div>
+      <textarea id="details" aria-label="تفاصيل الشكوى" aria-required="true"></textarea>
       <button type="submit">إرسال</button>
     </form>
+    <!-- A menu (the user's own account menu on the same portal) is never opened by the reader. -->
+    <button type="button" id="menu" aria-haspopup="menu" aria-expanded="false" onclick="this.dataset.opened = 'yes'">حيّاك الله</button>
   </main>
   <p id="sent"></p>
   <script>
@@ -62,6 +66,16 @@
         region.textContent = option.textContent; list.innerHTML = ''; region.setAttribute('aria-expanded', 'false');
       }));
     });
+    const hl = document.getElementById('hl');
+    const closeHl = () => { const open = document.getElementById('hl-list'); if (open) open.remove(); hl.setAttribute('aria-expanded', 'false'); };
+    hl.addEventListener('click', () => {
+      if (document.getElementById('hl-list')) { closeHl(); return; }
+      hl.setAttribute('aria-expanded', 'true');
+      hl.parentElement.insertAdjacentHTML('beforeend', '<div role="listbox" id="hl-list">' + ['فرع الرياض', 'فرع جدة', 'فرع الدمام'].map((name) => `<div role="option" tabindex="-1">${name}</div>`).join('') + '</div>');
+      document.querySelectorAll('#hl-list [role=option]').forEach((option) => option.addEventListener('click', () => { hl.querySelector('span').textContent = option.textContent; closeHl(); }));
+      document.querySelector('#hl-list [role=option]').focus();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeHl(); });
   </script>
 </body>
 </html>
