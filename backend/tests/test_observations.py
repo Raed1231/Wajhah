@@ -504,6 +504,41 @@ class Branches(Store):
         self.assertTrue(any('«فرد» يطلب أيضًا: رقم الهوية' in note for note in notes), notes)
 
 
+class ErrorPages(Store):
+    """tawasul.moe.gov.sa (28 Nov): «شكوى» led to the site's /Error page; «العودة للصفحة الرئيسية» led back home."""
+
+    HOME = 'https://tawasul.moe.gov.sa/Index'
+    BOARD = 'https://tawasul.moe.gov.sa/Pages/Dashboard'
+    ERROR = 'https://tawasul.moe.gov.sa/Error'
+
+    def walk(self):
+        who = 'install-aaaaaaaaaaaaaaaa'
+        observations.record(page(self.HOME, 'الرئيسية', targets=[{'ref': 'c1', 'text': 'شكوى'}]), {'page_type': 'NAVIGATION', 'highlight_ref': 'c1'}, who, None, 'svc.education.complaint')
+        observations.record(page(self.BOARD, 'لوحة المستفيد', targets=[{'ref': 'c2', 'text': 'شكوى رفع الشكاوى'}]), {'page_type': 'NAVIGATION', 'highlight_ref': 'c2'},
+                            who, {'url': self.HOME, 'step': 'شكوى'}, 'svc.education.complaint')
+        observations.record(page(self.ERROR, '- إدارة رعاية المستفيدين', headings=['حدث خطأ أثناء معالجة البيانات .. الرجاء التواصل مع الدعم الفني']),
+                            {'page_type': 'INFO'}, who, {'url': self.BOARD, 'step': 'شكوى رفع الشكاوى'}, 'svc.education.complaint')
+        observations.record(page(self.HOME, 'الرئيسية', targets=[{'ref': 'c1', 'text': 'شكوى'}]), {'page_type': 'NAVIGATION', 'highlight_ref': 'c1'},
+                            who, {'url': self.ERROR, 'step': 'العودة للصفحة الرئيسية'}, 'svc.education.complaint')
+
+    def test_an_error_page_is_neither_kept_nor_a_step(self):
+        self.walk()
+        rows = self.dump()
+        self.assertFalse(any(row[1] == '/Error' for row in rows['shapes']), rows['shapes'])
+        self.assertFalse(any('/Error' in (row[1], row[4]) for row in rows['steps']), rows['steps'])
+
+    def test_the_way_so_far_is_known_before_anyone_reaches_the_form(self):
+        self.walk()
+        knowledge = observations.form_knowledge({'tawasul.moe.gov.sa'}, 'svc.education.complaint')
+        self.assertIsNone(knowledge['form'])
+        self.assertEqual([step['click'] for step in knowledge['route']], ['شكوى', 'شكوى رفع الشكاوى'])
+        self.assertIn('اضغط بالترتيب «شكوى» ← «شكوى رفع الشكاوى». لم يُرصد نموذج الشكوى نفسه بعد', observations.describe(knowledge))
+
+    def test_an_error_page_without_error_in_its_address_is_recognised_by_its_text(self):
+        observations.record(page('https://tawasul.moe.gov.sa/Pages/x', 'خطأ', headings=['الصفحة غير موجودة']), {'page_type': 'INFO'}, 'install-aaaaaaaaaaaaaaaa')
+        self.assertFalse(self.path.exists() and sqlite3.connect(self.path).execute('SELECT COUNT(*) FROM shapes').fetchone()[0])
+
+
 class Migration(unittest.TestCase):
     def test_a_store_from_before_sections_keeps_its_rows(self):
         path = Path(tempfile.mkdtemp()) / 'old.sqlite3'

@@ -313,8 +313,8 @@ def service_hosts(service_id: str) -> set[str]:
 def observed_form(service_id: str) -> dict | None:
     """The complaint form as extension users last saw it, shaped for the site."""
     knowledge = observations.form_knowledge(service_hosts(service_id), service_id)
-    if not knowledge:
-        return None
+    if not knowledge or not knowledge.get('form'):
+        return None  # only the way so far, no form: the chat says it; the site's form panel waits for the form
     form = knowledge['form']
     return {
         'route': [step['click'] for step in knowledge['route']],

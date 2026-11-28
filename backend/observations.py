@@ -203,14 +203,27 @@ def _checked_branch(branch: dict | None, structure: dict, choices: dict) -> tupl
     return control['label'], option, adds
 
 
+_ERROR_PATH = re.compile(r'/(error|errors|404|500|notfound|not-found|oops)(/|$)', re.I)
+_ERROR_TEXT = re.compile(r'حدث خطأ|خطأ أثناء|الصفحة غير موجودة|الصفحة المطلوبة غير متوفرة|page not found|an error occurred|something went wrong|\b40[34]\b|\b50[0-3]\b', re.I)
+
+
+def _error_page(key, snapshot=None) -> bool:
+    """The site's own error page (tawasul.moe.gov.sa/Error, 28 Nov): not a step on the way, not part of the form."""
+    if key and _ERROR_PATH.search(key[1]):
+        return True
+    if snapshot is None or snapshot.fields:
+        return False
+    return any(_ERROR_TEXT.search(text or '') for text in (snapshot.title, *snapshot.headings[:4]))
+
+
 def record(snapshot, result: dict, install_id: str, came_from: dict | None = None, service_id: str = '',
            branch: dict | None = None) -> bool:
     """Note one visit. Never raises: the guide must work even when this cannot."""
     if not ENABLED or not install_id:
         return False
     key = page_key(snapshot.url)
-    if key is None:
-        return False
+    if key is None or _error_page(key, snapshot):
+        return False  # a page that failed teaches nothing about the form, and is no step towards it
     structure = _structure(snapshot)
     section = _section(snapshot)
     structure['section'] = section
@@ -218,6 +231,8 @@ def record(snapshot, result: dict, install_id: str, came_from: dict | None = Non
     structure['next_click'] = pressable.get(result.get('highlight_ref') or '', '') if result.get('page_type') == 'NAVIGATION' else ''
     who, now = contributor_hash(install_id), _now()
     previous = page_key(came_from['url']) if came_from and came_from.get('url') else None
+    if previous and _error_page(previous):
+        previous = None  # "back to the home page" from an error page is not the way to the form
     try:
         with _lock, _connect() as connection:
             choices, revealed = _known(connection, *key, service_id or '', section)
@@ -475,9 +490,33 @@ def form_knowledge(hosts: set[str], service_id: str = '') -> dict | None:
         if form:
             break
     else:
-        return None
+        return _way_so_far(hosts, service_id)
     form_key = (candidate['host'], candidate['path'])
-    # Walk back from the form along steps that enough installs took, at most five pages.
+    return {'host': form_key[0], 'path': form_key[1], 'form': form, 'route': _route_to(form_key, service_id)}
+
+
+def _way_so_far(hosts: set[str], service_id: str) -> dict | None:
+    """No one has reached the form yet (tawasul.moe.gov.sa answered with its error page, 28 Nov): the way as far as
+    users got, ending with the button they were told to press there."""
+    marks = ','.join('?' * len(hosts))
+    last = _query(f"SELECT host, path, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps WHERE host IN ({marks}) "
+                  "AND came_by != '' AND service_id IN (?, '') GROUP BY host, path HAVING n >= ? "
+                  'ORDER BY MAX(service_id = ?) DESC, seen DESC LIMIT 1', (*hosts, service_id or '', MIN_CONTRIBUTORS, service_id or ''))
+    if not last:
+        return None
+    end = (last[0]['host'], last[0]['path'])
+    route = _route_to(end, service_id)
+    page = _page_view(*end)
+    rows = _query("SELECT structure FROM shapes WHERE host=? AND path=? AND page_type='NAVIGATION' AND service_id IN (?, '') "
+                  'ORDER BY (service_id = ?) DESC, last_seen DESC LIMIT 1', (*end, service_id or '', service_id or ''))
+    next_click = json.loads(rows[0]['structure']).get('next_click', '') if rows else ''
+    if next_click:
+        route.append({'page': (page.get('title') or (page.get('headings') or [''])[0]) if page else '', 'click': next_click})
+    return {'host': end[0], 'path': end[1], 'form': None, 'route': route} if route else None
+
+
+def _route_to(form_key: tuple, service_id: str) -> list:
+    # Walk back from a page along steps that enough installs took, at most five pages.
     route, current, visited = [], form_key, {form_key}
     for _ in range(5):
         arrivals = _query('SELECT from_host, from_path, came_by, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps '
@@ -493,7 +532,7 @@ def form_knowledge(hosts: set[str], service_id: str = '') -> dict | None:
         source = _page_view(*previous)
         route.insert(0, {'page': (source.get('title') or (source.get('headings') or [''])[0]) if source else '', 'click': arrivals[0]['came_by']})
         current = previous
-    return {'host': form_key[0], 'path': form_key[1], 'form': form, 'route': route}
+    return route
 
 
 def _times(count: int) -> str:
@@ -510,6 +549,10 @@ def describe(knowledge: dict | None, language: str = 'ar') -> str:
         return ''
     ar = language == 'ar'
     form = knowledge['form']
+    if form is None:
+        steps = ' ← '.join(f"«{step['click']}»" for step in knowledge['route'])
+        return (f'الطريق كما سلكه مستخدمو الإضافة: اضغط بالترتيب {steps}. لم يُرصد نموذج الشكوى نفسه بعد، فما يطلبه غير معروف هنا.' if ar else
+                f"The way extension users took: press in order {steps}. The complaint form itself has not been seen yet.")
     sep = ' ← ' if ar else ' → '
     def named(field):
         label = field['label'] if len(field['label']) <= 70 else field['label'][:60].rsplit(' ', 1)[0] + '…'

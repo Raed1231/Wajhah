@@ -223,6 +223,17 @@ in `content.js` as general patterns (e2e `mock-buttons.html`):
 - the terms checkbox took the reCAPTCHA notice: a label that only wraps the box takes the words right after it.
 Fields now come in page order. This site has no required markers at all, so nothing is marked required there.
 
+### tawasul.moe.gov.sa with the extension (owner, 28 Nov)
+- Way recorded: home («/Index») ← «شكوى» ← dashboard («/Pages/Dashboard», after Nafath) ← «شكوى رفع الشكاوى ومتابعتها
+  بإشراف لجنة عليا». That last button took the owner to the **site's own error page** (/Error: «حدث خطأ أثناء معالجة
+  البيانات .. الرجاء التواصل مع الدعم الفني»), so the form was never seen. The old channel URL
+  /Pages/eTickets?Complaint now redirects to the home page when signed out. Retry later; not our bug.
+- Fixed: the error page was stored as a page and as a step (and «العودة للصفحة الرئيسية» from it as another).
+  Error pages (path /error, /404… or an error heading on a page without fields) are no longer kept, nor steps to or
+  from them. Real KB cleaned (backup `_backups/observations-2026-11-28-before-tawasul-error-cleanup.sqlite3`).
+- New: before anyone reaches the form, `form_knowledge` returns the way so far (`form: None`); the chat then says
+  «اضغط بالترتيب «شكوى» ← «شكوى رفع الشكاوى…». لم يُرصد نموذج الشكوى نفسه بعد». The site's form panel waits for the form.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
