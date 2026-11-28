@@ -318,3 +318,13 @@ installs to agree on a step before it is shown, so a one-off press (or a name) n
 - Headings are targets only on cards (pressable / hand cursor / a row of look-alike boxes), not the page's own title.
 - Collapsed sector lists on HRSD are not in the page until opened (React), so they cannot be read ahead; the learnt
   way covers them.
+
+### The routed service and its place reach the guide (28 Nov, HRSD /caministryStaff)
+
+A 19911 call-centre complaint (service_id svc.hrsd.call_center_19911, routed to «الشكاوى > العمل > شكاوى على موظفي
+مراكز الاتصال 19911») was steered to «شكاوى سلوكية» under the general staff report: the model got only the id.
+Now `_model_payload` adds `target_service` {name, where} from Wajhah's routing data, and `point_at_service` (code,
+after sanitize) points a NAVIGATION page at the deepest step of the service's place on the page («ضمن A > B:» in
+scope_description, then the name), unless the page's headings already name the service. Live Gemini without the code
+rule varied between «شكاوى سلوكية» and «الشكاوى»; with it, «الشكاوى» both runs. Only HRSD 19911 has a «ضمن … :» place
+so far; other services can get one in the routing data.

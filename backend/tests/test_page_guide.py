@@ -416,6 +416,56 @@ class SearchOnlyPage(unittest.TestCase):
         self.assertEqual(sanitize(self.answer(), self.page(['نتيجة البحث المطلوبة']))['page_type'], 'TARGET_FORM')
 
 
+class RoutedService(unittest.TestCase):
+    """selfservice.hrsd.gov.sa (28 Nov): a 19911 call-centre complaint, routed by Wajhah to «شكاوى على موظفي مراكز
+    الاتصال 19911», was steered to «شكاوى سلوكية» under the general staff report. The model never got the service."""
+
+    def snapshot(self, buttons):
+        from page_guide import PageSnapshot
+        return PageSnapshot.model_validate({'url': 'https://selfservice.hrsd.gov.sa/complaints', 'title': 't', 'headings': [], 'messages': [],
+            'fields': [], 'buttons': [{'ref': f'b{i}', 'text': text} for i, text in enumerate(buttons)], 'targets': []})
+
+    def test_the_model_is_told_the_service_and_where_it_is(self):
+        from page_guide import GuideRequest, _model_payload
+        page = {'url': 'https://selfservice.hrsd.gov.sa/caministryStaff', 'title': 't', 'headings': [], 'fields': [], 'buttons': [], 'targets': [], 'messages': []}
+        payload = json.loads(_model_payload(GuideRequest.model_validate({'page': page, 'service_id': 'svc.hrsd.call_center_19911'})))
+        self.assertEqual(payload['target_service']['name'], 'شكاوى على موظفي مراكز الاتصال 19911')
+        self.assertIn('الشكاوى > العمل', payload['target_service']['where'])
+        self.assertNotIn('target_service', json.loads(_model_payload(GuideRequest.model_validate({'page': page}))))
+
+    def test_the_service_named_on_the_page_is_pointed_at(self):
+        from page_guide import point_at_service
+        page = self.snapshot(['شكاوى سلوكية', 'شكاوى على موظفي مراكز الاتصال 19911', 'نظام حماية الأجور'])
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': 'اختر «شكاوى سلوكية».'}, page, 'svc.hrsd.call_center_19911')
+        self.assertEqual(result['highlight_ref'], 'b1')
+        self.assertIn('شكاوى على موظفي مراكز الاتصال 19911', result['next_step'])
+
+    def test_the_deepest_step_of_its_place_is_pointed_at(self):
+        from page_guide import point_at_service
+        # The general staff report page: back to «الشكاوى».
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
+                                  self.snapshot(['شكاوى سلوكية', 'تقديم البلاغ', 'الشكاوى']), 'svc.hrsd.call_center_19911')
+        self.assertEqual(result['highlight_ref'], 'b2')
+        self.assertIn('الشكاوى ← العمل ← شكاوى على موظفي مراكز الاتصال 19911', result['next_step'])
+        # The sector list: «العمل», not the search box nor «الشكاوى» (the page the user is on).
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
+                                  self.snapshot(['تقديم البلاغ', 'الشكاوى — المختار', 'العمل', 'قطاع التنمية']), 'svc.hrsd.call_center_19911')
+        self.assertEqual(result['highlight_ref'], 'b2')
+
+    def test_nothing_changes_inside_the_service_or_on_a_form(self):
+        from page_guide import PageSnapshot, point_at_service
+        page = PageSnapshot.model_validate({'url': 'https://selfservice.hrsd.gov.sa/complaints', 'title': 't', 'messages': [], 'fields': [], 'targets': [],
+            'headings': ['شكاوى على موظفي مراكز الاتصال 19911'],
+            'buttons': [{'ref': 'b0', 'text': 'طلب جديد — سوء تعامل موظف'}, {'ref': 'b1', 'text': 'العمل'}, {'ref': 'b2', 'text': 'شكاوى على موظفي مراكز الاتصال 19911'}]})
+        before = {'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': 'اضغط «طلب جديد».'}
+        self.assertEqual(point_at_service(before, page, 'svc.hrsd.call_center_19911'), before)
+        page = self.snapshot(['قطاع التنمية'])
+        self.assertEqual(point_at_service(before, page, 'svc.hrsd.call_center_19911'), before)
+        form = {'page_type': 'TARGET_FORM', 'highlight_ref': '', 'next_step': ''}
+        self.assertEqual(point_at_service(form, self.snapshot(['شكاوى على موظفي مراكز الاتصال 19911']), 'svc.hrsd.call_center_19911'), form)
+        self.assertEqual(point_at_service(before, page, None), before)
+
+
 class SaveInAnswers(unittest.TestCase):
     """«حفظ» on e.gmedia.gov.sa saves a real request. Live Gemini (27 Nov) answered «أضغط حفظ؟» with
     «لا تضغط حفظ إلا إذا أردت حفظ المسودة»: the answer text was not checked, only next_step and the pointer."""
