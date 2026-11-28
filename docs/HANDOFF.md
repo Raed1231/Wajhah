@@ -200,7 +200,7 @@ Known gap: Form.io dates are read as text from the page (the map knows them as d
 ### misa.gov.sa with the extension (owner, 28 Nov)
 - The integrity form opens without login (as the page says; it is a public report form, with a CAPTCHA at the end).
   Stored: one TARGET_FORM shape, 21 fields, tagged svc.investment.integrity. The hand-off opened the **English**
-  page (`/complaints/`, the channel URL), so the labels are English; the Arabic page is `/ar/complaints/` (owner to decide).
+  page (`/complaints/`, the channel URL), so the labels are English; the Arabic page is `/ar/complaints/`; by the owner's choice the channel now opens the Arabic page (sources keep the address they were taken from), so its form must be read once more in Arabic.
 - Fixed: the 11 «Type of Complaint» boxes were 11 optional fields, while the group is required. A titled group of
   checkboxes is now one field with its choices, required when the title says so (`gfield_contains_required` too).
 - Scope note for the owner: one authority can have many complaint types; Wajhah covers one documented service per

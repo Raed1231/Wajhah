@@ -91,7 +91,7 @@ def main():
             other.close()
 
             # Every covered authority's form page gets the button, not only Tawasul.
-            for url in ['https://937.moh.gov.sa/tickets/create', 'https://selfservice.hrsd.gov.sa/complaints', 'https://misa.gov.sa/complaints/', 'https://investsaudi.sa/contact-us', 'https://e.gmedia.gov.sa/request?serviceId=4c96e290-16a1-498b-877f-4fb70099f139']:
+            for url in ['https://937.moh.gov.sa/tickets/create', 'https://selfservice.hrsd.gov.sa/complaints', 'https://misa.gov.sa/ar/complaints/', 'https://investsaudi.sa/contact-us', 'https://e.gmedia.gov.sa/request?serviceId=4c96e290-16a1-498b-877f-4fb70099f139']:
                 covered = context.new_page()
                 fake_api(covered, url)
                 ask(covered)

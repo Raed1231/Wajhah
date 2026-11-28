@@ -2206,7 +2206,7 @@
       "id": "ch.investment.url.002",
       "authority_id": "auth.misa",
       "kind": "WEB_FORM",
-      "url": "https://misa.gov.sa/complaints/",
+      "url": "https://misa.gov.sa/ar/complaints/",
       "contact_value": null,
       "official_status": "REPORTED_OFFICIAL",
       "verification_state": "REPORTED_OBSERVED_NOT_RECHECKED",

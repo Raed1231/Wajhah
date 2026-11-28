@@ -2573,7 +2573,7 @@
           "scope_en": "Previously documented path; requires current verification and does not apply to every case.",
           "order": null,
           "kind": "WEB_FORM",
-          "url": "https://misa.gov.sa/complaints/"
+          "url": "https://misa.gov.sa/ar/complaints/"
         },
         {
           "id": "svc.investment.integrity.public.form",
@@ -2592,7 +2592,7 @@
           "scope_en": "General information from the service page; form details may vary by case.",
           "order": null,
           "kind": "WEB_FORM",
-          "url": "https://misa.gov.sa/complaints/"
+          "url": "https://misa.gov.sa/ar/complaints/"
         }
       ],
       "drafting_guidance": [],
