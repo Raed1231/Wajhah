@@ -136,3 +136,5 @@ The form page needs a Nafath sign-in (logged out, /request falls back to the hom
 - For live API tests from the browser, a tab on `http://localhost:8000/docs` can `fetch('/page-guide')`
   same-origin; there is no CORS on the backend (the extension uses host permissions).
 - Gov sites log out when the laptop sleeps; the owner must sign in again.
+- e.gmedia.gov.sa blocks Playwright's Chromium ("Web Page Blocked!", 28 Nov). Do not try to get around it:
+  live checks there run in the owner's own Chrome with the installed extension.
