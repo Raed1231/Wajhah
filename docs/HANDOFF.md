@@ -197,6 +197,17 @@ the same way. Hints are kept only without long numbers, e-mails or markup. The r
 repaired (row from the attachment bug removed; backup `_backups/observations-2026-11-28-before-attachment-repair.sqlite3`).
 Known gap: Form.io dates are read as text from the page (the map knows them as dates).
 
+### misa.gov.sa with the extension (owner, 28 Nov)
+- The integrity form opens without login (as the page says; it is a public report form, with a CAPTCHA at the end).
+  Stored: one TARGET_FORM shape, 21 fields, tagged svc.investment.integrity. The hand-off opened the **English**
+  page (`/complaints/`, the channel URL), so the labels are English; the Arabic page is `/ar/complaints/` (owner to decide).
+- Fixed: the 11 «Type of Complaint» boxes were 11 optional fields, while the group is required. A titled group of
+  checkboxes is now one field with its choices, required when the title says so (`gfield_contains_required` too).
+- Scope note for the owner: one authority can have many complaint types; Wajhah covers one documented service per
+  entry (6 today), each with its own form. e.gmedia serves every service from /request?serviceId=…; the knowledge base
+  keeps them apart by Wajhah's service_id (hand-off), but a visit without a hand-off is untagged and could mix two
+  services' forms on that path. Possible fix: keep allow-listed public ids such as `serviceId` in the page key.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

@@ -91,7 +91,8 @@
 
   // Required markers drawn by CSS (a ::after star, or a "required" class on the label or the field wrapper)
   // leave no text in the page, so they are read from the style instead.
-  const REQUIRED_CLASS = new Set(['required', 'is-required', 'form-required', 'js-form-required', 'ant-form-item-required', 'mandatory']);
+  const REQUIRED_CLASS = new Set(['required', 'is-required', 'form-required', 'js-form-required', 'ant-form-item-required', 'mandatory',
+    'gfield_contains_required']);
   const hasRequiredClass = (node) => [...(node.classList || [])].some((name) => REQUIRED_CLASS.has(name.toLowerCase()));
 
   function markedRequired(el) {
@@ -334,6 +335,7 @@
     const fields = [];
     const owners = [];
     const doneRadioGroups = new Set();
+    const doneCheckGroups = new Set();
     for (const el of document.querySelectorAll(CONTROLS)) {
       if (fields.length >= 60) break;
       if (el.matches(WIDGET_SEARCH) && (el.closest(WIDGET_HOST) || document).querySelector('select')) continue; // a list's own search box
@@ -374,10 +376,24 @@
       let { text, star } = cleanLabel(findLabel(el));
       if (PAGE_SURVEY.test(text)) continue;
       if (kind === 'checkbox') {
-        // A checkbox inside a titled group ("Toppings") reads as one option of that group.
+        // Checkboxes under one title ("Type of Complaint(Required)" on misa.gov.sa) are one field with choices: the
+        // title says whether ticking at least one is required, and the choices are what the list offers.
         const set = el.closest('fieldset');
         const title = set && set.querySelector('legend');
-        if (title && !title.contains(el) && groupControls(set).length > 1) text = `${cleanLabel(title.textContent).text}: ${text}`.slice(0, 200);
+        const boxes = set ? groupControls(set).filter((c) => c.type === 'checkbox' && !c.matches(':disabled')) : [];
+        if (title && !title.contains(el) && boxes.length > 1) {
+          if (doneCheckGroups.has(set)) continue;
+          doneCheckGroups.add(set);
+          const heading = cleanLabel(title.textContent);
+          const labels = boxes.map((box) => cleanLabel(findLabel(box)).text).filter(Boolean);
+          const picked = boxes.filter((box) => box.checked).map((box) => cleanLabel(findLabel(box)).text);
+          fields.push({
+            ...base, label: heading.text, required: heading.star || hasRequiredClass(set), filled: picked.length > 0,
+            options: labels.slice(0, 40).map((label) => label.slice(0, 80)), hint: '', chosen: picked.join('، ').slice(0, 80),
+          });
+          owners.push(el.form || null);
+          continue;
+        }
       }
       const field = {
         ...base, label: text, required: el.required || el.getAttribute('aria-required') === 'true' || star || starFor(el) || markedRequired(el),

@@ -212,7 +212,10 @@ def main():
             check('a read-only box that already has a value is not a field', 'رقم الطلب' not in labels_e, str(list(labels_e)))
             check('an empty read-only box (date picker) is kept', 'تاريخ الموعد' in labels_e, str(list(labels_e)))
             check('a honeypot input far off the page is not reported', not any('giraffe' in f['label'] or 'honey' in f['label'] for f in snap_e['fields']), str(list(labels_e)))
-            check('checkboxes in a titled group carry the group title', 'المرفقات المتوفرة: فاتورة' in labels_e and 'المرفقات المتوفرة: عقد' in labels_e, str(list(labels_e)))
+            check('checkboxes under one title are one field with choices', labels_e.get('المرفقات المتوفرة', {}).get('options') == ['فاتورة', 'عقد']
+                  and labels_e['المرفقات المتوفرة'].get('kind') == 'checkbox' and labels_e['المرفقات المتوفرة'].get('required') is False, str(labels_e.get('المرفقات المتوفرة')))
+            check('a required group of checkboxes (Gravity Forms, misa.gov.sa) is required as a whole', labels_e.get('نوع الشكوى', {}).get('required') is True
+                  and labels_e['نوع الشكوى'].get('options') == ['مخالفة الأنظمة', 'أخرى'], str(labels_e.get('نوع الشكوى')))
             check('a lone radio is labelled by its own text', 'أ' in labels_e, str(list(labels_e)))
             check('a radio option takes its text from the label next to it (no for=)', any(f['kind'] == 'radio' and f['options'] == ['ذكر', 'أنثى'] for f in snap_e['fields']), str([f for f in snap_e['fields'] if f['kind'] == 'radio']))
             check('«(مطلوب)» after a label makes the field required and is not part of the label', labels_e.get('اسم الكيان', {}).get('required') is True, str([f for f in snap_e['fields'] if 'الكيان' in f['label']]))
