@@ -264,6 +264,8 @@
 
   // Upload boxes ("drop files here or browse") in Form.io and dropzone libraries often create the
   // real <input type=file> only after the click, so the page shows an attachment field with no input.
+  // Date pickers draw their own controls (flatpickr on Form.io portals such as e.gmedia.gov.sa).
+  const CALENDAR = '.flatpickr-calendar, .ui-datepicker, .datepicker-dropdown, .react-datepicker, .air-datepicker';
   const DROP_ZONE = '.fileSelector, .dropzone, [class*=dropzone], [class*=drop-zone], [class*=file-drop], [class*=upload-area]';
   const FIELD_GROUP = '.formio-component, .form-group, .form-item, .field, .ant-form-item';
   // Form.io lists uploaded files as rows under a "file name / size" header row; dropzone adds previews.
@@ -287,6 +289,19 @@
       const { text, star } = cleanLabel(labelNode ? labelNode.textContent : mapLabel(el));
       const required = star || hasRequiredClass(group) || Boolean(labelNode && (hasRequiredClass(labelNode) || labelNode.matches('.field-required')));
       zones.push({ ref: refFor(el, 'f'), kind: 'file', filled: hasUploadedFile(group), label: text || 'مرفق', required, options: [], hint: '' });
+    }
+    // Once a file is attached, Form.io removes the drop zone of a one-file field and shows the file instead. The field
+    // is still there (and still required): report it as attached rather than let it vanish.
+    for (const group of document.querySelectorAll('.formio-component-file')) {
+      if (zones.length >= limit) break;
+      if (seen.has(group) || !isVisible(group) || group.querySelector('input[type=file]') || !hasUploadedFile(group)) continue;
+      if ([...seen].some((other) => other.contains(group) || group.contains(other))) continue;
+      seen.add(group);
+      const labelNode = group.querySelector('label, .control-label, .form-label');
+      if (!labelNode) continue;
+      const { text, star } = cleanLabel(labelNode.textContent);
+      const required = star || hasRequiredClass(group) || hasRequiredClass(labelNode) || labelNode.matches('.field-required');
+      zones.push({ ref: refFor(group, 'f'), kind: 'file', filled: true, label: text || 'مرفق', required, options: [], hint: '' });
     }
     return zones;
   }
@@ -322,6 +337,7 @@
     for (const el of document.querySelectorAll(CONTROLS)) {
       if (fields.length >= 60) break;
       if (el.matches(WIDGET_SEARCH) && (el.closest(WIDGET_HOST) || document).querySelector('select')) continue; // a list's own search box
+      if (el.closest(CALENDAR)) continue; // a date picker's own month list and year box («شهر»، «سنة»), not fields
       if (el.matches(':disabled') || el.closest('header, nav, footer, [role=search], [role=navigation]') || el.closest(RATING_WIDGET) || NOISE.test(`${el.name} ${el.id} ${el.className}`)) continue;
       // Read-only boxes that already hold a value are display fields. Empty read-only boxes stay: date pickers use them.
       if (el.readOnly && el.value.trim() && !['checkbox', 'radio'].includes(el.type)) continue;

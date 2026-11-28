@@ -438,6 +438,21 @@ def main():
             fio.wait_for_timeout(1000)
             check('Form.io: «عبّئ» picks the suggested choice in a Form.io list', fio.evaluate('window.__mockForm.data.violatorType') == 6, str(fio.evaluate('window.__mockForm.data.violatorType')))
             check('Form.io: and the fields that choice brings up appear', fio.is_visible('input[name="data[nationalId]"]'))
+            fio.click('a:has-text("تفاصيل البلاغ")')
+            fio.wait_for_timeout(400)
+            fio.click('.formio-component-violationDate input[type=text]')
+            fio.wait_for_timeout(300)
+            fio.keyboard.press('Escape')
+            fio_read = lambda: worker.evaluate("async (id) => (await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})).snapshot", fio_tab)['fields']
+            labels_after_calendar = [f['label'] for f in fio_read()]
+            check('Form.io: a date picker\'s own month list and year box are not fields', 'شهر' not in labels_after_calendar and 'سنة' not in labels_after_calendar, str(labels_after_calendar))
+            with fio.expect_file_chooser() as chooser:
+                fio.click('.formio-component-violationFile a.browse')
+            chooser.value.set_files(files=[{'name': 'evidence.png', 'mimeType': 'image/png', 'buffer': b'\x89PNG\r\n\x1a\n' + b'0' * 50}])
+            fio.wait_for_timeout(1200)
+            attached = next((f for f in fio_read() if f['label'] == 'مرفق المخالفة الأول'), None)
+            check('Form.io: a required attachment stays a field once a file is attached, marked as attached',
+                  attached is not None and attached['kind'] == 'file' and attached['required'] is True and attached['filled'] is True, str(attached))
             check('Form.io: nothing was submitted', fio.inner_text('#sent') == '')
             fio_guide.close()
             fio.close()

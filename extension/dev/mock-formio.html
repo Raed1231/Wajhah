@@ -48,12 +48,17 @@
           conditional: { show: true, when: 'category', eq: '1' } },
         { type: 'textfield', key: 'platformName', label: 'Specify the Platform', input: true, validate: { required: true },
           conditional: { show: true, when: 'platform', eq: 'web' } },
-        { type: 'textarea', key: 'description', label: 'Report Description', input: true, validate: { required: true } }] }] }] };
+        { type: 'textarea', key: 'description', label: 'Report Description', input: true, validate: { required: true } },
+        // As on e.gmedia: a date with Form.io's calendar (flatpickr draws its own month list and year box) and a
+        // required attachment whose drop zone gives way to the file list once a file is added (base64: no server).
+        { type: 'datetime', key: 'violationDate', label: 'Date of Violation', input: true, enableTime: false, validate: { required: true } },
+        { type: 'file', key: 'violationFile', label: 'First Violation Attachment', input: true, storage: 'base64', validate: { required: true } }] }] }] };
     const i18n = { ar: { 'Basic Data': 'بيانات أولية', 'Classification': 'التصنيف', 'Report Details': 'تفاصيل البلاغ',
       'Basic classification': 'التصنيف الرئيسي', 'Subcategory': 'التصنيف الفرعي', 'Is the violator unidentified': 'هل المخالف مجهول الهوية؟',
       'Violator Type': 'نوع المخالف', 'ID Number': 'رقم الهوية', 'Gender': 'الجنس', 'First Name': 'الاسم الأول', 'Facility Name': 'اسم المنشأة',
       'Media License Number': 'رقم الترخيص الإعلامي', 'Report Category': 'فئة البلاغ', 'Platform': 'المنصة', 'Specify the Platform': 'حدد المنصة',
-      'Report Description': 'وصف البلاغ' } };
+      'Report Description': 'وصف البلاغ',
+      'Date of Violation': 'تاريخ المخالفة', 'First Violation Attachment': 'مرفق المخالفة الأول' } };
     Formio.createForm(document.getElementById('formio'), definition, { language: 'ar', i18n }).then((form) => { window.__mockForm = form; });
   </script>
 </body>

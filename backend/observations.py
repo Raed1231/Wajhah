@@ -23,6 +23,7 @@ import os
 import re
 import sqlite3
 import threading
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -37,6 +38,12 @@ _lock = threading.Lock()
 _ID_SEGMENT = re.compile(r'^(\d+|[0-9a-f]{8,}|[0-9a-f-]{20,})$', re.I)
 _LONG_DIGITS = re.compile(r'\d{6,}|@')
 _PLACEHOLDER = re.compile(r'^\W*(اختر|اختار|حدد|select|choose)\b', re.I)
+
+
+def _nfc(text) -> str:
+    # The same word can arrive with its marks in another order (تعهُّد: damma+shadda or shadda+damma, 28 Nov):
+    # one canonical form, so one tab is not counted twice.
+    return unicodedata.normalize('NFC', str(text or ''))
 
 
 def _now() -> str:
@@ -126,7 +133,7 @@ def _section(snapshot) -> str:
     """The tab or step the page is on, as the extension marks it ("التصنيف — القسم الحالي")."""
     for item in (*snapshot.targets, *snapshot.buttons):
         if item.text.endswith(SECTION_MARK):
-            return item.text[:-len(SECTION_MARK)].strip()[:80]
+            return _nfc(item.text[:-len(SECTION_MARK)].strip())[:80]
     return ''
 
 
@@ -143,8 +150,8 @@ def _options(options) -> list:
 
 
 def _structure(snapshot) -> dict:
-    fields = [{'label': field.label, 'kind': field.kind, 'required': field.required,
-               'options': _options(field.options),
+    fields = [{'label': _nfc(field.label), 'kind': field.kind, 'required': field.required,
+               'options': [_nfc(option) for option in _options(field.options)],
                'max_length': field.max_length} for field in snapshot.fields
               if field.label.strip() and field.label.strip().lower() not in _NOT_A_LABEL]
     return {'title': snapshot.title, 'headings': list(snapshot.headings)[:6], 'fields': fields}
@@ -251,6 +258,7 @@ def record_map(url: str, form_map: dict, install_id: str, service_id: str = '') 
     key = page_key(url)
     if key is None:
         return 0
+    form_map = json.loads(_nfc(json.dumps(form_map, ensure_ascii=False)))
     lists = {}
     for field in [*form_map.get('fields', []), *(add for branch in form_map.get('branches', []) for add in branch.get('adds', []))]:
         if field.get('kind') in LIST_KINDS:
@@ -301,8 +309,9 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     if service_id is not None:
         sql += ' AND s.service_id=?'
         args.append(service_id)
-    rows = _query(sql + ' GROUP BY s.host, s.path, s.service_id, s.section, s.signature HAVING contributors >= ? '
-                  'ORDER BY s.last_seen DESC', (*args, MIN_CONTRIBUTORS))
+    rows = [{**dict(row), 'section': _nfc(row['section'])}
+            for row in _query(sql + ' GROUP BY s.host, s.path, s.service_id, s.section, s.signature HAVING contributors >= ? '
+                              'ORDER BY s.last_seen DESC', (*args, MIN_CONTRIBUTORS))]
     if not rows:
         return {}
     if service_id is None:
@@ -321,7 +330,7 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     # A section the model judged to be a different matter (OTHER_FORM) is not part of this form.
     keep = [section for section in sorted(latest, key=lambda name: first[name])
             if not page_type or latest[section]['page_type'] == page_type]
-    safe = {row['text'] for row in _query('SELECT text, COUNT(contributor) AS n FROM texts_seen_by WHERE host=? AND path=? '
+    safe = {_nfc(row['text']) for row in _query('SELECT text, COUNT(contributor) AS n FROM texts_seen_by WHERE host=? AND path=? '
                                           'GROUP BY text HAVING n >= ?', (host, path, MIN_CONTRIBUTORS))
             if not _LONG_DIGITS.search(row['text'])}
     newest = max((latest[section] for section in keep), key=lambda row: row['last_seen'])
@@ -332,8 +341,9 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     # version of the same section that has them.
     known_choices: dict[tuple, list] = {}
     # Rows of this service first, then untagged ones (the same page reached without a hand-off from Wajhah).
-    untagged = _query("SELECT section, structure FROM shapes WHERE host=? AND path=? AND service_id='' ORDER BY last_seen DESC",
-                      (host, path)) if service_id else []
+    untagged = [{'section': _nfc(row['section']), 'structure': row['structure']}
+                for row in _query("SELECT section, structure FROM shapes WHERE host=? AND path=? AND service_id='' ORDER BY last_seen DESC",
+                                  (host, path))] if service_id else []
     for row in [*rows, *untagged]:  # newest first
         for field in json.loads(row['structure'])['fields']:
             if field['options']:
@@ -343,7 +353,7 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     for row in _query('SELECT section, control, option, adds, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM branches '
                       "WHERE host=? AND path=? AND service_id IN (?, '') GROUP BY section, control, option, signature HAVING n >= ? "
                       'ORDER BY MAX(service_id = ?) DESC, seen DESC', (host, path, service_id, MIN_CONTRIBUTORS, service_id)):
-        tree.setdefault((row['section'], row['control']), {}).setdefault(row['option'], json.loads(row['adds']))
+        tree.setdefault((_nfc(row['section']), _nfc(row['control'])), {}).setdefault(_nfc(row['option']), json.loads(row['adds']))
     revealed = {(section, field['label'], field['kind']) for (section, _), picks in tree.items()
                 for adds in picks.values() for field in adds}
     for section in keep:

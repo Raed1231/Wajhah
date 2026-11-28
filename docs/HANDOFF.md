@@ -177,6 +177,17 @@ The knowledge base now keeps each form as a tree: "picking «فرد» in «نو�
   by stub_server at /vendor/formiojs/); e2e covers the map, the KB and choosing. CONSENT_VERSION = 3.
 - Gravity Forms (misa) also keeps conditions in the page, but its form has none today; no reader for it yet.
 
+### Owner's own run on e.gmedia (28 Nov, after the reload)
+- Proven by the owner: auto-fill filled every suggested field, personal fields were left to him, and at the end
+  the panel pointed at where to submit (he did not submit). Choosing in a list with «عبّئ» not tried yet.
+- Knowledge base after his run: the Form.io map was stored (منشأة → 8 fields, فرد → 6, التصنيف الرئيسي → التصنيف
+  الفرعي after any pick, «المحتوى» learned from his own pick), all 5 sections tagged svc.media.report, the route
+  «تقديم طلب — بلاغ إعلامي» known.
+- Fixed from that data: «تعهُّد» stored with its marks in two orders and shown as two tabs (NFC everywhere in
+  observations); flatpickr's own month list and year box read as fields «شهر»/«سنة»; a required Form.io attachment
+  disappeared from the reading once a file was attached (so it vanished from the form's required list). e2e covers
+  both on the real Form.io.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

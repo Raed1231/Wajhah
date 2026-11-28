@@ -432,6 +432,17 @@ class Branches(Store):
         form_map.update(change)
         return form_map
 
+    def test_one_tab_written_with_its_marks_in_another_order_is_one_section(self):
+        # e.gmedia (28 Nov): «تعهُّد» arrived as damma+shadda and as shadda+damma; the form showed the tab twice.
+        pledge = [{'ref': 'f9', 'label': 'أقرّ بصحة البلاغ', 'kind': 'checkbox', 'required': True, 'filled': False}]
+        tabs = ('بيانات أولية', 'تعه\u064f\u0651د')
+        self.visit(BASE, name='بيانات أولية')
+        observations.record(tab('تعه\u064f\u0651د', pledge, tabs), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        observations.record(tab('تعه\u0651\u064fد', pledge, ('بيانات أولية', 'تعه\u0651\u064fد')), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa')
+        form = self.first()
+        self.assertEqual(len(form['sections']), 2, form['sections'])
+        self.assertEqual([field['label'] for field in form['fields']].count('أقرّ بصحة البلاغ'), 1)
+
     def test_a_form_map_gives_every_branch_on_the_first_visit(self):
         self.visit(BASE)
         observations.record(tab('التصنيف', [{'ref': 'f5', 'label': 'التصنيف الرئيسي', 'kind': 'select', 'required': True, 'filled': False}]),
