@@ -510,6 +510,13 @@ def main():
             check('patterns: a switch is never pressed for the user', refused.get('ok') is False and pat.get_attribute('[role=switch]', 'aria-checked') == 'false', str(refused))
             # Lists whose choices exist only while open are opened, read and closed by the reader, nothing chosen.
             pat.focus('#details')
+            pat.click('#hl')
+            pat.wait_for_timeout(200)
+            labels_open = [f['label'] for f in pat_read()['fields']]
+            check('patterns: while a list is open and hides the rest of the form (aria-hidden + inert), those fields are still read',
+                  'تفاصيل الشكوى' in labels_open and 'قناة التواصل' in labels_open, str(labels_open))
+            pat.keyboard.press('Escape')
+            pat.focus('#details')
             check('patterns: before, the listbox\'s choices are not in the page', next(f for f in pat_read()['fields'] if f['label'] == 'الجهة المختصة')['options'] == [])
             peek = worker.evaluate("async (id) => await chrome.tabs.sendMessage(id, {type: 'wajhah:peek'})", pat_tab)
             hl_field = next(f for f in pat_read()['fields'] if f['label'] == 'الجهة المختصة')

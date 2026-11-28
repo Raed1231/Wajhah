@@ -526,7 +526,10 @@
       if (kind !== 'file' && isVisible(el) && isOffscreen(el)) continue;
       // Anti-spam honeypots are hidden from people and screen readers (aria-hidden) but still have a box.
       // (select2 marks the real <select> aria-hidden and shrinks it to 1px, but a visible widget stands in for it.)
-      if (isVisible(el) && el.closest('[aria-hidden=true]') && !widgetFor(el)) continue;
+      // An open list or dialog (Headless UI on selfservice.hrsd.gov.sa) hides the rest of the page the same way while it
+      // is open, but also makes it inert: those fields are still the form's (a reading then kept «المنطقة» alone).
+      const hidden = el.closest('[aria-hidden=true]');
+      if (isVisible(el) && hidden && !hidden.closest('[inert]') && !widgetFor(el)) continue;
       // A fully transparent control that the keyboard cannot reach is a library helper (Form.io's
       // "autocomplete" input), not a field. Styled checkboxes are transparent too, but focusable.
       if (isVisible(el) && el.tabIndex < 0 && getComputedStyle(el).opacity === '0') continue;

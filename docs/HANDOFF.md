@@ -338,3 +338,12 @@ lists the reader recognises (dropdown/combobox marks, or aria-haspopup=listbox) 
 read, closed with Escape (or a second press), focus and scroll restored; never menus, dialogs or submit buttons;
 synthetic clicks are not counted as the user's presses. Read once per page (WeakMap). Verified by hand on the live
 HRSD form: 13 regions, closed with Escape, nothing chosen. Not yet seen through the installed extension.
+
+### An open list hid the rest of the form (28 Nov, HRSD «المنطقة» / «المدينة»)
+
+Headless UI sets aria-hidden + inert on the rest of the form while a listbox is open. The reader skipped aria-hidden
+fields (anti-spam honeypots), so readings taken while the owner had a list open held only «المنطقة» and the
+attachment; they were kept as a newer version of the form, and the fields coming back when the city list closed were
+recorded as a branch «المدينة = الرياض adds email, mobile, details». Now an aria-hidden box that is also inert is not
+skipped. Real KB cleaned (backup `_backups/observations-before-partial-hrsd-cleanup.sqlite3`): two partial shapes and
+that one branch removed. The real branch «المنطقة = الرياض adds المدينة (18 cities)» is kept.

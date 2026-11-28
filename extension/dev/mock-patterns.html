@@ -67,10 +67,16 @@
       }));
     });
     const hl = document.getElementById('hl');
-    const closeHl = () => { const open = document.getElementById('hl-list'); if (open) open.remove(); hl.setAttribute('aria-expanded', 'false'); };
+    // Like Headless UI: while the list is open, the rest of the form is hidden (aria-hidden + inert) and given back on close.
+    const others = () => [document.getElementById('details'), document.querySelector('[role=radiogroup]')];
+    const closeHl = () => {
+      const open = document.getElementById('hl-list'); if (open) open.remove(); hl.setAttribute('aria-expanded', 'false');
+      others().forEach((el) => { el.removeAttribute('aria-hidden'); el.removeAttribute('inert'); });
+    };
     hl.addEventListener('click', () => {
       if (document.getElementById('hl-list')) { closeHl(); return; }
       hl.setAttribute('aria-expanded', 'true');
+      others().forEach((el) => { el.setAttribute('aria-hidden', 'true'); el.setAttribute('inert', ''); });
       hl.parentElement.insertAdjacentHTML('beforeend', '<div role="listbox" id="hl-list">' + ['فرع الرياض', 'فرع جدة', 'فرع الدمام'].map((name) => `<div role="option" tabindex="-1">${name}</div>`).join('') + '</div>');
       document.querySelectorAll('#hl-list [role=option]').forEach((option) => option.addEventListener('click', () => { hl.querySelector('span').textContent = option.textContent; closeHl(); }));
       document.querySelector('#hl-list [role=option]').focus();
