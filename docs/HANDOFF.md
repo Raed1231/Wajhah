@@ -208,6 +208,21 @@ Known gap: Form.io dates are read as text from the page (the map knows them as d
   keeps them apart by Wajhah's service_id (hand-off), but a visit without a hand-off is untagged and could mix two
   services' forms on that path. Possible fix: keep allow-listed public ids such as `serviceId` in the page key.
 
+### investsaudi.sa with the extension (owner, 28 Nov)
+Stored one TARGET_FORM shape (svc.investment.service_contact), but the reader got five things wrong there; all fixed
+in `content.js` as general patterns (e2e `mock-buttons.html`):
+- «Reason For Contact» (Complaint | Inquiry), a row of buttons, was not read: a row of 2–8 choice buttons in a form,
+  titled by the line before it, is now a choice field (`radio`); «عبّئ» presses the matching button.
+- «Select Category», a button that opens a list of buttons (choices drawn only while open), was not read: a label +
+  a box whose first child is the opening button is now a list field (`select`), its choices read while open;
+  «عبّئ» opens it and presses the choice. A disabled one («Sub-Category» before a category) is not a field.
+- the radio group was named by its internal name `investmentType`: a group without legend/label takes the line
+  before its box («Select Investment Type»).
+- the upload box took the text before it («Your Message * Kindly…») and its «*» made it required: it takes its own
+  heading («Upload File»).
+- the terms checkbox took the reCAPTCHA notice: a label that only wraps the box takes the words right after it.
+Fields now come in page order. This site has no required markers at all, so nothing is marked required there.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

@@ -5,6 +5,7 @@
   if (window.__wajhahGuide) return;
 
   const REF = 'data-wajhah-ref';
+  const WIDGET_MARK = 'data-wajhah-widget';
   // Zero-width and bidi control characters show up in CMS-authored labels and only add noise.
   const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
   const squash = (text, max) => String(text || '').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -156,6 +157,21 @@
     return '';
   }
 
+  // The title of a group of controls that has no legend or label: the short text right before their common box.
+  function groupTitle(controls) {
+    let box = controls[0] && controls[0].parentElement;
+    while (box && !controls.every((control) => box.contains(control))) box = box.parentElement;
+    for (let depth = 0; box && depth < 2; depth += 1, box = box.parentElement) {
+      let sibling = box.previousElementSibling;
+      for (let hops = 0; sibling && hops < 2; hops += 1, sibling = sibling.previousElementSibling) {
+        if (sibling.querySelector(CONTROLS) || sibling.querySelector('button')) break;
+        const text = squash(sibling.textContent, 120);
+        if (text.length > 1 && text.length <= 80) return text;
+      }
+    }
+    return '';
+  }
+
   function findLabel(el) {
     const aria = el.getAttribute('aria-label');
     if (aria) return aria;
@@ -170,6 +186,19 @@
     }
     const wrapper = el.closest('label');
     if (wrapper && squash(labelOnly(wrapper), 5)) return labelOnly(wrapper);
+    // A label that only wraps the box, with the words right after it ("I agree to … Terms" on investsaudi.sa).
+    if (wrapper && wrapper.nextElementSibling && !wrapper.nextElementSibling.querySelector(CONTROLS)) {
+      const after = squash(wrapper.nextElementSibling.textContent, 200);
+      if (after.length > 2) return after;
+    }
+    // An upload box titled by its own heading ("Upload File"), not by the field before it.
+    if (el.type === 'file') {
+      let scope = el.parentElement;
+      for (let depth = 0; scope && depth < 3 && groupControls(scope).length <= 1; depth += 1, scope = scope.parentElement) {
+        const heading = scope.querySelector('h2, h3, h4, h5, h6, label, legend');
+        if (heading && !heading.querySelector(CONTROLS) && squash(heading.textContent, 5)) return heading.textContent;
+      }
+    }
     if ((el.type === 'checkbox' || el.type === 'radio') && el.parentElement && groupControls(el.parentElement).length <= 1) {
       const own = squash(labelOnly(el.parentElement), 200);
       if (own) return own;
@@ -267,6 +296,54 @@
   // real <input type=file> only after the click, so the page shows an attachment field with no input.
   // Date pickers draw their own controls (flatpickr on Form.io portals such as e.gmedia.gov.sa).
   const CALENDAR = '.flatpickr-calendar, .ui-datepicker, .datepicker-dropdown, .react-datepicker, .air-datepicker';
+  // Choices some portals draw with buttons instead of form controls (investsaudi.sa): «Complaint | Inquiry» as a row of
+  // buttons, «Select Category» as a button that opens a list of buttons. Read as a choice field (radio / select).
+  const CHOICE_PLACEHOLDER = /^\W*(select|choose|اختر|اختار|حدد|no\s)/i;
+  const optionTitle = (button) => squash((button.firstElementChild && button.firstElementChild.firstElementChild
+    ? button.firstElementChild.firstElementChild.textContent : button.textContent).split('\n')[0], 80);
+  function shortTitleBefore(node) {
+    let sibling = node.previousElementSibling;
+    for (let hops = 0; sibling && hops < 2; hops += 1, sibling = sibling.previousElementSibling) {
+      if (sibling.querySelector(CONTROLS) || sibling.querySelector('button')) return '';
+      const text = squash(sibling.textContent, 120);
+      if (text.length > 1 && text.length <= 80) return text;
+    }
+    return '';
+  }
+  function collectChoiceWidgets(limit) {
+    const found = [];
+    for (const form of document.querySelectorAll('form')) {
+      for (const box of form.querySelectorAll('div, [role=radiogroup]')) {
+        if (found.length >= limit) return found;
+        if (box.closest(PAGE_CHROME) || box.closest(SECTION_LIST) || !isVisible(box) || box.querySelector(CONTROLS)) continue;
+        const kids = [...box.children];
+        // A row of 2–8 choice buttons and nothing else, titled by the line before it.
+        if (kids.length >= 2 && kids.length <= 8 && kids.every((kid) => (kid.tagName === 'BUTTON' && kid.type !== 'submit') || kid.getAttribute('role') === 'radio')
+            && kids.every((kid) => { const t = squash(kid.textContent, 60); return t.length > 0 && t.length <= 40; })) {
+          const title = cleanLabel(box.getAttribute('aria-label') || shortTitleBefore(box));
+          if (!title.text) continue;
+          const picked = kids.find((kid) => kid.matches(CHOSEN) || kid.getAttribute('aria-checked') === 'true');
+          box.setAttribute(WIDGET_MARK, 'buttons');
+          found.push({ ref: refFor(box, 'f'), kind: 'radio', filled: Boolean(picked), label: title.text, required: title.star,
+            options: kids.map((kid) => squash(kid.textContent, 80)), hint: '', chosen: picked ? squash(picked.textContent, 80) : '' });
+          continue;
+        }
+        // A label followed by a box whose first child is the button that opens the list.
+        const trigger = kids[0];
+        const label = box.previousElementSibling;
+        if (!trigger || trigger.tagName !== 'BUTTON' || trigger.disabled || !label || label.tagName !== 'LABEL' || label.querySelector(CONTROLS)) continue;
+        const title = cleanLabel(label.textContent);
+        const shown = squash(trigger.textContent, 80);
+        if (!title.text) continue;
+        const options = [...box.querySelectorAll('button')].filter((button) => button !== trigger && !trigger.contains(button)).map(optionTitle).filter(Boolean);
+        const picked = shown && shown !== title.text && !CHOICE_PLACEHOLDER.test(shown) ? shown : '';
+        trigger.setAttribute(WIDGET_MARK, 'dropdown');
+        found.push({ ref: refFor(trigger, 'f'), kind: 'select', filled: Boolean(picked), label: title.text, required: title.star,
+          options: [...new Set(options)].slice(0, 40), hint: '', chosen: picked });
+      }
+    }
+    return found;
+  }
   const DROP_ZONE = '.fileSelector, .dropzone, [class*=dropzone], [class*=drop-zone], [class*=file-drop], [class*=upload-area]';
   const FIELD_GROUP = '.formio-component, .form-group, .form-item, .field, .ant-form-item';
   // Form.io lists uploaded files as rows under a "file name / size" header row; dropzone adds previews.
@@ -360,7 +437,7 @@
         const group = el.name ? [...document.querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)] : [el];
         const fieldset = el.closest('fieldset');
         const legend = fieldset && fieldset.querySelector('legend');
-        const { text, star } = cleanLabel(legend ? legend.textContent : nearestLabel(el) || el.name);
+        const { text, star } = cleanLabel(legend ? legend.textContent : nearestLabel(el) || groupTitle(group) || el.name);
         if (PAGE_SURVEY.test(text)) continue;
         const options = group.map(optionLabel).filter(Boolean).slice(0, 40);
         // A lone radio (each one has its own name, or the group label is missing) reads as a checkbox-like choice.
@@ -425,7 +502,11 @@
     const forms = new Set(owners.filter(Boolean));  // controls outside any <form> are always kept
     const trimmed = forms.size > 1 && requiredForms.size > 0
       ? fields.filter((_, i) => !owners[i] || requiredForms.has(owners[i])) : fields;
-    const withZones = trimmed.concat(collectDropZones(60 - trimmed.length));
+    const withChoices = trimmed.concat(collectChoiceWidgets(60 - trimmed.length));
+    const withZones = withChoices.concat(collectDropZones(60 - withChoices.length));
+    // In the order the user meets them on the page, whichever way each one was found.
+    const at = (field) => byRef(field.ref);
+    withZones.sort((a, b) => (at(a) && at(b) && at(a) !== at(b) ? (at(a).compareDocumentPosition(at(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1) : 0));
     return withZones.concat(collectMaps(60 - withZones.length));
   }
 
@@ -592,9 +673,42 @@
   // user presses the button for that field. Passwords, files and checkboxes are refused.
   // options.onlyEmpty: leave a field alone if it already holds something (used by "fill all").
   // options.quiet: do not scroll to and flash each field.
+  function fillWidget(el, text, options) {
+    const wanted = squash(text, 80);
+    if (el.getAttribute(WIDGET_MARK) === 'buttons') {
+      const kids = [...el.children];
+      if (options.onlyEmpty && kids.some((kid) => kid.matches(CHOSEN) || kid.getAttribute('aria-checked') === 'true')) return { ok: false, reason: 'already_filled' };
+      const button = kids.find((kid) => squash(kid.textContent, 80) === wanted);
+      if (!button) return { ok: false, reason: 'option_not_found' };
+      button.click();
+      return { ok: true };
+    }
+    // A button that opens a list: open it, press the matching choice, as the user would.
+    const box = el.parentElement;
+    const shown = squash(el.textContent, 80);
+    const label = box.previousElementSibling ? cleanLabel(box.previousElementSibling.textContent).text : '';
+    if (options.onlyEmpty && shown && shown !== label && !CHOICE_PLACEHOLDER.test(shown)) return { ok: false, reason: 'already_filled' };
+    const choose = () => [...box.querySelectorAll('button')].find((button) => button !== el && !el.contains(button) && optionTitle(button) === wanted);
+    return new Promise((resolve) => {
+      const ready = choose();
+      if (!ready) el.click();
+      setTimeout(() => {
+        const button = ready || choose();
+        if (!button) { if (!ready) el.click(); resolve({ ok: false, reason: 'option_not_found' }); return; }
+        button.click();
+        resolve({ ok: true });
+      }, ready ? 0 : 400);
+    });
+  }
+
   function fill(ref, value, options = {}) {
     const el = byRef(ref);
     if (!el) return { ok: false, reason: 'not_found' };
+    if (el.hasAttribute(WIDGET_MARK)) {
+      const done = fillWidget(el, String(value || ''), options);
+      const show = (result) => { if (result.ok && !options.quiet) highlight(ref); return result; };
+      return done && typeof done.then === 'function' ? done.then(show) : show(done);
+    }
     const kind = kindOf(el);
     if (['password', 'file', 'checkbox'].includes(kind) || isMap(el) || !el.matches(CONTROLS)) return { ok: false, reason: 'not_allowed' };
     if (options.onlyEmpty) {
@@ -633,7 +747,14 @@
     try {
       if (message.type === 'wajhah:snapshot') respond({ ok: true, snapshot: snapshot() });
       else if (message.type === 'wajhah:highlight') respond({ ok: highlight(message.ref) });
-      else if (message.type === 'wajhah:fill') respond(fill(message.ref, message.value, { onlyEmpty: message.onlyEmpty === true, quiet: message.quiet === true }));
+      else if (message.type === 'wajhah:fill') {
+        const result = fill(message.ref, message.value, { onlyEmpty: message.onlyEmpty === true, quiet: message.quiet === true });
+        if (result && typeof result.then === 'function') {
+          result.then(respond, () => respond({ ok: false, reason: 'error' }));
+          return true; // the answer comes once the list has opened
+        }
+        respond(result);
+      }
       else respond({ ok: false, reason: 'unknown_message' });
     } catch (error) {
       respond({ ok: false, reason: 'error' });

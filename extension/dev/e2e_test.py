@@ -407,6 +407,37 @@ def main():
             guide.close()
             trip.close()
 
+            # --- choices drawn with buttons, as on investsaudi.sa: read as choice fields and chosen on «عبّئ» ----------
+            btn = context.new_page()
+            btn.goto('http://127.0.0.1:8765/mock-buttons.html')
+            btn.wait_for_timeout(300)
+            btn_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-buttons.html'}))[0].id")
+            btn_read = lambda: worker.evaluate("async (id) => (await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})).snapshot", btn_tab)['fields']
+            btn_fields = btn_read()
+            by_label = {f['label']: f for f in btn_fields}
+            check('buttons: a row of choice buttons is a choice field titled by the line before it',
+                  by_label.get('Reason For Contact', {}).get('kind') == 'radio' and by_label['Reason For Contact'].get('options') == ['Complaint', 'Inquiry'], str(by_label.get('Reason For Contact')))
+            check('buttons: a button that opens a list is a list field', by_label.get('Select Category', {}).get('kind') == 'select', str(by_label.get('Select Category')))
+            check('buttons: a disabled list is not a field', 'Select Sub-Category' not in by_label, str(list(by_label)))
+            check('buttons: a radio group is titled by the line before it, not by its internal name',
+                  by_label.get('Select Investment Type', {}).get('options') == ['Local Investment', 'Foreign Investment'] and 'investmentType' not in by_label, str(list(by_label)))
+            check('buttons: an upload box takes its own heading, and a «*» in the text before it does not make it required',
+                  by_label.get('Upload File', {}).get('kind') == 'file' and by_label['Upload File'].get('required') is False, str([f for f in btn_fields if f['kind'] == 'file']))
+            check('buttons: a checkbox takes the words after its label, not the reCAPTCHA notice', any(f['kind'] == 'checkbox' and f['label'].startswith('I agree') for f in btn_fields), str([f['label'] for f in btn_fields if f['kind'] == 'checkbox']))
+            check('buttons: fields come in page order', [f['label'] for f in btn_fields].index('Reason For Contact') < [f['label'] for f in btn_fields].index('Enter Message'), str([f['label'] for f in btn_fields]))
+            btn.click('#categoryButton')
+            btn.wait_for_timeout(300)
+            check('buttons: the list\'s choices are read while it is open', next(f for f in btn_read() if f['label'] == 'Select Category')['options'] == ['Technical Issues', 'Service Quality', 'Other Complaints'])
+            btn.click('#categoryButton')
+            fill_btn = lambda label, value: worker.evaluate("async ([id, ref, value]) => await chrome.tabs.sendMessage(id, {type: 'wajhah:fill', ref, value})",
+                                                            [btn_tab, next(f['ref'] for f in btn_read() if f['label'] == label), value])
+            check('buttons: «عبّئ» presses the matching choice button', fill_btn('Reason For Contact', 'Inquiry') == {'ok': True} and btn.inner_text('#reason .on') == 'Inquiry')
+            check('buttons: «عبّئ» opens the list and picks the matching choice', fill_btn('Select Category', 'Service Quality') == {'ok': True} and btn.inner_text('#categoryButton') == 'Service Quality'
+                  and next(f for f in btn_read() if f['label'] == 'Select Category').get('filled') is True)
+            check('buttons: a choice the list does not have is refused', fill_btn('Reason For Contact', 'Something else') == {'ok': False, 'reason': 'option_not_found'})
+            check('buttons: nothing was submitted', btn.inner_text('#sent') == '')
+            btn.close()
+
             # --- a real Form.io form (the library e.gmedia.gov.sa runs): its map, and choosing in its lists ----------
             worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: false, shareStructure: true }); }")
             fio = context.new_page()

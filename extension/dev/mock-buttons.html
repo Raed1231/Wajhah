@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Contact Us (buttons)</title>
+<style>.on { background: #814a98; color: #fff; } .off { background: #f5f5f5; } button { margin: 2px; }</style></head>
+<body>
+  <!-- Like investsaudi.sa/contact-us (28 Nov 2026): choices drawn with buttons, titles in plain text before them. -->
+  <form id="contact" onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
+    <div>
+      <h2>Contact Us</h2>
+      <p>Select Investment Type</p>
+      <div><label><div><input type="radio" name="investmentType" value="local"><span>Local Investment</span></div></label>
+           <label><div><input type="radio" name="investmentType" value="foreign"><span>Foreign Investment</span></div></label></div>
+      <div>
+        <input type="text" placeholder="Subject">
+        <p>Reason For Contact</p>
+        <div id="reason"><button type="button" class="on">Complaint</button><button type="button" class="off">Inquiry</button></div>
+        <div>
+          <div><label>Select Category</label><div id="category"><button type="button" id="categoryButton"><span>Select Category</span></button></div></div>
+          <div><label>Select Sub-Category</label><div><button type="button" disabled><span>No sub-category required</span></button></div></div>
+        </div>
+        <div><p>Your Message</p><span>* Kindly do not share any sensitive data</span></div>
+        <textarea placeholder="Enter Message"></textarea>
+        <div><div><h3>Upload File</h3><span>Please refrain from uploading files with sensitive information.</span></div>
+          <p>Maximum file size allowed is 9MB.</p><input type="file" hidden><button type="button">Browse Files</button></div>
+        <p>This site is protected by recaptcha and the Google Privacy Policy and Terms of Services</p>
+        <div><label><input type="checkbox"><div></div></label><p>I agree to Invest Saudi Term &amp; Conditions</p></div>
+        <button type="submit">Submit</button>
+      </div>
+    </div>
+  </form>
+  <p id="sent"></p>
+  <script>
+    const reason = document.getElementById('reason');
+    reason.addEventListener('click', (event) => {
+      if (event.target.tagName !== 'BUTTON') return;
+      for (const button of reason.children) button.className = button === event.target ? 'on' : 'off';
+    });
+    const box = document.getElementById('category');
+    const trigger = document.getElementById('categoryButton');
+    const choices = [['Technical Issues', 'Bugs or errors on the platform.'], ['Service Quality', 'MISA services or personnel.'], ['Other Complaints', 'Anything else.']];
+    trigger.addEventListener('click', () => {
+      const panel = box.querySelector('.panel');
+      if (panel) { panel.remove(); return; }
+      // Like the real list: its choices are drawn only while it is open.
+      const list = document.createElement('div');
+      list.className = 'panel';
+      list.innerHTML = choices.map(([title, about]) => `<div><button type="button"><div><div>${title}</div><div>${about}</div></div></button></div>`).join('');
+      list.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        trigger.querySelector('span').textContent = button.firstElementChild.firstElementChild.textContent;
+        list.remove();
+      });
+      box.append(list);
+    });
+  </script>
+</body>
+</html>
