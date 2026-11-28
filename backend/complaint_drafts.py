@@ -164,6 +164,9 @@ def form_notes(service_id, draft, ar=True):
             notes.append(f"ستختار «{field['label']}» من: {'، '.join(field['options'][:8])}." if ar else f"You will pick \"{field['label']}\" from: {', '.join(field['options'][:8])}.")
         elif field['kind'] == 'select' and field['required']:
             notes.append(f"ستختار {q(field['label'])} من قائمة في النموذج." if ar else f"You will pick {q(field['label'])} from a list on the form.")
+    # Lists whose pick brings up more fields: what each known pick asks for, so the user can prepare.
+    from observations import branch_lines
+    notes.extend(line.strip() for line in branch_lines(fields, 'ar' if ar else 'en'))
     ready = [field['label'] for field in fields if field['required'] and field not in subjects
              and field['kind'] in ('text', 'date', 'tel', 'email', 'number', 'other')]
     if ready:

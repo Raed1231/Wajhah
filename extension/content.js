@@ -344,9 +344,10 @@
         const options = group.map(optionLabel).filter(Boolean).slice(0, 40);
         // A lone radio (each one has its own name, or the group label is missing) reads as a checkbox-like choice.
         const lone = options.length === 1 && (!text || text === el.name);
+        const picked = group.find((r) => r.checked);
         fields.push({
-          ...base, label: lone ? options[0] : text, required: el.required || star, filled: group.some((r) => r.checked),
-          options: lone ? [] : options, hint: '',
+          ...base, label: lone ? options[0] : text, required: el.required || star, filled: Boolean(picked),
+          options: lone ? [] : options, hint: '', chosen: picked && !lone ? optionLabel(picked) : '',
         });
         owners.push(el.form || null);
         continue;
@@ -375,6 +376,10 @@
           if (!field.options.length) field.options = widgetOptions(el);
         }
       }
+      // Which choice of a list is picked. It stays in the browser: the panel removes it before sending and only
+      // names it, with sharing on, as "picking X here brings up these fields" (see branchFor in sidepanel.js).
+      if (kind === 'select') field.chosen = field.filled ? squash(String((el.selectedOptions[0] || {}).textContent || '').replace(/<[^>]*>/g, ' '), 80) : '';
+      if (kind === 'checkbox') field.chosen = el.checked ? 'نعم' : '';
       if (el.maxLength > 0 && el.maxLength < 100000) field.max_length = el.maxLength;
       fields.push(field);
       owners.push(el.form || null);

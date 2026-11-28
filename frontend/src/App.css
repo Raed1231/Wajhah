@@ -212,6 +212,7 @@ summary > span::before { content: '('; } summary > span::after { content: ')'; }
 /* the form as extension users saw it */
 .observed-form { margin-block-start: 16px; padding: 14px 16px; border: 1px solid var(--primary-line); border-radius: 6px; background: var(--primary-tint); }
 .observed-form h3 { font-size: 15px; font-weight: 700; color: var(--primary-dark); }
+.observed-branches { margin-block-start: 4px; padding-inline-start: 18px; font-size: 12.5px; list-style: '↳ '; }
 .observed-form h4 { margin-block-start: 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .observed-form ul { margin: 2px 0 0; padding-inline-start: 18px; font-size: 14px; line-height: 1.85; }
 .observed-route { margin-block-start: 6px; font-size: 14px; color: var(--ink-2); }

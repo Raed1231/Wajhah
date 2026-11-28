@@ -123,6 +123,23 @@ opening the form), the 5 tabs, two lists opened and closed with Escape. Nothing 
 - Not yet proven: the installed extension after these fixes (owner must reload it), the panel UI itself on
   the real site (only the owner can see it).
 
+### Form branches (28 Nov, owner's design)
+The knowledge base now keeps each form as a tree: "picking «فرد» in «نوع المخالف» brings up رقم الهوية…".
+- Reader (`content.js`) notes `chosen` for lists; it never leaves the browser as part of the page (`withoutPicks`
+  in `sidepanel.js`). With sharing on, `branchFor` reports `{section, control, option, adds}` when exactly one list
+  changed its pick since the last look at that section and the fields changed. Lists about the person (gender,
+  nationality, marital status, religion, age, birth date) are never named; a pick that changes nothing is not sent.
+- Server (`observations.py`, schema 3, table `branches`) keeps a branch only if the page backs it (a real list,
+  one of its real choices, fields on the page), behind the same MIN_CONTRIBUTORS. A section keeps one base shape:
+  fields a pick brings up and choices that only show while a list is open no longer make "versions".
+  Untagged branches/choices serve the tagged form of the same page.
+- Shown in `describe()` (chat + model hint), the draft notes, and the site's observed form (nested, with the
+  picks nobody has tried yet). Consent text updated and CONSENT_VERSION = 2 (users are asked again); privacy draft updated.
+- Real KB cleaned: backup in `_backups/observations-2026-11-28-before-branches.sqlite3`; rows with the owner's
+  picks or the "false" box removed; turned into two branches (فرد → 6 fields, التراخيص → التصنيف الفرعي).
+- Next: a mapping session with the owner per authority (he picks each choice, never «حفظ»/«تقديم»); Claude checks
+  the tree after each pick and lists what is still unknown. Not proven yet with the installed extension.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

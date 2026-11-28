@@ -303,12 +303,16 @@ export function normalizeGuidance(payload, expectedServiceId, expectedLanguage) 
 function observedForm(value) {
   if (!value || typeof value !== 'object' || !Array.isArray(value.fields) || !Array.isArray(value.route)) return null
   const text = (item, max = 200) => typeof item === 'string' && item.trim() ? item.slice(0, max) : ''
-  const fields = value.fields.slice(0, 60).filter((field) => field && typeof field === 'object' && text(field.label)).map((field) => ({
+  const readFields = (list, depth) => list.slice(0, 60).filter((field) => field && typeof field === 'object' && text(field.label)).map((field) => ({
     label: text(field.label), kind: text(field.kind, 20), required: field.required === true,
     max_length: Number.isSafeInteger(field.max_length) && field.max_length > 0 ? field.max_length : null,
     options: Array.isArray(field.options) ? field.options.map((option) => text(option, 80)).filter(Boolean).slice(0, 12) : [],
     section: text(field.section, 80),
+    // What each pick of this list brings up, nested a few levels at most.
+    branches: depth < 3 && Array.isArray(field.branches) ? field.branches.filter((branch) => branch && text(branch.option, 80) && Array.isArray(branch.adds))
+      .slice(0, 12).map((branch) => ({ option: text(branch.option, 80), adds: readFields(branch.adds, depth + 1) })) : [],
   }))
+  const fields = readFields(value.fields, 0)
   if (!fields.length) return null
   const sections = Array.isArray(value.sections) ? value.sections.map((name) => text(name, 80)).filter(Boolean).slice(0, 12) : []
   return {

@@ -321,7 +321,8 @@ def observed_form(service_id: str) -> dict | None:
         'sections': form.get('sections') or [],
         'fields': [{'label': field['label'], 'kind': field['kind'], 'required': field['required'], 'max_length': field['max_length'],
                     'section': field.get('section') or '',
-                    'options': [option for option in field['options'] if not observations._PLACEHOLDER.match(option)][:12]}
+                    'options': [option for option in field['options'] if not observations._PLACEHOLDER.match(option)][:12],
+                    'branches': field.get('branches', [])}
                    for field in form['fields']],
         'last_seen': form['last_seen'], 'observations': form['observations'], 'contributors': form['contributors'],
     }

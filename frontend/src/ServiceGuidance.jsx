@@ -7,6 +7,20 @@ function SourceLinks({ ids, sources, url, t }) {
   return <p className="guidance-source-links"><span>{t.verificationVerified}:</span>{links.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer" dir="auto">{source.title}</a>)}{url && <a href={url} target="_blank" rel="noopener noreferrer">{t.guidanceChannel}</a>}</p>
 }
 
+// "If you pick «فرد»: it also asks for …", for each pick seen, and the picks nobody has tried yet.
+function Branches({ field, t }) {
+  if (!field.branches.length) return null
+  const known = new Set(field.branches.map((branch) => branch.option))
+  const unknown = field.options.filter((option) => !known.has(option))
+  return <ul className="observed-branches">
+    {field.branches.map((branch) => <li key={branch.option}>{t.observedIfPick} «<bdi>{branch.option}</bdi>»: {branch.adds.length
+      ? <>{t.observedAlsoAsks} <span dir="auto">{branch.adds.map((add) => add.label + (add.required ? ' *' : '')).join('، ')}</span>
+        {branch.adds.map((add) => <Branches key={add.label} field={add} t={t} />)}</>
+      : t.observedNothingMore}</li>)}
+    {unknown.length > 0 && <li className="observed-detail">{t.observedUnknown}: <span dir="auto">{unknown.map((option) => `«${option}»`).join('، ')}</span></li>}
+  </ul>
+}
+
 function ObservedForm({ form, t }) {
   const required = form.fields.filter((field) => field.required)
   const optional = form.fields.filter((field) => !field.required)
@@ -14,7 +28,8 @@ function ObservedForm({ form, t }) {
   const describe = (field) => <li key={`${field.section}|${field.label}`}><span dir="auto">{field.label}</span>
     {sectioned && field.section && <span className="observed-detail"> · <bdi>{field.section}</bdi></span>}
     {field.options.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.options.join('، ')}</span></span>}
-    {field.max_length && <span className="observed-detail"> · {field.max_length} {t.observedMax}</span>}</li>
+    {field.max_length && <span className="observed-detail"> · {field.max_length} {t.observedMax}</span>}
+    <Branches field={field} t={t} /></li>
   return <section className="observed-form" aria-labelledby="observed-heading">
     <h3 id="observed-heading">{t.observedTitle}</h3>
     {form.route.length > 0 && <p className="observed-route">{t.observedRoute}: {form.route.map((step, index) => <span key={index}>{index > 0 && ' ← '}«<bdi>{step}</bdi>»</span>)}</p>}

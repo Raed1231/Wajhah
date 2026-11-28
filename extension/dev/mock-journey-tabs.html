@@ -15,7 +15,14 @@
     <form onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
       <div class="tab-pane active" id="first">
         <label for="t_name">اسم المخالف</label><input id="t_name"><br>
-        <label for="t_account">حساب المخالف</label><input id="t_account">
+        <label for="t_account">حساب المخالف</label><input id="t_account"><br>
+        <!-- Like e.gmedia.gov.sa (Form.io): picking a type adds that type's fields to the page, and removes the other's. -->
+        <label for="t_type">نوع المخالف *</label>
+        <select id="t_type" required><option value="">اختر</option><option>فرد</option><option>منشأة</option></select>
+        <div id="t_type_fields"></div>
+        <label for="t_gender">جنس المخالف</label>
+        <select id="t_gender"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select>
+        <div id="t_gender_fields"></div>
       </div>
       <div class="tab-pane" id="classification">
         <label for="t_cat">التصنيف الرئيسي *</label>
@@ -67,6 +74,17 @@
     <p id="sent"></p>
   </main>
   <script>
+    const DEPENDENT = {
+      t_type: { 'فرد': '<label for="t_pid">رقم هوية المخالف</label><input id="t_pid">',
+                'منشأة': '<label for="t_cname">اسم المنشأة</label><input id="t_cname"><label for="t_cr">السجل التجاري</label><input id="t_cr">' },
+      t_gender: { 'أنثى': '<label for="t_extra">ملاحظة إضافية</label><input id="t_extra">' },
+    };
+    for (const id of Object.keys(DEPENDENT)) {
+      document.getElementById(id).addEventListener('change', (event) => {
+        const select = event.target;
+        document.getElementById(id + '_fields').innerHTML = DEPENDENT[id][select.options[select.selectedIndex].text] || '';
+      });
+    }
     document.getElementById('lazy_list').addEventListener('click', () => {
       const list = document.getElementById('lazy_options');
       document.getElementById('lazy_dropdown').style.visibility = 'visible'; // stays drawn after closing, as on the real site

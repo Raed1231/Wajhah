@@ -42,7 +42,7 @@
 - عنوان الصفحة **بدون** ما بعد علامتي ؟ و#.
 - نص شكواك في خانة الإضافة، وسؤالك إن سألت، وفئتك إن اخترتها.
 
-**ما لا يُرسل:** ما كتبته داخل حقول نموذج الجهة، وكلمات المرور، والملفات.
+**ما لا يُرسل:** ما كتبته داخل حقول نموذج الجهة، وما اخترته من القوائم (إلا ما في الفقرة 3 إذا فعّلت «ساعد غيرك»)، وكلمات المرور، والملفات.
 
 **الحجب التلقائي قبل الإرسال:** تُحجب من نصوص الصفحة الأرقام الطويلة (8 أرقام فأكثر: هوية، جوال، آيبان)، والبريد الإلكتروني.
 **لا يمكن حجب الأسماء**: قد يظهر اسمك إذا كانت الصفحة تعرضه بعد تسجيل الدخول.
@@ -58,6 +58,9 @@
 إذا فعّلته، تحفظ وجهة **شكل** صفحات نموذج الجهة ليُرشَد غيرك بشكل أدق: عناوين الحقول وأنواعها وهل هي إلزامية، وخيارات القوائم،
 وأسماء أقسام النموذج، وعنوان الصفحة بدون ؟ و#، والزر الذي ضغطته للوصول من صفحة إلى التي بعدها.
 
+- إذا اخترت من قائمة فظهرت حقول جديدة، يُرسل ويُحفظ **الخيار الذي اخترته في تلك القائمة وأسماء الحقول التي ظهرت** (مثل: «فرد» في «نوع المخالف» يطلب «رقم الهوية»)،
+  لتعرف وجهة مسبقًا ما يطلبه كل خيار. لا يُرسل الخيار إذا لم يغيّر النموذج، ولا يُرسل أبدًا من القوائم الشخصية (الجنس، الجنسية،
+  الحالة الاجتماعية، الديانة، العمر).
 - **لا يُحفظ أبدًا** ما كتبته في الحقول، ولا نص شكواك، ولا سؤالك.
 - بدل الرقم العشوائي للتثبيت يُحفظ **رمز مشتق منه بمفتاح سري** (hash)، فقط لنعرف أن أكثر من مستخدم رأى الشكل نفسه. لا يرتبط
   هذا الرمز باسمك ولا بحسابك.
@@ -101,11 +104,13 @@ anything for you.**
 - **Extension:** runs only on the covered authorities' sites and the Wajhah site. After your consent, when you press «حلّل» (or
   automatically on a new page after the first analysis), it sends field labels and types, required/filled flags (never values), list
   choices, visible headings, button/link/alert texts, the page address without query or fragment, and your complaint text and
-  question. It never sends what you typed into the form, passwords or files. Long numbers (8+ digits) and e-mail addresses are masked
+  question. It never sends what you typed into the form, your list picks (except as below), passwords or files. Long numbers (8+ digits) and e-mail addresses are masked
   first; **names cannot be masked**. It fills a field only when you press a button, never personal fields, passwords or attachments,
   and never presses submit or save.
 - **"Help others" (opt-in, off by default):** stores the form's *shape* only (labels, types, required flags, choices, section names,
   page address, the link pressed to get there) with a keyed hash of a random install id — never your input, complaint or question.
+  When picking a list choice brings up new fields, that choice and the new fields' labels are kept, so Wajhah knows what each choice
+  asks for; never for lists about you (gender, nationality, marital status, religion, age).
   Shown to others only after several different installs saw it. Not linked to you, so contributions cannot be singled out for deletion.
 - **Logs:** request id, path, status, timings and AI attempt count; no complaint or page content. IP addresses are used in memory for
   rate limiting only. The hosting provider may keep its own logs.

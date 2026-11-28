@@ -330,6 +330,95 @@ class ServiceTags(Store):
         self.assertEqual([field['label'] for field in other['fields']], ['اسم اللعبة'])
 
 
+BASE = [{'ref': 'f1', 'label': 'نوع المخالف', 'kind': 'select', 'required': True, 'filled': False, 'options': ['منشأة', 'فرد']},
+        {'ref': 'f2', 'label': 'جنس المخالف', 'kind': 'select', 'required': False, 'filled': False, 'options': ['ذكر', 'أنثى']}]
+PERSON = [{'ref': 'f3', 'label': 'رقم الهوية', 'kind': 'text', 'required': False, 'filled': False},
+          {'ref': 'f4', 'label': 'تاريخ الميلاد', 'kind': 'text', 'required': True, 'filled': False}]
+
+
+class Branches(Store):
+    """Which pick brings up which fields, so Wajhah can say it before the user opens the form."""
+
+    def visit(self, fields, branch=None, who='install-aaaaaaaaaaaaaaaa', name='بيانات أولية'):
+        observations.record(tab(name, fields), {'page_type': 'TARGET_FORM'}, who, None, '', branch)
+
+    def first(self):
+        return observations.form_knowledge({'e.gmedia.gov.sa'})['form']
+
+    def test_a_pick_is_kept_with_the_fields_it_brings_up_and_the_section_keeps_one_shape(self):
+        self.visit(BASE)
+        self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})
+        form = self.first()
+        self.assertEqual([field['label'] for field in form['fields']], ['نوع المخالف', 'جنس المخالف'])
+        kind = form['fields'][0]
+        self.assertEqual([(b['option'], [a['label'] for a in b['adds']]) for b in kind['branches']], [('فرد', ['رقم الهوية', 'تاريخ الميلاد'])])
+        self.assertEqual(form['versions'], 1)  # picking did not make a second version of the section
+        text = observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'}))
+        self.assertIn('إذا اخترت في «نوع المخالف»: «فرد» يطلب أيضًا: رقم الهوية، تاريخ الميلاد', text)
+        self.assertIn('لم يُعرف بعد ما يطلبه: «منشأة»', text)
+
+    def test_fields_seen_before_their_branch_was_known_move_under_it(self):
+        self.visit(BASE + PERSON)  # the user picked before the panel had seen the section
+        self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})
+        self.assertEqual([field['label'] for field in self.first()['fields']], ['نوع المخالف', 'جنس المخالف'])
+
+    def test_branches_the_page_does_not_back_are_not_kept(self):
+        cases = {
+            'personal list': {'control': 'جنس المخالف', 'option': 'أنثى', 'adds': ['رقم الهوية']},
+            'not a choice of the list': {'control': 'نوع المخالف', 'option': 'محمد العتيبي', 'adds': ['رقم الهوية']},
+            'not a list': {'control': 'رقم الهوية', 'option': 'فرد', 'adds': []},
+            'unknown list': {'control': 'شيء آخر', 'option': 'فرد', 'adds': []},
+        }
+        for name, branch in cases.items():
+            with self.subTest(name):
+                self.visit(BASE + PERSON, {'section': 'بيانات أولية', **branch})
+                rows = sqlite3.connect(self.path).execute('SELECT control, option FROM branches').fetchall()
+                self.assertEqual(rows, [])
+        raw = self.path.read_bytes().decode('utf-8', 'ignore')
+        self.assertNotIn('محمد العتيبي', raw)
+
+    def test_a_pick_that_brings_up_nothing_is_kept_as_such(self):
+        self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})
+        self.visit(BASE, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'منشأة', 'adds': []})
+        kind = self.first()['fields'][0]
+        self.assertEqual([(b['option'], len(b['adds'])) for b in kind['branches']], [('منشأة', 0), ('فرد', 2)])
+        self.assertIn('«منشأة» لا يطلب شيئًا إضافيًا', observations.describe(observations.form_knowledge({'e.gmedia.gov.sa'})))
+
+    def test_a_branch_needs_enough_installs_like_everything_else(self):
+        with patch.object(observations, 'MIN_CONTRIBUTORS', 2):
+            for who in ('install-aaaaaaaaaaaaaaaa', 'install-bbbbbbbbbbbbbbbb'):
+                self.visit(BASE, who=who)
+            self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية']})
+            self.assertNotIn('branches', self.first()['fields'][0])
+
+    def test_a_list_with_choices_only_while_open_keeps_one_shape(self):
+        self.visit(BASE)
+        closed = [{**BASE[0], 'options': []}, BASE[1]]  # a Choices.js list after a pick: its choices are not drawn
+        self.visit(closed)
+        form = self.first()
+        self.assertEqual(form['versions'], 1)
+        self.assertEqual(form['fields'][0]['options'], ['منشأة', 'فرد'])
+
+    def test_branches_learnt_without_a_hand_off_still_serve_the_tagged_form(self):
+        # 28 Nov: the form was tagged svc.media.report on an earlier visit; today the owner opened it directly.
+        observations.record(tab('بيانات أولية', BASE), {'page_type': 'TARGET_FORM'}, 'install-aaaaaaaaaaaaaaaa', None, 'svc.media.report')
+        self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية']})
+        form = observations.form_knowledge({'e.gmedia.gov.sa'}, 'svc.media.report')['form']
+        self.assertEqual(form['service_id'], 'svc.media.report')
+        self.assertEqual(form['fields'][0]['branches'][0]['option'], 'فرد')
+
+    def test_the_site_and_the_draft_show_the_branches(self):
+        self.visit(BASE)
+        self.visit(BASE + PERSON, {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم الهوية', 'تاريخ الميلاد']})
+        import complaint_drafts
+        import service_guidance
+        with patch.object(service_guidance, 'service_hosts', return_value={'e.gmedia.gov.sa'}):
+            form = service_guidance.observed_form('svc.media.report')
+            notes = complaint_drafts.form_notes('svc.media.report', 'مسودة', True)
+        self.assertEqual(form['fields'][0]['branches'][0]['option'], 'فرد')
+        self.assertTrue(any('«فرد» يطلب أيضًا: رقم الهوية' in note for note in notes), notes)
+
+
 class Migration(unittest.TestCase):
     def test_a_store_from_before_sections_keeps_its_rows(self):
         path = Path(tempfile.mkdtemp()) / 'old.sqlite3'

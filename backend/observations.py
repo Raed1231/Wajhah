@@ -5,6 +5,10 @@ limits, the page title and headings, and which link led to the next page. Never 
 typed, never the complaint text, never the URL query. Contributors are counted through a salted
 hash of a random install id, so the store can tell "three people saw this" without knowing who.
 
+Lists that change the form are kept as a tree: "picking «فرد» in «نوع المخالف» brings up رقم الهوية…".
+The pick is only kept when it changed the form, never for lists about the person (gender, nationality…),
+and only with the same salted hash, so the tree says what the form does, not who picked what.
+
 Text that could be personal (a heading such as "مرحبًا محمد") is only shown to others once
 MIN_CONTRIBUTORS different installs have seen exactly the same text.
 
@@ -56,7 +60,10 @@ def contributor_hash(install_id: str) -> str:
     return hashlib.sha256((SALT + ':' + install_id).encode()).hexdigest()[:32]
 
 
-SCHEMA = 2  # 2: forms split into sections (tabs/steps) and tagged with the Wajhah service
+SCHEMA = 3  # 2: forms split into sections (tabs/steps) and tagged with the Wajhah service; 3: branches
+LIST_KINDS = frozenset({'select', 'radio', 'checkbox'})
+# Lists whose pick says something about the person, not about the form (the panel drops them too).
+PERSONAL_CHOICE = re.compile(r'جنس|الجنسية|الحالة الاجتماعية|ديانة|العمر|تاريخ الميلاد|gender|\bsex\b|nationality|marital|religion|\bage\b', re.I)
 
 
 def _connect() -> sqlite3.Connection:
@@ -67,8 +74,18 @@ def _connect() -> sqlite3.Connection:
     section keeps its own shapes, so moving between tabs is not mistaken for the form changing."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH)
-    if connection.execute('PRAGMA user_version').fetchone()[0] < SCHEMA:
+    version = connection.execute('PRAGMA user_version').fetchone()[0]
+    if version < 2:
         _migrate(connection)
+    if version < 3:
+        connection.executescript('''
+            -- "Picking `option` in the list `control` of this section brought up the fields in `adds`."
+            CREATE TABLE IF NOT EXISTS branches (host TEXT, path TEXT, service_id TEXT, section TEXT, control TEXT,
+                option TEXT, signature TEXT, adds TEXT, contributor TEXT, last_seen TEXT,
+                PRIMARY KEY (host, path, service_id, section, control, option, signature, contributor));
+        ''')
+        connection.execute(f'PRAGMA user_version = {SCHEMA}')
+        connection.commit()
     return connection
 
 
@@ -97,7 +114,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
         connection.execute("INSERT INTO shape_seen_by SELECT host, path, '', '', signature, contributor FROM shape_seen_by_v1")
         connection.execute("INSERT INTO steps SELECT host, path, '', from_host, from_path, came_by, contributor, last_seen FROM steps_v1")
         connection.executescript('DROP TABLE shapes_v1; DROP TABLE shape_seen_by_v1; DROP TABLE steps_v1;')
-    connection.execute(f'PRAGMA user_version = {SCHEMA}')
+    connection.execute('PRAGMA user_version = 2')
     connection.commit()
 
 
@@ -125,7 +142,40 @@ def _signature(structure: dict) -> str:
     return hashlib.sha256(json.dumps(shape, ensure_ascii=False).encode()).hexdigest()[:24]
 
 
-def record(snapshot, result: dict, install_id: str, came_from: dict | None = None, service_id: str = '') -> bool:
+def _known(connection, host, path, service_id, section) -> tuple[dict, set]:
+    """For one section: the choices each list was seen with, and the labels of fields some pick brings up."""
+    choices: dict[tuple, list] = {}
+    for (structure,) in connection.execute('SELECT structure FROM shapes WHERE host=? AND path=? AND service_id=? AND section=? '
+                                           'ORDER BY last_seen DESC', (host, path, service_id, section)):
+        for field in json.loads(structure)['fields']:
+            if field['options']:
+                choices.setdefault((field['label'], field['kind']), field['options'])
+    revealed = set()
+    for (adds,) in connection.execute('SELECT adds FROM branches WHERE host=? AND path=? AND service_id=? AND section=?',
+                                      (host, path, service_id, section)):
+        revealed.update((field['label'], field['kind']) for field in json.loads(adds))
+    return choices, revealed
+
+
+def _checked_branch(branch: dict | None, structure: dict, choices: dict) -> tuple[str, str, list] | None:
+    """The branch the extension reported, if the page backs it: a real list, one of its real choices, fields that
+    are on the page. Lists about the person are never kept."""
+    if not branch:
+        return None
+    fields = {field['label']: field for field in structure['fields']}
+    control = fields.get(branch.get('control', ''))
+    if not control or control['kind'] not in LIST_KINDS or PERSONAL_CHOICE.search(control['label']):
+        return None
+    option = branch.get('option', '')
+    known = control['options'] or choices.get((control['label'], control['kind']), [])
+    if not (option in known or (control['kind'] == 'checkbox' and option == 'نعم')):
+        return None
+    adds = [fields[label] for label in dict.fromkeys(branch.get('adds') or []) if label in fields and label != control['label']]
+    return control['label'], option, adds
+
+
+def record(snapshot, result: dict, install_id: str, came_from: dict | None = None, service_id: str = '',
+           branch: dict | None = None) -> bool:
     """Note one visit. Never raises: the guide must work even when this cannot."""
     if not ENABLED or not install_id:
         return False
@@ -137,11 +187,26 @@ def record(snapshot, result: dict, install_id: str, came_from: dict | None = Non
     structure['section'] = section
     pressable = {item.ref: item.text for item in (*snapshot.buttons, *snapshot.targets)}
     structure['next_click'] = pressable.get(result.get('highlight_ref') or '', '') if result.get('page_type') == 'NAVIGATION' else ''
-    signature, who, now = _signature(structure), contributor_hash(install_id), _now()
+    who, now = contributor_hash(install_id), _now()
     previous = page_key(came_from['url']) if came_from and came_from.get('url') else None
-    where = (*key, service_id or '', section, signature)
     try:
         with _lock, _connect() as connection:
+            choices, revealed = _known(connection, *key, service_id or '', section)
+            picked = _checked_branch(branch, structure, choices)
+            if picked:
+                revealed.update((field['label'], field['kind']) for field in picked[2])
+            # The section's own shape: without the fields a pick brought up (those live in the branch), and with
+            # the choices of lists that only show them while open, so neither splits one form into "versions".
+            structure['fields'] = [field if field['options'] or field['kind'] not in LIST_KINDS
+                                   else {**field, 'options': choices.get((field['label'], field['kind']), [])}
+                                   for field in structure['fields'] if (field['label'], field['kind']) not in revealed]
+            signature = _signature(structure)
+            where = (*key, service_id or '', section, signature)
+            if picked:
+                adds = json.dumps(picked[2], ensure_ascii=False)
+                connection.execute('INSERT OR REPLACE INTO branches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                   (*key, service_id or '', section, picked[0], picked[1],
+                                    hashlib.sha256(adds.encode()).hexdigest()[:24], adds, who, now))
             known = connection.execute('SELECT 1 FROM shapes WHERE host=? AND path=? AND service_id=? AND section=? AND signature=?', where).fetchone()
             if known:
                 # The same form again: nothing new to keep, only that it is still there.
@@ -212,13 +277,29 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
     # visit that did not open it must not hide choices an earlier visit read: take them from the newest
     # version of the same section that has them.
     known_choices: dict[tuple, list] = {}
-    for row in rows:  # newest first
+    # Rows of this service first, then untagged ones (the same page reached without a hand-off from Wajhah).
+    untagged = _query("SELECT section, structure FROM shapes WHERE host=? AND path=? AND service_id='' ORDER BY last_seen DESC",
+                      (host, path)) if service_id else []
+    for row in [*rows, *untagged]:  # newest first
         for field in json.loads(row['structure'])['fields']:
             if field['options']:
                 known_choices.setdefault((row['section'], field['label'], field['kind']), field['options'])
+    # What each pick brings up, as enough installs reported it: the newest version per list and choice.
+    tree: dict[tuple, dict] = {}
+    for row in _query('SELECT section, control, option, adds, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM branches '
+                      "WHERE host=? AND path=? AND service_id IN (?, '') GROUP BY section, control, option, signature HAVING n >= ? "
+                      'ORDER BY MAX(service_id = ?) DESC, seen DESC', (host, path, service_id, MIN_CONTRIBUTORS, service_id)):
+        tree.setdefault((row['section'], row['control']), {}).setdefault(row['option'], json.loads(row['adds']))
+    revealed = {(section, field['label'], field['kind']) for (section, _), picks in tree.items()
+                for adds in picks.values() for field in adds}
     for section in keep:
-        section_fields = [field if field['options'] else {**field, 'options': known_choices.get((section, field['label'], field['kind']), [])}
-                          for field in json.loads(latest[section]['structure'])['fields']]
+        section_fields = []
+        for field in json.loads(latest[section]['structure'])['fields']:
+            if (section, field['label'], field['kind']) in revealed:
+                continue  # seen before its branch was known: it belongs under the pick that brings it up
+            if not field['options']:
+                field = {**field, 'options': known_choices.get((section, field['label'], field['kind']), [])}
+            section_fields.append(_with_branches(field, section, tree))
         name = section if section in safe else ''
         if section and section_fields:
             sections.append(name)
@@ -235,6 +316,41 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
         'first_seen': min(first[section] for section in keep)[:10],
         'versions': max(versions[section] for section in keep),
     }
+
+
+def _with_branches(field: dict, section: str, tree: dict, depth: int = 0) -> dict:
+    """The field with what each of its picks brings up, nested (a pick can bring up another list)."""
+    picks = tree.get((section, field['label']))
+    if not picks or depth > 3:
+        return field
+    order = {option: i for i, option in enumerate(field['options'])}
+    return {**field, 'branches': [{'option': option, 'adds': [_with_branches(add, section, tree, depth + 1) for add in adds]}
+                                  for option, adds in sorted(picks.items(), key=lambda item: order.get(item[0], 99))]}
+
+
+def branch_lines(fields: list, language: str = 'ar', depth: int = 0) -> list[str]:
+    """One line per list whose picks change the form: what each known pick brings up, and what is not known yet."""
+    ar = language == 'ar'
+    lines = []
+    for field in fields:
+        if not field.get('branches'):
+            continue
+        parts = []
+        for branch in field['branches']:
+            names = '، '.join(add['label'] for add in branch['adds']) if ar else ', '.join(add['label'] for add in branch['adds'])
+            if ar:
+                parts.append(f"«{branch['option']}» يطلب أيضًا: {names}" if names else f"«{branch['option']}» لا يطلب شيئًا إضافيًا")
+            else:
+                parts.append(f'"{branch["option"]}" also asks for: {names}' if names else f'"{branch["option"]}" asks for nothing more')
+        known = {branch['option'] for branch in field['branches']}
+        unknown = [option for option in field['options'] if option not in known and not _PLACEHOLDER.match(option)]
+        if unknown:
+            parts.append(('لم يُعرف بعد ما يطلبه: ' if ar else 'not known yet: ') + ('، ' if ar else ', ').join(f'«{o}»' for o in unknown[:6]))
+        indent = '  ' * depth
+        lines.append(indent + (f"إذا اخترت في «{field['label']}»: " if ar else f'If you pick in "{field["label"]}": ') + ('؛ ' if ar else '; ').join(parts))
+        for branch in field['branches']:
+            lines.extend(branch_lines(branch['adds'], language, depth + 1))
+    return lines
 
 
 def form_knowledge(hosts: set[str], service_id: str = '') -> dict | None:
@@ -309,6 +425,7 @@ def describe(knowledge: dict | None, language: str = 'ar') -> str:
         lines.append(('حقول اختيارية: ' if ar else 'Optional fields: ') + '، '.join(optional))
     if lists:
         lines.append(('خيارات القوائم: ' if ar else 'List options: ') + ' | '.join(lists))
+    lines.extend(branch_lines(form['fields'], language))
     lines.append((f"رُصد هذا من استخدام الإضافة (آخر مرة \u2066{form['last_seen']}\u2069، {_times(form['observations'])})، وقد يتغيّر النموذج." if ar else
                   f"Seen through the extension (last on {form['last_seen']}, {form['observations']} times); the form may change."))
     return '\n'.join(lines)

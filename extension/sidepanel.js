@@ -10,7 +10,7 @@ const SUPPORTED_HOSTS = chrome.runtime.getManifest().content_scripts
   .flatMap((entry) => entry.matches.map((pattern) => new URL(pattern.replace('/*', '/')).hostname));
 const BADGES = { FILL: 'اكتب', OPTIONAL: 'اختياري', CHOOSE: 'اختر', ATTACH: 'أرفق', SKIP: 'لا حاجة', USER_ONLY: 'بنفسك' };
 const REQUEST_TIMEOUT_MS = 75000;
-const CONSENT_VERSION = 1; // bump when what is sent changes, so users are asked again
+const CONSENT_VERSION = 2; // bump when what is sent changes, so users are asked again
 const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
 
 const $ = (id) => document.getElementById(id);
@@ -93,10 +93,53 @@ async function hasConsent() {
   return consent === CONSENT_VERSION;
 }
 
+// What the user picked in a list never leaves the browser as part of the page.
+const withoutPicks = (page) => ({ ...page, fields: page.fields.map(({ chosen, ...field }) => field) });
+
+// Lists whose pick says something about the person, not about the form: never named, even when sharing.
+const PERSONAL_CHOICE = /جنس|الجنسية|الحالة الاجتماعية|ديانة|الديانة|العمر|تاريخ الميلاد|gender|sex|nationality|marital|religion|age/i;
+const SECTION_MARK = ' — القسم الحالي';
+const LIST_KINDS = new Set(['select', 'radio', 'checkbox']);
+// Per tab, page and section: the fields seen last and what each pick brought up. Used only with sharing on.
+const picksSeen = new Map();
+
+function sectionOf(page) {
+  const current = [...(page.targets || []), ...(page.buttons || [])].find((item) => item.text.endsWith(SECTION_MARK));
+  return current ? current.text.slice(0, -SECTION_MARK.length).trim().slice(0, 80) : '';
+}
+
+// "Picking «فرد» in «نوع المخالف» brought up these fields", when exactly one list changed its pick since the
+// last look at the same section and the fields changed with it. Anything less clear is not reported.
+function branchFor(tabId, page) {
+  const section = sectionOf(page);
+  const key = [tabId, page.url, section].join('|');
+  const seen = picksSeen.get(key);
+  const now = page.fields.filter((f) => f.label);
+  picksSeen.set(key, { fields: now, revealed: seen ? seen.revealed : new Map() });
+  if (!seen) return null;
+  const id = (f) => f.kind + ':' + f.label;
+  const before = new Map(seen.fields.map((f) => [id(f), f]));
+  const changed = now.filter((f) => LIST_KINDS.has(f.kind) && before.has(id(f)) && (before.get(id(f)).chosen || '') !== (f.chosen || ''));
+  if (changed.length !== 1) return null;
+  const [control] = changed;
+  const old = before.get(id(control)).chosen || '';
+  if (!control.chosen || PERSONAL_CHOICE.test(control.label)) return null;
+  const revealed = seen.revealed;
+  // Fields the old pick had brought up and the new one keeps count as the new pick's too.
+  const keptFromOld = new Set(revealed.get(id(control) + '\u0000' + old) || []);
+  const adds = now.filter((f) => f !== control && (!before.has(id(f)) || keptFromOld.has(id(f)))).map(id);
+  const gone = seen.fields.some((f) => !now.some((g) => id(g) === id(f)));
+  if (!adds.length && !gone) return null; // nothing changed with the pick: nothing to learn, nothing sent
+  revealed.set(id(control) + '\u0000' + control.chosen, adds);
+  return { section, control: control.label, option: control.chosen,
+    adds: adds.map((value) => value.slice(value.indexOf(':') + 1)).slice(0, 40) };
+}
+
 async function callGuide(snapshot, question, tabId) {
   if (!(await hasConsent())) throw new Error('NO_CONSENT');
   const { complaint, userType, backend } = await settings();
-  const body = { page: snapshot, language: 'ar' };
+  const branch = branchFor(tabId, snapshot);
+  const body = { page: withoutPicks(snapshot), language: 'ar' };
   if (complaint.trim()) body.complaint_text = complaint.trim();
   if (userType) body.user_type = userType;
   if (question) body.question = question;
@@ -109,6 +152,7 @@ async function callGuide(snapshot, question, tabId) {
     if (previousPage && previousPage.tabId === tabId && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
       body.came_from = { url: previousPage.url, step: previousPage.step };
     }
+    if (branch) body.branch = branch;
   }
   // Which Wajhah service this journey is for, so a portal that hosts many services (one /request
   // page for all of them) does not mix their forms. Only sent on the host the hand-off pointed to.

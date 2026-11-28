@@ -468,6 +468,45 @@ def main():
             stored_tabs = observations._page_view('127.0.0.1', '/mock-journey-tabs.html', 'TARGET_FORM')
             stored_lazy = next((f for f in stored_tabs.get('fields', []) if f['label'] == 'فئة البلاغ'), {})
             check('tabbed form: with sharing on, the choices read on opening reach the knowledge base', lazy_body.get('share') is True and stored_lazy.get('options') == ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'], str((lazy_body.get('share'), stored_lazy)))
+            # --- a pick that brings up more fields is learnt as a branch of the form (sharing is on) ---------
+            def settle_tabs(count):
+                for _ in range(75):
+                    if len(tab_requests) >= count:
+                        break
+                    tab_guide.wait_for_timeout(200)
+                tab_guide.wait_for_timeout(1500)
+            tab_requests.clear()
+            tabs_page.click('a[href="#first"]')
+            settle_tabs(1)
+            tabs_page.select_option('#t_type', label='فرد')
+            settle_tabs(2)
+            picks = [json.loads(r.post_data) for r in tab_requests]
+            branch_one = picks[1].get('branch') if len(picks) > 1 else None
+            check('branches: picking «فرد» is reported with the field it brought up',
+                  branch_one == {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'فرد', 'adds': ['رقم هوية المخالف']}, str(branch_one))
+            check('branches: what the user picked is never part of the page that is sent',
+                  all('chosen' not in f for body in picks for f in body['page']['fields']), str([b['page']['fields'] for b in picks][-1:]))
+            tabs_page.select_option('#t_type', label='منشأة')
+            settle_tabs(3)
+            picks = [json.loads(r.post_data) for r in tab_requests]
+            branch_two = picks[2].get('branch') if len(picks) > 2 else None
+            check('branches: switching to «منشأة» reports its own fields',
+                  branch_two == {'section': 'بيانات أولية', 'control': 'نوع المخالف', 'option': 'منشأة', 'adds': ['اسم المنشأة', 'السجل التجاري']}, str(branch_two))
+            tabs_page.select_option('#t_gender', label='أنثى')
+            settle_tabs(4)
+            picks = [json.loads(r.post_data) for r in tab_requests]
+            check('branches: a pick in a list about the person is never named, even when it changes the form',
+                  len(picks) == 4 and 'branch' not in picks[3], str(picks[3].get('branch') if len(picks) > 3 else len(picks)))
+            stored_first = observations._page_view('127.0.0.1', '/mock-journey-tabs.html', 'TARGET_FORM')
+            stored_type = next((f for f in stored_first.get('fields', []) if f['label'] == 'نوع المخالف'), {})
+            check('branches: the knowledge base keeps each pick with the fields it brings up',
+                  [(b['option'], [a['label'] for a in b['adds']]) for b in stored_type.get('branches', [])] == [('فرد', ['رقم هوية المخالف']), ('منشأة', ['اسم المنشأة', 'السجل التجاري'])],
+                  str(stored_type.get('branches')))
+            stored_labels = [f['label'] for f in stored_first.get('fields', [])]
+            check('branches: fields a pick brings up are not listed as the section\'s own fields',
+                  'رقم هوية المخالف' not in stored_labels and 'اسم المنشأة' not in stored_labels and 'نوع المخالف' in stored_labels, str(stored_labels))
+            stored_raw = OBS_DB.read_bytes().decode('utf-8', 'ignore')
+            check('branches: the personal pick is not kept anywhere', 'أنثى' not in stored_raw.replace('"ذكر", "أنثى"', ''), '')
             tabs_page.click('a[href="#classification"]')
             tab_guide.wait_for_timeout(3500)
             tab_requests.clear()

@@ -247,6 +247,23 @@ test('a form in tabs keeps its section names, and an older payload without them 
   assert.equal(old.fields[0].section, '')
 })
 
+test('observed form keeps what each pick brings up, nested and bounded', async () => {
+  const { normalizeGuidance } = await import('../src/api.js')
+  const { readFileSync } = await import('node:fs')
+  const payload = JSON.parse(readFileSync(new URL('./guidance-fixture.json', import.meta.url), 'utf8'))
+  const add = (label, extra = {}) => ({ label, kind: 'text', required: false, options: [], ...extra })
+  const branched = { ...payload.observed_form, fields: [
+    { label: 'نوع المخالف', kind: 'select', required: true, options: ['منشأة', 'فرد'], branches: [
+      { option: 'فرد', adds: [add('رقم الهوية'), add('الجنس', { kind: 'select', options: ['ذكر'], branches: [{ option: 'ذكر', adds: [add('ملاحظة')] }] })] },
+      { option: '', adds: [add('مخفي')] }, { option: 'منشأة', adds: 'not a list' }, 'broken'] }] }
+  const form = normalizeGuidance({ ...payload, observed_form: branched }, 'svc.education.complaint', 'ar').observed_form
+  const [kind] = form.fields
+  assert.deepEqual(kind.branches.map((b) => b.option), ['فرد'])
+  assert.deepEqual(kind.branches[0].adds.map((a) => a.label), ['رقم الهوية', 'الجنس'])
+  assert.equal(kind.branches[0].adds[1].branches[0].adds[0].label, 'ملاحظة')
+  assert.deepEqual(normalizeGuidance(payload, 'svc.education.complaint', 'ar').observed_form.fields[0].branches, [])
+})
+
 test('draft form notes are optional and bounded', async () => {
   const { normalizeComplaintDraft } = await import('../src/api.js')
   const base = { draft_text: 'نص', language: 'ar', service_id: 'svc.education.complaint', source_fact_count: 1, omitted_fields: [], warnings: [], conversation_turn_count: 1 }
