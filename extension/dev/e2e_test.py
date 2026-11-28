@@ -661,6 +661,17 @@ def main():
             other.click('#analyze')
             other.wait_for_function("document.querySelector('#status').textContent.length > 0")
             check('unsupported page gets a clear message', 'افتح صفحة نموذج الجهة' in other.inner_text('#status'))
+            # 937's sign-in is on www.moh.gov.sa (28 Nov): not read, but named as a sign-in page, not "not covered".
+            context.route('https://www.moh.gov.sa/**', lambda route: route.fulfill(status=200, content_type='text/html', body='<title>تسجيل الدخول</title><input id="otp">'))
+            login = context.new_page()
+            login.goto('https://www.moh.gov.sa/_layouts/15/moh/ssologin.aspx')
+            login_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'https://www.moh.gov.sa/*'}))[0].id")
+            login_panel = context.new_page()
+            login_panel.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={login_tab}')
+            login_panel.click('#analyze')
+            login_panel.wait_for_function("document.querySelector('#status').textContent.length > 0")
+            check('a covered authority\'s sign-in page is named as such, and not read', 'صفحة تسجيل الدخول' in login_panel.inner_text('#status')
+                  and 'رمز التحقق' in login_panel.inner_text('#status'), login_panel.inner_text('#status'))
             context.close()
     finally:
         server.terminate()

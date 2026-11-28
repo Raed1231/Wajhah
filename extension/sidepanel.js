@@ -55,13 +55,27 @@ async function currentTab() {
   return tab;
 }
 
+// A covered authority's sign-in page lives on another host (937's is www.moh.gov.sa/…/ssologin.aspx) or on the
+// national sign-in (Nafath, IAM). The extension does not read it; it says so instead of "this site is not covered".
+const SIGN_IN_HOSTS = ['iam.gov.sa', 'nafath.sa', 'sso.gov.sa'];
+const SIGN_IN_PATH = /log-?in|sign-?in|sso|auth|otp|nafath|account/i;
+function signInPage(url) {
+  try {
+    const { hostname, pathname } = new URL(url);
+    if (SIGN_IN_HOSTS.some((host) => hostname === host || hostname.endsWith('.' + host))) return true;
+    const site = (host) => host.split('.').slice(-3).join('.'); // moh.gov.sa, moe.gov.sa, hrsd.gov.sa
+    return SUPPORTED_HOSTS.some((host) => site(host) === site(hostname)) && SIGN_IN_PATH.test(hostname + pathname);
+  } catch { return false; }
+}
+const SIGN_IN_TEXT = 'هذه صفحة تسجيل الدخول: سجّل دخولك بنفسك، والإضافة ما تقرأ صفحات الدخول ولا تعبّيها. إذا ما وصلك رمز التحقق اضغط «إعادة إرسال» وتأكد من رقمك وبريدك المسجّلين لدى الجهة. بعد الدخول ترجع لصفحة الجهة وأكمل معك.';
+
 function supported(url) {
   try { return SUPPORTED_HOSTS.includes(new URL(url).hostname) || allowAny; } catch { return false; }
 }
 
 async function sendToTab(message) {
   const tab = await currentTab();
-  if (!tab || !supported(tab.url || '')) throw new Error('UNSUPPORTED_PAGE');
+  if (!tab || !supported(tab.url || '')) throw new Error(tab && signInPage(tab.url || '') ? 'SIGN_IN_PAGE' : 'UNSUPPORTED_PAGE');
   try {
     return await chrome.tabs.sendMessage(tab.id, message);
   } catch {
@@ -76,6 +90,7 @@ function setStatus(text, isError = false) {
 }
 
 function explain(error) {
+  if (error.message === 'SIGN_IN_PAGE') return SIGN_IN_TEXT;
   if (error.message === 'UNSUPPORTED_PAGE') return 'افتح صفحة نموذج الجهة في هذا التبويب ثم حلّل. الإضافة تعمل على نماذج الجهات التي يغطيها وجهة: التعليم (تواصل)، الصحة (937)، الموارد البشرية، الاستثمار، والإعلام.';
   if (error.message === 'NO_CONTENT_SCRIPT') return 'ما قدرت أقرأ الصفحة. حدّث الصفحة (F5) ثم حاول مجددًا.';
   if (error.message === 'NO_CONSENT') return 'وافق أولًا على ما يُرسَل ثم حاول مجددًا.';
@@ -444,7 +459,7 @@ async function tabSwitched() {
   } catch {
     const banner = $('banner');
     banner.textContent = '';
-    banner.append(el('span', {}, 'هذا التبويب ليس من مواقع الجهات المدعومة؛ الإرشاد أعلاه لتبويب آخر.'));
+    banner.append(el('span', {}, signInPage((tab && tab.url) || '') ? SIGN_IN_TEXT : 'هذا التبويب ليس من مواقع الجهات المدعومة؛ الإرشاد أعلاه لتبويب آخر.'));
     banner.hidden = false;
     return;
   }

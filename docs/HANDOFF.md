@@ -234,6 +234,14 @@ Fields now come in page order. This site has no required markers at all, so noth
 - New: before anyone reaches the form, `form_knowledge` returns the way so far (`form: None`); the chat then says
   «اضغط بالترتيب «شكوى» ← «شكوى رفع الشكاوى…». لم يُرصد نموذج الشكوى نفسه بعد». The site's form panel waits for the form.
 
+### 937.moh.gov.sa (owner, 28 Nov)
+- 937's «تسجيل الدخول» goes to www.moh.gov.sa/_layouts/15/moh/ssologin.aspx (another host), then an OTP page. The OTP
+  never arrived (neither SMS nor e-mail): the ministry's side; the owner retries / checks his registered contact.
+- The panel said «not a covered site» there. Not widened (the allowlist stays strict, sign-in pages are never read):
+  the panel now recognises a covered authority's sign-in page (same ministry domain + login/sso/otp/auth in the
+  address, or iam.gov.sa / nafath.sa) and says to sign in yourself, what to do if no code arrives, and that it
+  continues after. e2e covers it. Nothing was stored for 937 yet.
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,
