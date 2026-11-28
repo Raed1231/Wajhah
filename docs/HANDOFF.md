@@ -101,6 +101,28 @@ The form page needs a Nafath sign-in (logged out, /request falls back to the hom
    «ساعد غيرك» on; walk the 5 tabs; open each list and close it with Escape, choosing nothing. Check after
    each step: sections and list choices stored, times_seen, no untagged rows; then switch browser tabs.
 
+### Live run on 28 Nov (owner's Chrome, signed in)
+Done in the owner's own Chrome (the site blocks Playwright). Claude in Chrome cannot open the side panel, so the
+reader (`content.js` + `redact.js`, pasted into the page; the site's CSP blocks loading it) read each tab and the
+snapshot went to the dev backend with real Gemini. Navigation only: the filter, «تقديم طلب» (owner approved
+opening the form), the 5 tabs, two lists opened and closed with Escape. Nothing typed, chosen or saved.
+- Proven live: home filter works in a real browser; form recognised as TARGET_FORM on every tab; the pointer
+  walks the tabs in order (التصنيف → تفاصيل البلاغ → المرفقات → تعهُّد); «نوع المخالف» guess turned into
+  USER_ONLY; «التصنيف الرئيسي» → «المحتوى» and «فئة البلاغ» → «منصات» with quotes from the complaint; date
+  left to the user; required attachment marked; the pledge left to the user; the «حفظ» question answered with
+  the warning. The owner's panel (share on) followed the tab switches by itself.
+- Fixed: (1) Choices.js search box read as a required field labelled "false" (also stored in the KB);
+  (2) after a pick, a Choices list was read as only the chosen item, with markup (`<span>Individual - فرد</span>`,
+  `<span> Male | ذكر</span>`) — that put **the user's choice into the knowledge base**; now the dropdown's full
+  list is read and the field counts as filled; (3) CHOOSE with the value only named in the note
+  («ونختار «منصات»») is recovered when exactly one option is named (evidence check still applies).
+- Seen, not fixed: Gemini 503 AI_OVERLOADED twice in ~10 calls (backend retries once more; panel shows the
+  error). Choosing a value adds dependent fields (التصنيف الفرعي, the offender's details for «فرد»), so one
+  section gets several shapes in the KB. Rows stored before the fix still hold the owner's picks
+  (فرد / ذكر / التراخيص) in `backend/data/observations.sqlite3` — deleting them is the owner's call.
+- Not yet proven: the installed extension after these fixes (owner must reload it), the panel UI itself on
+  the real site (only the owner can see it).
+
 ## Left to do (owner's priorities)
 1. Model choice: benchmark Gemini vs a stronger model + cross-provider fallback once keys exist.
    `backend/tests/page_guide_benchmark.py` scores /page-guide on the e.gmedia journey (17 cases: pointers,

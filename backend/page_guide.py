@@ -271,6 +271,13 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
             action, value = 'USER_ONLY', ''
             note = 'حدّد خانة الإقرار بنفسك بعد قراءتها؛ وغالبًا يشترطها النموذج للتقديم.'
         elif action == 'CHOOSE' or field.kind == 'select':
+            if not value and action == 'CHOOSE':
+                # The model sometimes names its choice only in the note («ونختار «منصات»») and leaves the value
+                # empty. Take it when exactly one option is named between «»; the evidence check below still applies.
+                named = [option for option in field.options
+                         if option.strip() and not PLACEHOLDER_OPTION.match(option) and f'«{option.strip()}»' in note]
+                if len(named) == 1:
+                    value = named[0]
             if value not in field.options:
                 value = ''
                 action = 'CHOOSE'

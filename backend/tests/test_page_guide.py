@@ -283,6 +283,24 @@ class PageGuideTests(unittest.TestCase):
                 else:
                     self.assertEqual(result['suggested_value'], item['suggested_value'])
 
+    def test_a_choice_named_only_in_the_note_is_recovered(self):
+        # Live Gemini on e.gmedia (28 Nov): CHOOSE with an empty suggested_value and the note «…ونختار «منصات»»;
+        # the panel showed "choose" with nothing chosen.
+        page = snapshot(fields=[{'ref': 'f1', 'label': 'فئة البلاغ', 'kind': 'select', 'required': True, 'filled': False,
+                                 'options': ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية']}])
+        complaint = 'حساب في تويتر ينشر أخبار كاذبة ومحتوى مسيء عن جهة حكومية.'
+        cases = {
+            'one option named, complaint quoted': ('لأن الشكوى تذكر «حساب في تويتر» ونختار «منصات» الأقرب لها.', 'CHOOSE', 'منصات'),
+            'one option named, no quote from the complaint': ('الأقرب «منصات».', 'USER_ONLY', ''),
+            'two options named': ('لأن الشكوى تذكر «حساب في تويتر»: «منصات» أو «مواقع إلكترونية».', 'CHOOSE', ''),
+            'option named without «»': ('لأن الشكوى تذكر «حساب في تويتر» فاختر منصات.', 'CHOOSE', ''),
+        }
+        for name, (note, action, value) in cases.items():
+            with self.subTest(name):
+                self.output = {**MODEL_OUTPUT, 'advice': [{'ref': 'f1', 'action': 'CHOOSE', 'suggested_value': '', 'note': note}]}
+                result = self.client.post('/page-guide', json={'page': page, 'complaint_text': complaint}).json()['advice'][0]
+                self.assertEqual((result['action'], result['suggested_value']), (action, value), result)
+
     def test_advice_schema_stays_small_enough_for_gemini(self):
         # One more string property in an advice item made Gemini reject the response schema with
         # 400 "too many states for serving" on every call (27 Nov). Probe live before growing it.

@@ -29,8 +29,23 @@
           <div class="choices form-group formio-choices" role="combobox" tabindex="0" id="lazy_list">
             <div class="choices__inner"><select class="form-control choices__input" hidden tabindex="-1"></select>
               <div class="choices__list choices__list--single"><div class="choices__item choices__placeholder">اختر</div></div></div>
-            <div class="choices__list choices__list--dropdown" style="visibility:hidden"><div class="choices__list" role="listbox" id="lazy_options">
+            <div class="choices__list choices__list--dropdown" id="lazy_dropdown" style="visibility:hidden">
+              <!-- Choices.js draws its own search box inside the dropdown; it is not a field of the form. -->
+              <input type="text" name="search_terms" class="choices__input choices__input--cloned" role="textbox" aria-autocomplete="list" aria-label="false" placeholder="اكتب للبحث">
+              <div class="choices__list" role="listbox" id="lazy_options">
               <div class="choices__item choices__item--choice has-no-choices">No choices to choose from</div></div></div>
+          </div>
+        </div>
+        <!-- Like e.gmedia.gov.sa after the user picked: Choices.js keeps only the chosen item in its <select>,
+             written as markup, and lists every choice in its dropdown. -->
+        <div class="form-group formio-component formio-component-select" id="chosen_group">
+          <label class="control-label">الجنس</label>
+          <div class="choices form-group formio-choices" role="combobox" tabindex="0">
+            <div class="choices__inner"><select class="form-control choices__input" hidden tabindex="-1"><option value="male" selected>&lt;span&gt; Male | ذكر&lt;/span&gt;</option></select>
+              <div class="choices__list choices__list--single"><div class="choices__item choices__item--selectable">Male | ذكر</div></div></div>
+            <div class="choices__list choices__list--dropdown" style="visibility:hidden"><div class="choices__list" role="listbox">
+              <div class="choices__item choices__item--choice is-selected" role="option">Male | ذكر</div>
+              <div class="choices__item choices__item--choice" role="option">Female | انثي</div></div></div>
           </div>
         </div>
       </div>
@@ -54,6 +69,7 @@
   <script>
     document.getElementById('lazy_list').addEventListener('click', () => {
       const list = document.getElementById('lazy_options');
+      document.getElementById('lazy_dropdown').style.visibility = 'visible'; // stays drawn after closing, as on the real site
       if (list.querySelector('[role=option]')) return;
       list.innerHTML = ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'].map((name) => `<div class="choices__item choices__item--choice" role="option">${name}</div>`).join('');
     });

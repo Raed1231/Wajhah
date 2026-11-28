@@ -66,6 +66,9 @@
   // keep hidden stars in the page for fields that only become required later, so only a
   // visible star counts.
   const WIDGET_HOST = '.choices, .select2-container, .ng-select, .ant-select, .v-select';
+  // The search box a list widget draws in its dropdown (Choices.js, Select2). It stays in the page after
+  // the list closes, has no label of its own (e.gmedia.gov.sa: aria-label="false") and is never a field.
+  const WIDGET_SEARCH = '.choices__input--cloned, .select2-search__field';
   const WIDGET_OPTION = '[role=option], .choices__item--choice, .select2-results__option, .ng-option, .ant-select-item-option';
   function widgetOptions(el) {
     const host = el.closest(WIDGET_HOST) || widgetFor(el);
@@ -195,7 +198,8 @@
   function isFilled(el, kind) {
     if (kind === 'checkbox' || kind === 'radio') return el.checked;
     if (kind === 'file') return !!(el.files && el.files.length);
-    if (kind === 'select') return el.selectedIndex > 0 && el.value !== '';
+    // A Choices.js list keeps only the chosen item in its <select>, so that item is at index 0.
+    if (kind === 'select') return el.value !== '' && (el.selectedIndex > 0 || Boolean(el.closest(WIDGET_HOST)));
     return el.value.trim().length > 0;
   }
 
@@ -314,6 +318,7 @@
     const doneRadioGroups = new Set();
     for (const el of document.querySelectorAll(CONTROLS)) {
       if (fields.length >= 60) break;
+      if (el.matches(WIDGET_SEARCH) && (el.closest(WIDGET_HOST) || document).querySelector('select')) continue; // a list's own search box
       if (el.matches(':disabled') || el.closest('header, nav, footer, [role=search], [role=navigation]') || el.closest(RATING_WIDGET) || NOISE.test(`${el.name} ${el.id} ${el.className}`)) continue;
       // Read-only boxes that already hold a value are display fields. Empty read-only boxes stay: date pickers use them.
       if (el.readOnly && el.value.trim() && !['checkbox', 'radio'].includes(el.type)) continue;
@@ -359,9 +364,16 @@
         options: [], hint: hintFor(el),
       };
       if (kind === 'select') {
-        field.options = [...el.options].map((o) => squash(o.textContent, 80)).filter(Boolean).slice(0, 40);
-        // Choices.js (Form.io) and similar widgets keep the real <select> empty and list the options themselves.
-        if (!field.options.length) field.options = widgetOptions(el);
+        if (el.closest(WIDGET_HOST) && el.value !== '') {
+          // After a pick, Choices.js keeps only the chosen item in its <select> (as markup). Reading it would send
+          // the user's own choice as "the list", and the knowledge base must never keep what the user chose:
+          // take every choice from the widget's dropdown instead (none if it has not been drawn yet).
+          field.options = widgetOptions(el);
+        } else {
+          field.options = [...el.options].map((o) => squash(o.textContent.replace(/<[^>]*>/g, ' '), 80)).filter(Boolean).slice(0, 40);
+          // Choices.js (Form.io) and similar widgets keep the real <select> empty and list the options themselves.
+          if (!field.options.length) field.options = widgetOptions(el);
+        }
       }
       if (el.maxLength > 0 && el.maxLength < 100000) field.max_length = el.maxLength;
       fields.push(field);

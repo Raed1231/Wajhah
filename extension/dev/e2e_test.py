@@ -448,6 +448,10 @@ def main():
                 seen = len(tab_requests)
             details_page = json.loads(tab_requests[-1].post_data)['page']
             check('tabbed form: before it is opened, the lazy list has no choices to read', next(f for f in details_page['fields'] if f['label'] == 'فئة البلاغ')['options'] == [])
+            chosen_list = next((f for f in details_page['fields'] if f['label'] == 'الجنس'), {})
+            check('tabbed form: a list the user already picked from reports all its choices, not the pick, and no markup',
+                  chosen_list.get('options') == ['Male | ذكر', 'Female | انثي'], str(chosen_list))
+            check('tabbed form: a list the user already picked from counts as filled', chosen_list.get('filled') is True, str(chosen_list))
             tab_requests.clear()
             tabs_page.click('#lazy_list')
             for _ in range(50):
@@ -458,6 +462,7 @@ def main():
             lazy_field = next((f for f in lazy['fields'] if f['label'] == 'فئة البلاغ'), {})
             check('tabbed form: opening a list that loads its choices is noticed and read again', lazy_field.get('options') == ['منصات', 'مواقع إلكترونية', 'واقعة ميدانية'], str(lazy_field))
             check('tabbed form: the lazily loaded list is a required select', lazy_field.get('kind') == 'select' and lazy_field.get('required') is True, str(lazy_field))
+            check('tabbed form: the list\'s own search box is not read as a field', [f['label'] for f in lazy['fields'] if f['kind'] != 'file'] == [f['label'] for f in details_page['fields'] if f['kind'] != 'file'], str([f['label'] for f in lazy['fields']]))
             lazy_body = json.loads(tab_requests[0].post_data) if tab_requests else {}
             tab_guide.wait_for_timeout(3000)  # the request is seen when it leaves; let the server answer and store it
             stored_tabs = observations._page_view('127.0.0.1', '/mock-journey-tabs.html', 'TARGET_FORM')
