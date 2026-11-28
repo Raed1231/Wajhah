@@ -58,6 +58,27 @@ class Store(unittest.TestCase):
         return {table: connection.execute(f'SELECT * FROM {table}').fetchall()
                 for table in ('shapes', 'shape_seen_by', 'texts_seen_by', 'steps')}
 
+    def test_a_list_and_its_form_at_one_address(self):
+        # selfservice.hrsd.gov.sa/complaints (28 Nov): the sector list, then «العمل», the service and «طلب جديد» bring the
+        # form up without changing the address. The list seen after the form hid the form, and those presses were lost.
+        hrsd, who = 'https://selfservice.hrsd.gov.sa/complaints', 'install-aaaaaaaaaaaaaaaa'
+        rail = page('https://selfservice.hrsd.gov.sa/requests', 'الطلبات', targets=[{'ref': 'c1', 'text': 'الشكاوى'}])
+        empty = page(hrsd, 'صفحة المستفيد', headings=['الشكاوى'], targets=[{'ref': 'c2', 'text': 'العمل'}],
+                     fields=[{'ref': 'f0', 'label': 'البحث عن القطاعات', 'kind': 'text', 'required': False, 'filled': False}])
+        form = page(hrsd, 'صفحة المستفيد', fields=FIELDS, headings=['إنشاء طلب جديد'])
+        presses = 'العمل ← شكاوى على موظفي مراكز الاتصال 19911 ← طلب جديد — سوء تعامل موظف'
+        observations.record(rail, {'page_type': 'NAVIGATION', 'highlight_ref': 'c1'}, who)
+        observations.record(empty, {'page_type': 'NAVIGATION', 'highlight_ref': 'c2'}, who, {'url': rail.url, 'step': 'الشكاوى'})
+        observations.record(empty, {'page_type': 'NAVIGATION', 'highlight_ref': ''}, who, {'url': hrsd, 'step': 'العمل'})
+        observations.record(form, {'page_type': 'TARGET_FORM', 'highlight_ref': ''}, who, {'url': hrsd, 'step': presses})
+        observations.record(empty, {'page_type': 'NAVIGATION', 'highlight_ref': 'c2'}, who, {'url': rail.url, 'step': 'الشكاوى'})
+        known = observations.form_knowledge({'selfservice.hrsd.gov.sa'})
+        self.assertEqual(known['path'], '/complaints')
+        self.assertEqual([f['label'] for f in known['form']['fields']], [f['label'] for f in FIELDS])
+        self.assertEqual([step['click'] for step in known['route']], ['الشكاوى', presses])
+        # Presses on the list that did not bring up the form are not a step.
+        self.assertNotIn('العمل', [row[5] for row in self.dump()['steps']])
+
     def test_only_structure_is_kept(self):
         self.journey()
         everything = json.dumps(self.dump(), ensure_ascii=False)

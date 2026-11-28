@@ -249,6 +249,8 @@ def main():
             texts = [t['text'] for t in reply['snapshot']['targets']]
             check('home page: card headings are reported as targets', all(name in texts for name in ('استفسار', 'اقتراح', 'شكوى', 'لقاء')), str(texts))
             check('home page: nav links are reported', 'عن تواصل' in texts and 'بحث' not in texts)
+            # A lone section title is not something to press (selfservice.hrsd.gov.sa: the page title was pointed at).
+            check('home page: a lone page heading is not reported as a target, card headings are', 'صوت المستفيد' not in texts and 'شكوى' in texts, str(texts))
             panel.click('#analyze')
             panel.wait_for_function("document.querySelector('#result').textContent.includes('الخطوة التالية')")
             panel.fill('#question', 'وين ألقى الشكوى؟')
@@ -411,6 +413,40 @@ def main():
             check('nothing the user typed or wrote was kept', 'المدرسة الأهلية رفعت' not in raw and 'رفع الرسوم الدراسية دون إشعار' not in raw and bodies[0]['contributor'] not in raw)
             guide.close()
             trip.close()
+
+            # --- a list and its form at one address (selfservice.hrsd.gov.sa/complaints) -----------------------
+            # The presses that bring the form up without changing the address are the way; the list is not the form.
+            same = context.new_page()
+            same.goto('http://127.0.0.1:8765/mock-same-address.html')
+            same_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-same-address.html'}))[0].id")
+            same_guide = context.new_page()
+            same_requests = []
+            same_guide.on('request', lambda r: same_requests.append(r) if r.url.endswith('/page-guide') else None)
+            same_guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={same_tab}&allowAny=1')
+            same_guide.fill('#complaint', 'المدرسة رفعت الرسوم بدون إشعار.')
+
+            def same_settled(count):
+                for _ in range(100):
+                    if len(same_requests) >= count and same_guide.query_selector('.verdict') and not same_guide.query_selector('.busy'):
+                        break
+                    same_guide.wait_for_timeout(200)
+                same_guide.wait_for_timeout(600)
+
+            same_guide.click('#analyze')
+            same_settled(1)
+            for selector, count in (('#sector', 2), ('#service', 3), ('#new', 4)):
+                same.click(selector)
+                same_settled(count)
+            same_bodies = [json.loads(r.post_data) for r in same_requests]
+            check('one address: each change on the page was read again', len(same_bodies) == 4, str(len(same_bodies)))
+            check('one address: the form reading carries the presses on the list, in order',
+                  (same_bodies[-1].get('came_from') or {}).get('step') == 'قطاع التعليم ← شكاوى الرسوم ← طلب جديد', str([b.get('came_from') for b in same_bodies]))
+            known = observations.form_knowledge({'127.0.0.1'})
+            check('one address: the server keeps the form there and the presses that bring it up as the way',
+                  known and known['path'] == '/mock-same-address.html' and [f['label'] for f in known['form']['fields']] == ['تفاصيل الشكوى', 'رقم الجوال']
+                  and [step['click'] for step in known['route']] == ['قطاع التعليم ← شكاوى الرسوم ← طلب جديد'], str(known and (known['path'], known['route'])))
+            same_guide.close()
+            same.close()
 
             # --- choices drawn with buttons, as on investsaudi.sa: read as choice fields and chosen on «عبّئ» ----------
             btn = context.new_page()

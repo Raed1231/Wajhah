@@ -35,6 +35,7 @@ PERSONAL_LABEL = re.compile(
     r'هوية|اقامة|إقامة|جواز|جوال|هاتف|موبايل|بريد|ايميل|إيميل|اسم|عنوان السكن|العنوان الوطني|عنوان المنزل|رمز التحقق|كلمة المرور'
     r'|national\s*id|iqama|passport|mobile|phone|e-?mail|full\s*name|home\s*address|national\s*address|otp|password|captcha', re.I)
 # A complaint title or description may legitimately mention these words; only plain inputs are checked.
+SEARCH_LABEL = re.compile(r'^\s*(ابحث|بحث|البحث)(\s|$)|^\s*search\b', re.I)
 PERSONAL_KINDS = frozenset({'text', 'tel', 'email', 'number', 'other', 'date'})
 
 
@@ -397,7 +398,10 @@ def sanitize(answer: GuideAnswer, snapshot: PageSnapshot, has_complaint: bool = 
         named = ' / '.join(f'«{text}»' for text in submit_buttons[:3])
         reply = f'{reply} {warning.format(buttons=named)}'.strip()
     page_type = answer.page_type
-    if not snapshot.fields and page_type in ('TARGET_FORM', 'OTHER_FORM', 'LOGIN'):
+    # A page whose only box is a search («بحث التصنيفات» on selfservice.hrsd.gov.sa/caministryStaff) is a list to
+    # choose from, not the form: the model called it the complaint form and it was kept as the form's fields.
+    to_fill = [field for field in snapshot.fields if not SEARCH_LABEL.search(field.label)]
+    if not to_fill and page_type in ('TARGET_FORM', 'OTHER_FORM', 'LOGIN'):
         # A page with nothing to fill is not a form, whatever the model says.
         page_type = 'NAVIGATION' if highlight in pressable else 'INFO'
     elif page_type == 'TARGET_FORM' and not answer.complaint_matches_page:

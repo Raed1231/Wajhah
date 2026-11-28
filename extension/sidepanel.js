@@ -187,8 +187,12 @@ async function callGuide(snapshot, question, tabId) {
     body.share = true;
     body.contributor = await installId();
     // Only a page reached in the same tab: switching tabs is not a step on the way to the form.
-    if (previousPage && previousPage.tabId === tabId && previousPage.url !== snapshot.url && Date.now() - previousPage.at < 15 * 60 * 1000) {
-      body.came_from = { url: previousPage.url, step: stepFrom(tabId, previousPage.url) };
+    if (previousPage && previousPage.tabId === tabId && Date.now() - previousPage.at < 15 * 60 * 1000) {
+      const step = stepFrom(tabId, previousPage.url);
+      if (previousPage.url !== snapshot.url) body.came_from = { url: previousPage.url, step };
+      // The same address, a list before and maybe the form now (selfservice.hrsd.gov.sa/complaints): the presses on
+      // it are sent; the server keeps them only if this reading turns out to be the form.
+      else if (step && !['TARGET_FORM', 'OTHER_FORM'].includes(previousPage.pageType)) body.came_from = { url: previousPage.url, step };
     }
     if (branch) body.branch = branch;
     if (tabId) {
@@ -421,7 +425,7 @@ async function analyze(question) {
     setStatus('جارٍ تجهيز الإرشاد…');
     const data = await callGuide(lastSnapshot, question, tab && tab.id);
     render(data, lastSnapshot, question);
-    previousPage = { url: lastSnapshot.url, at: Date.now(), tabId: tab && tab.id };
+    previousPage = { url: lastSnapshot.url, at: Date.now(), tabId: tab && tab.id, pageType: data.page_type };
     if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
     setStatus('');
   } catch (error) {

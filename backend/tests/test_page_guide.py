@@ -390,6 +390,32 @@ class SectionPointer(unittest.TestCase):
         self.assertIn('بقي حقل واحد', result['next_step'])
 
 
+class SearchOnlyPage(unittest.TestCase):
+    """selfservice.hrsd.gov.sa/caministryStaff (28 Nov): a list of categories with a «بحث التصنيفات» box was called
+    the complaint form, and the knowledge base kept the search box as the form's only field."""
+
+    def answer(self, page_type='TARGET_FORM', highlight=''):
+        from page_guide import GuideAnswer
+        return GuideAnswer.model_validate({'page_summary': 's', 'complaint_matches_page': True, 'page_type': page_type, 'answer': '',
+            'warnings': [], 'advice': [], 'next_step': 'اختر التصنيف.', 'highlight_ref': highlight})
+
+    def page(self, labels):
+        from page_guide import PageSnapshot
+        return PageSnapshot.model_validate({'url': 'https://selfservice.hrsd.gov.sa/caministryStaff', 'title': 't', 'headings': [], 'messages': [],
+            'fields': [{'ref': f'f{i}', 'label': label, 'kind': 'text', 'required': False, 'filled': False} for i, label in enumerate(labels)],
+            'buttons': [{'ref': 'b1', 'text': 'الشكاوى الإدارية'}], 'targets': []})
+
+    def test_a_page_with_only_a_search_box_is_not_a_form(self):
+        from page_guide import sanitize
+        self.assertEqual(sanitize(self.answer(), self.page(['بحث التصنيفات']))['page_type'], 'INFO')
+        self.assertEqual(sanitize(self.answer(highlight='b1'), self.page(['البحث عن القطاعات', 'Search services']))['page_type'], 'NAVIGATION')
+
+    def test_a_form_with_a_search_box_and_real_fields_stays_a_form(self):
+        from page_guide import sanitize
+        self.assertEqual(sanitize(self.answer(), self.page(['بحث التصنيفات', 'معلومات البلاغ']))['page_type'], 'TARGET_FORM')
+        self.assertEqual(sanitize(self.answer(), self.page(['نتيجة البحث المطلوبة']))['page_type'], 'TARGET_FORM')
+
+
 class SaveInAnswers(unittest.TestCase):
     """«حفظ» on e.gmedia.gov.sa saves a real request. Live Gemini (27 Nov) answered «أضغط حفظ؟» with
     «لا تضغط حفظ إلا إذا أردت حفظ المسودة»: the answer text was not checked, only next_step and the pointer."""

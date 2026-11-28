@@ -53,6 +53,12 @@ def journey_answer(page, complaint):
         step = f'بعد ما تعبّي هذا القسم اضغط «{after}».' if after else 'راجع الأقسام كلها ثم قدّم بنفسك.'
         return {'page_type': 'TARGET_FORM', 'page_summary': f'نموذج البلاغ، القسم الحالي: {current}.', 'advice': advice, 'warnings': [],
                 'answer': '', 'next_step': step, 'highlight_ref': ref, 'complaint_matches_page': True}
+    if 'عنوان واحد' in title and not any(f['kind'] == 'textarea' for f in page['fields']):
+        # mock-same-address.html: the list before the form, one address. Point at the next press on the way.
+        pressable = page.get('buttons', [])
+        ref = pick(pressable, 'طلب جديد') or pick(pressable, 'شكاوى الرسوم') or pick(pressable, 'قطاع التعليم')
+        return {'page_type': 'NAVIGATION', 'page_summary': 'قائمة القطاعات.', 'advice': [], 'warnings': [], 'answer': '',
+                'next_step': 'اضغط العنصر المؤشَّر عليه.', 'highlight_ref': ref}
     if 'الرئيسية' in title:
         ref = pick(page.get('targets', []) + page.get('buttons', []), 'الخدمات الإلكترونية')
         return {'page_type': 'NAVIGATION', 'page_summary': 'الصفحة الرئيسية للجهة، وما فيها نموذج.', 'advice': [], 'warnings': [], 'answer': '',

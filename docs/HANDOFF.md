@@ -305,3 +305,16 @@ skipped, their links kept); `sidepanel.js` names it from that redacted reading a
 in order, as `came_from.step` («قطاع التعليم ← تقديم طلب — تقديم شكوى», at most 120 characters, last presses kept).
 The prompt tells the model to pick the last of those present on the page. Production still needs MIN_CONTRIBUTORS
 installs to agree on a step before it is shown, so a one-off press (or a name) never becomes the way.
+
+### A list and its form at one address; search-only pages; page titles (28 Nov, HRSD again)
+
+- selfservice.hrsd.gov.sa/complaints is the sector list first and, after «العمل» → service → «طلب جديد», the form,
+  at the same address. The list seen after the form used to hide the form (latest shape per section won) and the
+  presses that bring the form up were never a step. Now `_page_view(page_type=...)` ignores NAVIGATION/INFO/LOGIN
+  rows, the panel sends the presses on the same address when the previous reading was not a form, and the server
+  keeps such a self-step only when this reading is the form; `_route_to` puts it last.
+- A page whose only box is a search («بحث التصنيفات», /caministryStaff) is not a form (`SEARCH_LABEL` in sanitize).
+  The real KB row was re-marked NAVIGATION (backup `_backups/observations-before-search-only-form-cleanup.sqlite3`).
+- Headings are targets only on cards (pressable / hand cursor / a row of look-alike boxes), not the page's own title.
+- Collapsed sector lists on HRSD are not in the page until opened (React), so they cannot be read ahead; the learnt
+  way covers them.

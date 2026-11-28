@@ -233,6 +233,10 @@ def record(snapshot, result: dict, install_id: str, came_from: dict | None = Non
     previous = page_key(came_from['url']) if came_from and came_from.get('url') else None
     if previous and _error_page(previous):
         previous = None  # "back to the home page" from an error page is not the way to the form
+    if previous == key and not (result.get('page_type') == 'TARGET_FORM' and (came_from or {}).get('step')):
+        # The same address: a step only when presses on it brought up the form itself (selfservice.hrsd.gov.sa opens
+        # «طلب جديد» on /complaints, after «العمل» and the service, without changing the address).
+        previous = None
     try:
         with _lock, _connect() as connection:
             choices, revealed = _known(connection, *key, service_id or '', section)
@@ -324,6 +328,9 @@ def _query(sql: str, args: tuple) -> list[sqlite3.Row]:
         return []
 
 
+NOT_A_FORM = ('NAVIGATION', 'INFO', 'LOGIN')
+
+
 def _page_view(host: str, path: str, page_type: str | None = None, service_id: str | None = None) -> dict:
     """One page as enough different installs have confirmed it: for each section (tab or step), its
     most recently seen shape, in the order the sections were first met."""
@@ -342,6 +349,10 @@ def _page_view(host: str, path: str, page_type: str | None = None, service_id: s
         # Several services' rows on one page: use the one seen last.
         service_id = rows[0]['service_id']
         rows = [row for row in rows if row['service_id'] == service_id]
+    if page_type:
+        # A page that is a list first and the form after a few presses, at one address (selfservice.hrsd.gov.sa
+        # /complaints): its list shape is not a newer version of the form.
+        rows = [row for row in rows if row['page_type'] not in NOT_A_FORM]
     latest: dict[str, sqlite3.Row] = {}
     versions: dict[str, int] = {}
     first: dict[str, str] = {}
@@ -518,11 +529,19 @@ def _way_so_far(hosts: set[str], service_id: str) -> dict | None:
 def _route_to(form_key: tuple, service_id: str) -> list:
     # Walk back from a page along steps that enough installs took, at most five pages.
     route, current, visited = [], form_key, {form_key}
+    # Presses on the form's own address that brought the form up come last.
+    here = _query("SELECT came_by, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps WHERE host=? AND path=? AND from_host=? "
+                  "AND from_path=? AND came_by != '' AND service_id IN (?, '') GROUP BY came_by HAVING n >= ? "
+                  'ORDER BY MAX(service_id = ?) DESC, seen DESC LIMIT 1', (*form_key, *form_key, service_id or '', MIN_CONTRIBUTORS, service_id or ''))
+    if here:
+        view = _page_view(*form_key)
+        route.append({'page': (view.get('title') or (view.get('headings') or [''])[0]) if view else '', 'click': here[0]['came_by']})
     for _ in range(5):
         arrivals = _query('SELECT from_host, from_path, came_by, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps '
                           "WHERE host=? AND path=? AND came_by != '' AND service_id IN (?, '') GROUP BY from_host, from_path, came_by "
                           'HAVING n >= ? ORDER BY MAX(service_id = ?) DESC, seen DESC',
                           (*current, service_id or '', MIN_CONTRIBUTORS, service_id or ''))
+        arrivals = [row for row in arrivals if (row['from_host'], row['from_path']) != current]
         if not arrivals:
             break
         previous = (arrivals[0]['from_host'], arrivals[0]['from_path'])

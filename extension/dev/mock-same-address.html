@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رحلة: عنوان واحد</title></head>
+<body>
+  <!-- Shaped like selfservice.hrsd.gov.sa/complaints: a list of sectors, a sector opens its services in place, a
+       service shows its card, and «طلب جديد» brings the form up, all without changing the address. -->
+  <main id="main">
+    <h1>الشكاوى</h1>
+    <label>البحث عن القطاعات <input type="text" id="search"></label>
+    <div id="sectors"><button type="button" id="sector">قطاع التعليم</button><button type="button">قطاع الصحة</button></div>
+    <div id="services"></div>
+  </main>
+  <script>
+    document.getElementById('sector').addEventListener('click', () => {
+      document.getElementById('services').innerHTML = '<button type="button" id="service">شكاوى الرسوم</button>';
+      document.getElementById('service').addEventListener('click', () => {
+        document.getElementById('services').innerHTML += '<div class="card"><p>رفع الرسوم دون إشعار</p><button type="button" id="new">طلب جديد</button></div>';
+        document.getElementById('new').addEventListener('click', () => {
+          document.getElementById('main').innerHTML = '<h1>إنشاء طلب جديد</h1>'
+            + '<label>تفاصيل الشكوى <textarea id="details" required></textarea></label>'
+            + '<label>رقم الجوال <input type="tel" id="mobile" required></label>';
+        });
+      });
+    });
+  </script>
+</body></html>

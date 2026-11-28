@@ -655,12 +655,32 @@
     return Boolean(look(el)) && others.every((other) => other === others[0]) && others[0] !== look(el);
   }
 
+  // A heading is something to press only on a card: inside a pressable element (or one drawn with a hand cursor), or
+  // one of a row of look-alike boxes each with its own heading (tawasul's cards are plain divs, their click added by
+  // script). The page's own title is not («تقديم بلاغ على أحد موظفي الوزارة» on selfservice.hrsd.gov.sa was pointed
+  // at as the next step and nothing happened when pressed).
+  function isCardHeading(heading) {
+    let node = heading;
+    for (let depth = 0; node && node !== document.body && depth < 4; depth += 1, node = upward(node)) {
+      if (node.nodeType !== 1) continue;
+      if (node.matches('a[href], [onclick], [role=button], [role=link], [tabindex="0"]') || getComputedStyle(node).cursor === 'pointer') return true;
+      const row = node.parentElement;
+      if (depth > 0 && row) {
+        const look = (el) => `${el.tagName} ${el.className}`;
+        const alike = [...row.children].filter((el) => look(el) === look(node) && el.querySelector('h1, h2, h3, h4, h5, h6'));
+        if (alike.length >= 2) return true;
+      }
+    }
+    return false;
+  }
+
   function collectTargets(knownTexts) {
     const found = [];
     const nodes = deepAll('a[href], [onclick], [role=link], [role=tab], [role=menuitem], [tabindex="0"], h2, h3, h4, h5, h6, summary');
     for (const el of nodes) {
       if (found.length >= 300) break;
       if (!isVisible(el) || el.matches('button, input, select, textarea')) continue;
+      if (/^H[1-6]$/.test(el.tagName) && !isCardHeading(el)) continue;
       const text = squash(el.textContent, 80);
       // A heading inside its own link is one target, not two.
       if (!text || found.some((item) => item.text === text && item.el.contains(el))) continue;
