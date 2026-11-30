@@ -414,6 +414,52 @@ def main():
             guide.close()
             trip.close()
 
+            # --- a wrong turn and back (e.gmedia.gov.sa, 30 Nov) ------------------------------------------------------
+            # The presses on a page are spent once the next page is read: going back and pressing the right card is learnt
+            # as that card alone, not «wrong card ← right card».
+            det = context.new_page()
+            det.goto('http://127.0.0.1:8765/mock-journey-services.html')
+            det_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-journey-services.html'}))[0].id")
+            det_guide = context.new_page()
+            det_requests = []
+            det_guide.on('request', lambda r: det_requests.append(r) if r.url.endswith('/page-guide') else None)
+            det_guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={det_tab}&allowAny=1')
+            det_guide.fill('#complaint', 'المدرسة رفعت الرسوم بدون إشعار.')
+
+            def det_settled(count):
+                for _ in range(100):
+                    if len(det_requests) >= count and det_guide.query_selector('.verdict') and not det_guide.query_selector('.busy'):
+                        break
+                    det_guide.wait_for_timeout(200)
+                det_guide.wait_for_timeout(600)
+
+            det_guide.click('#analyze')
+            det_settled(1)
+            det.click('#apply-job')
+            det_settled(2)
+            det.go_back()
+            det_settled(3)
+            det.click('#apply-complaint')
+            det_settled(4)
+            det_bodies = [json.loads(r.post_data) for r in det_requests]
+            check('a wrong turn and back: the right card alone is the step, not the wrong one before it',
+                  len(det_bodies) == 4 and (det_bodies[-1].get('came_from') or {}).get('step') == 'تقديم طلب — تقديم شكوى',
+                  str([b.get('came_from') for b in det_bodies]))
+            det_guide.close()
+            det.close()
+
+            # --- real page shapes, kept as read (no user data) ---------------------------------------------------------
+            real = context.new_page()
+            real.goto('http://127.0.0.1:8765/real-gmedia-cards.html')
+            real.wait_for_timeout(300)
+            real_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/real-gmedia-cards.html'}))[0].id")
+            real_buttons = [b['text'] for b in worker.evaluate("async (id) => (await chrome.tabs.sendMessage(id, {type: 'wajhah:snapshot'})).snapshot", real_tab)['buttons']]
+            check('e.gmedia.gov.sa as read on 30 Nov: each «تقديم طلب» is named by its card heading',
+                  'تقديم طلب — افاداتي' in real_buttons and 'تقديم طلب — بلاغ إعلامي' in real_buttons
+                  and 'تفاصيل الخدمة — بلاغ إعلامي' in real_buttons and not any('زمن التنفيذ' in b for b in real_buttons), str(real_buttons))
+            check('e.gmedia.gov.sa as read on 30 Nov: the chosen filter is marked', 'البلاغ الاعلامى — المختار' in real_buttons, str(real_buttons))
+            real.close()
+
             # --- a list and its form at one address (selfservice.hrsd.gov.sa/complaints) -----------------------
             # The presses that bring the form up without changing the address are the way; the list is not the form.
             same = context.new_page()
@@ -533,7 +579,7 @@ def main():
             # --- a real Form.io form (the library e.gmedia.gov.sa runs): its map, and choosing in its lists ----------
             worker.evaluate("async () => { await chrome.storage.local.set({ autoFollow: false, shareStructure: true }); }")
             fio = context.new_page()
-            fio.goto('http://127.0.0.1:8765/mock-formio.html')
+            fio.goto('http://127.0.0.1:8765/mock-formio.html', wait_until='domcontentloaded')
             fio.wait_for_function('window.__mockForm', timeout=20000)
             fio.wait_for_timeout(500)
             fio_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:8765/mock-formio.html'}))[0].id")

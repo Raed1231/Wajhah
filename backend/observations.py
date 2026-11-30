@@ -522,7 +522,7 @@ def _way_so_far(hosts: set[str], service_id: str) -> dict | None:
                   'ORDER BY (service_id = ?) DESC, last_seen DESC LIMIT 1', (*end, service_id or '', service_id or ''))
     next_click = json.loads(rows[0]['structure']).get('next_click', '') if rows else ''
     if next_click:
-        route.append({'page': (page.get('title') or (page.get('headings') or [''])[0]) if page else '', 'click': next_click})
+        route.append({'page': (page.get('title') or (page.get('headings') or [''])[0]) if page else '', 'click': next_click, 'from': end})
     return {'host': end[0], 'path': end[1], 'form': None, 'route': route} if route else None
 
 
@@ -535,7 +535,8 @@ def _route_to(form_key: tuple, service_id: str) -> list:
                   'ORDER BY MAX(service_id = ?) DESC, seen DESC LIMIT 1', (*form_key, *form_key, service_id or '', MIN_CONTRIBUTORS, service_id or ''))
     if here:
         view = _page_view(*form_key)
-        route.append({'page': (view.get('title') or (view.get('headings') or [''])[0]) if view else '', 'click': here[0]['came_by']})
+        route.append({'page': (view.get('title') or (view.get('headings') or [''])[0]) if view else '', 'click': here[0]['came_by'],
+                      'from': form_key})
     for _ in range(5):
         arrivals = _query('SELECT from_host, from_path, came_by, COUNT(contributor) AS n, MAX(last_seen) AS seen FROM steps '
                           "WHERE host=? AND path=? AND came_by != '' AND service_id IN (?, '') GROUP BY from_host, from_path, came_by "
@@ -549,9 +550,21 @@ def _route_to(form_key: tuple, service_id: str) -> list:
             break
         visited.add(previous)
         source = _page_view(*previous)
-        route.insert(0, {'page': (source.get('title') or (source.get('headings') or [''])[0]) if source else '', 'click': arrivals[0]['came_by']})
+        route.insert(0, {'page': (source.get('title') or (source.get('headings') or [''])[0]) if source else '', 'click': arrivals[0]['came_by'],
+                         'from': previous})
         current = previous
     return route
+
+
+def presses_here(url: str, service_id: str = '') -> list[str]:
+    """What users pressed on this page on their way to the form, in order: the steps of the learnt route that start
+    here (a page with a list and its form at one address has two)."""
+    key = page_key(url)
+    knowledge = form_knowledge({key[0]}, service_id) if key else None
+    if not knowledge:
+        return []
+    return [press.strip() for step in knowledge['route'] if step.get('from') == key
+            for press in step['click'].split(' ← ') if press.strip()]
 
 
 def _times(count: int) -> str:

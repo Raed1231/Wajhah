@@ -79,6 +79,20 @@ class Store(unittest.TestCase):
         # Presses on the list that did not bring up the form are not a step.
         self.assertNotIn('العمل', [row[5] for row in self.dump()['steps']])
 
+    def test_what_was_pressed_on_each_page_of_the_route(self):
+        # The presses that start on a page, for the guide to follow in code (e.gmedia.gov.sa, 30 Nov).
+        hrsd, who = 'https://selfservice.hrsd.gov.sa/complaints', 'install-aaaaaaaaaaaaaaaa'
+        rail = page('https://selfservice.hrsd.gov.sa/requests', 'الطلبات', targets=[{'ref': 'c1', 'text': 'الشكاوى'}])
+        empty = page(hrsd, 'صفحة المستفيد', targets=[{'ref': 'c2', 'text': 'العمل'}])
+        form = page(hrsd, 'صفحة المستفيد', fields=FIELDS, headings=['إنشاء طلب جديد'])
+        observations.record(rail, {'page_type': 'NAVIGATION', 'highlight_ref': 'c1'}, who)
+        observations.record(empty, {'page_type': 'NAVIGATION', 'highlight_ref': 'c2'}, who, {'url': rail.url, 'step': 'الشكاوى'})
+        observations.record(form, {'page_type': 'TARGET_FORM', 'highlight_ref': ''}, who, {'url': hrsd, 'step': 'العمل ← طلب جديد'})
+        self.assertEqual(observations.presses_here(rail.url + '?x=1'), ['الشكاوى'])
+        self.assertEqual(observations.presses_here(hrsd), ['العمل', 'طلب جديد'])
+        self.assertEqual(observations.presses_here('https://selfservice.hrsd.gov.sa/other'), [])
+        self.assertEqual(observations.presses_here('https://unknown.gov.sa/'), [])
+
     def test_only_structure_is_kept(self):
         self.journey()
         everything = json.dumps(self.dump(), ensure_ascii=False)

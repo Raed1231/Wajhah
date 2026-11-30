@@ -429,44 +429,98 @@ def target_service(service_id: str | None) -> dict:
 
 
 def service_path(service_id: str | None) -> list[str]:
-    """Where the service sits on the authority's site, from Wajhah's routing data: «… ضمن الشكاوى > العمل: …»
-    gives ['الشكاوى', 'العمل'], then the service's own name."""
-    service = target_service(service_id)
-    found = SERVICE_PLACE.search(service['where'])
+    """Where the service sits on the authority's site, from Wajhah's routing data: its `site_path` (the presses in
+    order, the last one the service's own card), or else «… ضمن الشكاوى > العمل: …» in its scope, then its name."""
+    service = SERVICES.get(service_id or '') or {}
+    if isinstance(service.get('site_path'), list):
+        return [str(step).strip() for step in service['site_path'] if str(step).strip()]
+    place = target_service(service_id)
+    found = SERVICE_PLACE.search(place['where'])
     steps = [step.strip() for step in found.group(1).split('>')] if found else []
-    return [step for step in steps if step] + ([service['name']] if service['name'] else [])
+    return [step for step in steps if step] + ([place['name']] if place['name'] else [])
 
 
 SERVICE_PLACE = re.compile(r'ضمن\s+([^:.،]+?)\s*:')
 MARKS = re.compile(r'\s*—\s*(المختار|القسم الحالي)$')
+CHOSEN = re.compile(r'—\s*(المختار|القسم الحالي)$')
+
+
+def same_words(text: str) -> str:
+    """Arabic spelt the way portals spell it: «البلاغ الاعلامى» on e.gmedia.gov.sa is «البلاغ الإعلامي»."""
+    text = re.sub('[\u064b-\u0652\u0640]', '', text or '')
+    text = text.translate(str.maketrans('أإآىة', 'ااايه'))
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def _pressable(snapshot: PageSnapshot) -> list:
+    # Buttons first: a card's «تقديم طلب — بلاغ إعلامي» is the way in, its heading alone may do nothing when pressed.
+    # What is already chosen (a filter chip, the open tab) is never the next press.
+    # A bare send / save / submit («تقديم الطلب»، «حفظ») is never pointed at by these rules: a learnt route can be wrong
+    # (or planted), and on a form that press is the user's alone. A card's action named after its card is kept.
+    return [item for item in [*snapshot.buttons, *snapshot.targets] if not CHOSEN.search(item.text)
+            and not (SUBMIT_WORDS.search(item.text) and '—' not in item.text)]
+
+
+def _names(text: str, name: str) -> bool:
+    """The element is the service itself: its own text, or a card's action named after it («تقديم طلب — بلاغ إعلامي»)."""
+    text, name = same_words(MARKS.sub('', text)), same_words(name)
+    return text == name or text.endswith('— ' + name) or (len(name) >= 6 and name in text)
 
 
 def point_at_service(result: dict, snapshot: PageSnapshot, service_id: str | None) -> dict:
     """On the way to the form, point at the deepest step of the service's place that is on the page, whatever the
     model picked. selfservice.hrsd.gov.sa (28 Nov): a 19911 call-centre complaint was steered to «شكاوى سلوكية» under
-    the general staff report, and live Gemini still varied between that and «الشكاوى» once told the service."""
+    the general staff report, and live Gemini still varied between that and «الشكاوى» once told the service.
+    e.gmedia.gov.sa (30 Nov): two «تقديم طلب» cards, «افاداتي» and «بلاغ إعلامي»; the guide sent the user to the first."""
     path = service_path(service_id)
-    if result.get('page_type') != 'NAVIGATION' or not path or len(path[-1]) < 6:
+    if result.get('page_type') != 'NAVIGATION' or not path or len(path[-1]) < 4:
         return result
     name = path[-1]
-    if any(name in heading for heading in snapshot.headings):
-        return result  # already in the service: its own buttons («طلب جديد») are the way on
-    pressable = [*snapshot.buttons, *snapshot.targets]
+    pressable = _pressable(snapshot)
 
     def step_of(text: str) -> int:
-        text = MARKS.sub('', text)
-        if name in text:
+        if _names(text, name):
             return len(path) - 1
-        return path.index(text) if text in path[:-1] else -1
+        text = same_words(MARKS.sub('', text))
+        return next((i for i, step in enumerate(path[:-1]) if same_words(step) == text), -1)
 
-    current = next((item for item in pressable if item.ref == result.get('highlight_ref')), None)
+    # Already in the service (its name is the page's own heading): its own buttons («طلب جديد») are the way on. A card's
+    # heading lower on a list of services (e.gmedia.gov.sa's «بلاغ إعلامي») is not the page's heading.
+    if any(same_words(name) in same_words(h) for h in snapshot.headings[:1]):
+        return result
     best = max(pressable, key=lambda item: step_of(item.text), default=None)
-    if best is None or step_of(best.text) < 0 or (current and step_of(current.text) >= step_of(best.text)):
+    if best is None or step_of(best.text) < 0:
+        return result
+    current = next((item for item in pressable if item.ref == result.get('highlight_ref')), None)
+    if current and step_of(current.text) >= step_of(best.text):
         return result
     text = MARKS.sub('', best.text)
     note = 'هذه الخدمة التي وجّهك لها وجهة لشكواك.' if step_of(best.text) == len(path) - 1 else \
         f'الخدمة المناسبة لشكواك هي «{name}»، ومكانها: {" ← ".join(path)}.'
     return {**result, 'highlight_ref': best.ref, 'next_step': f'اضغط «{text}». {note}'}
+
+
+def follow_known_route(result: dict, snapshot: PageSnapshot, presses: list[str]) -> dict:
+    """On the way to the form, point at what earlier users pressed on this page, when it is here under the same name.
+    The route reached the model only as a hint, and a model that sees two «تقديم طلب» buttons may still pick the
+    first. The last press of the route that is on the page wins: the ones before it were already made."""
+    if result.get('page_type') != 'NAVIGATION' or not presses:
+        return result
+    pressable = _pressable(snapshot)
+    wanted = [same_words(press) for press in presses]
+
+    def rank(item) -> int:
+        text = same_words(MARKS.sub('', item.text))
+        return max((i for i, press in enumerate(wanted) if press == text), default=-1)
+
+    best = max(pressable, key=rank, default=None)
+    if best is None or rank(best) < 0:
+        return result
+    current = next((item for item in pressable if item.ref == result.get('highlight_ref')), None)
+    if current and rank(current) >= rank(best):
+        return result
+    return {**result, 'highlight_ref': best.ref,
+            'next_step': f'اضغط «{MARKS.sub("", best.text)}». هذا اللي ضغطه مستخدمون قبلك في طريقهم لنموذج الشكوى.'}
 
 
 @router.post('/page-guide')
@@ -475,6 +529,7 @@ async def page_guide(request: GuideRequest):
     complaint = request.complaint_text or ''
     result = sanitize(answer, request.page, has_complaint=bool(complaint.strip()), complaint=complaint,
                       language=request.language)
+    result = follow_known_route(result, request.page, observations.presses_here(request.page.url, request.service_id or ''))
     result = point_at_service(result, request.page, request.service_id)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None

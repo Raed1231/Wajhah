@@ -466,6 +466,51 @@ class RoutedService(unittest.TestCase):
         self.assertEqual(point_at_service(before, page, None), before)
 
 
+class GmediaCards(unittest.TestCase):
+    """e.gmedia.gov.sa (30 Nov): after the filter «البلاغ الاعلامى», two cards each with «تقديم طلب»: «افاداتي» and
+    «بلاغ إعلامي». The guide sent the owner to «افاداتي». The way is now followed in code, not only hinted."""
+
+    def home(self, buttons, headings=('عزّز حضورك الإعلامي الرقمي', 'خدماتنا', 'افاداتي', 'بلاغ إعلامي')):
+        from page_guide import PageSnapshot
+        return PageSnapshot.model_validate({'url': 'https://e.gmedia.gov.sa/?group=Media+Reports', 'title': 'الهيئة العامة لتنظيم الإعلام',
+            'headings': list(headings), 'messages': [], 'fields': [], 'targets': [],
+            'buttons': [{'ref': f'b{i}', 'text': text} for i, text in enumerate(buttons)]})
+
+    CARDS = ['الكل', 'البلاغ الاعلامى — المختار', 'تقديم طلب — افاداتي', 'تفاصيل الخدمة — افاداتي',
+             'تقديم طلب — بلاغ إعلامي', 'تفاصيل الخدمة — بلاغ إعلامي']
+
+    def test_the_service_card_is_pointed_at_even_with_its_heading_on_the_page(self):
+        from page_guide import point_at_service
+        wrong = {'page_type': 'NAVIGATION', 'highlight_ref': 'b2', 'next_step': 'اضغط «تقديم طلب».'}
+        result = point_at_service(wrong, self.home(self.CARDS), 'svc.media.report')
+        self.assertEqual(result['highlight_ref'], 'b4')
+
+    def test_the_filter_is_pointed_at_whatever_its_spelling_and_never_once_chosen(self):
+        from page_guide import point_at_service
+        before = {'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''}
+        self.assertEqual(point_at_service(before, self.home(['الكل', 'السينما', 'البلاغ الاعلامى']), 'svc.media.report')['highlight_ref'], 'b2')
+        # Chosen and no card yet: nothing to press again; the model's answer stands.
+        self.assertEqual(point_at_service(before, self.home(['الكل', 'البلاغ الاعلامى — المختار']), 'svc.media.report'), before)
+
+    def test_the_learnt_way_is_followed_in_code(self):
+        from page_guide import follow_known_route
+        presses = ['البلاغ الاعلامى', 'تقديم طلب — بلاغ إعلامي']
+        wrong = {'page_type': 'NAVIGATION', 'highlight_ref': 'b2', 'next_step': 'اضغط «تقديم طلب».'}
+        result = follow_known_route(wrong, self.home(self.CARDS), presses)
+        self.assertEqual(result['highlight_ref'], 'b4')
+        self.assertIn('تقديم طلب — بلاغ إعلامي', result['next_step'])
+        right = {'page_type': 'NAVIGATION', 'highlight_ref': 'b4', 'next_step': 'x'}
+        self.assertEqual(follow_known_route(right, self.home(self.CARDS), presses), right)
+        # Before the filter: the filter (its press is here, the card's is not yet).
+        self.assertEqual(follow_known_route(wrong, self.home(['الكل', 'البلاغ الإعلامي']), presses)['highlight_ref'], 'b1')
+        # A press no longer on the page under that name, or a form: the model's answer stands.
+        self.assertEqual(follow_known_route(wrong, self.home(['تقديم طلب', 'تقديم طلب']), presses), wrong)
+        form = {'page_type': 'TARGET_FORM', 'highlight_ref': '', 'next_step': ''}
+        self.assertEqual(follow_known_route(form, self.home(self.CARDS), presses), form)
+        # A learnt press that sends or saves is never pointed at by code, whoever planted it.
+        self.assertEqual(follow_known_route(wrong, self.home(['تقديم الطلب', 'حفظ', 'إرسال']), ['حفظ', 'تقديم الطلب']), wrong)
+
+
 class SaveInAnswers(unittest.TestCase):
     """«حفظ» on e.gmedia.gov.sa saves a real request. Live Gemini (27 Nov) answered «أضغط حفظ؟» with
     «لا تضغط حفظ إلا إذا أردت حفظ المسودة»: the answer text was not checked, only next_step and the pointer."""

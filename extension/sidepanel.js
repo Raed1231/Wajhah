@@ -427,6 +427,9 @@ async function analyze(question) {
     setStatus('جارٍ تجهيز الإرشاد…');
     const data = await callGuide(lastSnapshot, question, tab && tab.id);
     render(data, lastSnapshot, question);
+    // The presses on the page before were the step to this one and are spent. Kept, they joined the presses of a later
+    // visit: on e.gmedia.gov.sa (30 Nov) a wrong card, back, then the right one was learnt as «wrong ← right».
+    if (tab && presses.has(tab.id) && presses.get(tab.id).url !== lastSnapshot.url) presses.delete(tab.id);
     previousPage = { url: lastSnapshot.url, at: Date.now(), tabId: tab && tab.id, pageType: data.page_type };
     if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
     setStatus('');

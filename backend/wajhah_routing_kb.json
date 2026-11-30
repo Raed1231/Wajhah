@@ -272,7 +272,11 @@
           }
         }
       ],
-      "observed_scope_option_ids": []
+      "observed_scope_option_ids": [],
+      "site_path": [
+        "البلاغ الإعلامي",
+        "بلاغ إعلامي"
+      ]
     },
     {
       "id": "svc.health.technical_access",

@@ -356,3 +356,19 @@ card's heading. The guide could not tell the services apart and sent the owner t
 anywhere in the card wins; plain text names a card only when it has no heading. The wrong route steps it recorded were deleted
 (backup `_backups/observations-before-gmedia-wrong-card-cleanup.sqlite3`). Test: services page in `e2e_test.py`
 (`mock-journey-services.html` now has the duration line beside each button).
+
+### Full check after the e.gmedia wrong card (30 Nov)
+
+What could repeat the wrong card on any site, and what now stops it:
+
+- **The learnt way is followed in code, not only hinted.** `follow_known_route` (page_guide.py) points at what earlier users
+  pressed on this page (`observations.presses_here`) when it is on the page under the same name; the last press of the
+  route that is present wins. It never points at a chosen item or at a bare send/save/submit button.
+- **The service's place on its site** can now be a structured `site_path` in `wajhah_routing_kb.json` (svc.media.report:
+  «البلاغ الإعلامي» then the card «بلاغ إعلامي»). `point_at_service` now also: matches a card's action named after the
+  service («تقديم طلب — بلاغ إعلامي»), compares Arabic spelt loosely («الاعلامى» = «الإعلامي»), never points at a chosen
+  item, and treats only the page's first heading as "already in the service" (a card's heading on a list is not).
+- **Spent presses are dropped** (sidepanel.js): once the next page is read, the presses before it are gone, so a wrong
+  card, back, then the right card is learnt as the right card alone (it was «wrong ← right»).
+- **Real page shapes as tests:** `extension/dev/real-gmedia-cards.html` is e.gmedia's card structure as read on 30 Nov
+  (no user data). e2e checks the reader still names those cards by their heading. Add a file like it for each site read.
