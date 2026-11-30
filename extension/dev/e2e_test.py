@@ -113,6 +113,7 @@ def main():
             panel.click('summary:has-text("إعدادات")')
             panel.fill('#backend', 'http://localhost:8000')
             panel.dispatch_event('#backend', 'change')
+            panel.click('summary:has-text("إعدادات")')  # the settings sheet closes again
             panel.fill('#complaint', 'المدرسة رفعت الرسوم الدراسية دون توضيح للأهالي وأبي أعرف وين أقدّم شكوى.')
             panel.click('#analyze')
             panel.wait_for_selector('.card', timeout=30000)
@@ -151,7 +152,7 @@ def main():
             portal.fill('#ctl00_subject', 'عنوان كتبته بنفسي')
             panel.click('#analyze')
             panel.wait_for_selector('.fill-all', timeout=30000)
-            check('fill-all button counts the confident suggestions', 'عبّئ كل الاقتراحات (3)' in panel.inner_text('.fill-all'), panel.inner_text('.fill-all'))
+            check('fill-all button counts the confident suggestions', 'عبّي اللي أقدر عليه (3)' in panel.inner_text('.fill-all'), panel.inner_text('.fill-all'))
             panel.click('.fill-all')
             for _ in range(40):  # extension pages forbid eval, so poll instead of wait_for_function
                 if len(panel.query_selector_all('.filled-mark')) >= 2 and 'راجع' in panel.inner_text('#status'):
@@ -252,11 +253,11 @@ def main():
             # A lone section title is not something to press (selfservice.hrsd.gov.sa: the page title was pointed at).
             check('home page: a lone page heading is not reported as a target, card headings are', 'صوت المستفيد' not in texts and 'شكوى' in texts, str(texts))
             panel.click('#analyze')
-            panel.wait_for_function("document.querySelector('#result').textContent.includes('الخطوة التالية')")
+            panel.wait_for_function("document.querySelector('#result').textContent.includes('الخطوة الجاية')")
             panel.fill('#question', 'وين ألقى الشكوى؟')
             panel.press('#question', 'Enter')
-            panel.wait_for_selector('text=أشّر على المكان في الصفحة', timeout=30000)
-            panel.click('text=أشّر على المكان في الصفحة')
+            panel.wait_for_selector('text=وينه؟ ورّني إياه', timeout=30000)
+            panel.click('text=وينه؟ ورّني إياه')
             panel.wait_for_timeout(400)
             outlined = portal.evaluate("() => [...document.querySelectorAll('[data-wajhah-ref]')].filter(e => e.style.outline).map(e => e.textContent.trim().slice(0, 10))")
             check('pointing at the complaint card outlines it on the page', outlined == ['شكوى'], str(outlined))
@@ -399,6 +400,9 @@ def main():
             check('form page: nothing was sent for the user', trip.inner_text('#sent') == '')
             check('the required counter drops after filling', 'إلزامي لم يُعبّأ: 3 حقول' in guide.inner_text('#leftRequired'), guide.inner_text('#leftRequired'))
             guide.screenshot(path=str(OUT / 'journey-form.png'), full_page=True)
+            guide.emulate_media(color_scheme='dark')
+            guide.screenshot(path=str(OUT / 'journey-form-dark.png'), full_page=True)
+            guide.emulate_media(color_scheme='light')
             # --- what the journey taught Wajhah (the user opted in to sharing the page shape) -------
             bodies = [json.loads(r.post_data) for r in trip_requests]
             check('sharing sends a random install id, the same on every page', all(b.get('share') is True for b in bodies) and len({b.get('contributor') for b in bodies}) == 1 and bodies[0]['contributor'].startswith('wj-'))
@@ -766,7 +770,7 @@ def main():
 
             def settle(count, timeout=40):
                 for _ in range(timeout):
-                    if len(switch_requests) >= count and 'الخطوة التالية' in switch_panel.inner_text('#result'):
+                    if len(switch_requests) >= count and 'الخطوة الجاية' in switch_panel.inner_text('#result'):
                         break
                     switch_panel.wait_for_timeout(250)
                 switch_panel.wait_for_timeout(800)

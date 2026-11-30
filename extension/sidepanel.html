@@ -8,10 +8,39 @@
 </head>
 <body>
   <header class="bar">
-    <svg class="mark" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M23.5 8.5 18 18l-9.5 5.5L14 14Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M23.5 8.5 14 14l4 4Z" fill="currentColor"/></svg>
+    <svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11"/><path d="M12 27 L20 11 L28 27 L20 22.5 Z"/></svg>
     <strong>وجهة</strong>
-    <span class="tag">نسخة تجريبية</span>
+    <span class="tag">تجريبي</span>
     <span id="site" class="site" title="الصفحة المفتوحة في هذا التبويب"></span>
+    <details id="gear" class="gear">
+      <summary aria-label="إعدادات"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="sr">إعدادات</span></summary>
+      <div class="gear-sheet">
+        <h2>الإعدادات</h2>
+        <div class="settings-list">
+          <label class="check"><input id="autoFollow" type="checkbox" checked> <span><strong>تابعني تلقائيًا</strong><br><span class="note">إذا انتقلت لصفحة جديدة أقرأها وأرشدك بدون ما تضغط شي.</span></span></label>
+          <label class="check"><input id="shareStructure" type="checkbox"> <span><strong>ساعد غيرك</strong><br><span class="note">نحفظ شكل النموذج فقط (أسماء الخانات والطريق). ما نحفظ أي شي تكتبه ولا نص شكواك.</span></span></label>
+          <label class="field">أنت
+            <select id="userType">
+              <option value="">غير محدد</option>
+              <option value="citizen">مواطن</option>
+              <option value="resident">مقيم</option>
+              <option value="visitor">زائر</option>
+              <option value="pilgrim">حاج</option>
+            </select>
+          </label>
+        </div>
+        <button id="revoke" class="link danger" type="button">اسحب موافقتي</button>
+        <div id="devTools" class="settings-list">
+          <label class="field">عنوان الخادم (للمطوّر)
+            <input id="backend" type="text" dir="ltr">
+          </label>
+          <details id="sentBox" class="dev" hidden>
+            <summary>ما أُرسل في آخر قراءة</summary>
+            <pre id="sent" dir="ltr"></pre>
+          </details>
+        </div>
+      </div>
+    </details>
   </header>
 
   <section id="consent" class="consent" hidden>
@@ -42,52 +71,31 @@
   <main id="main">
     <div id="handoff" class="handoff" hidden></div>
     <div id="mismatch" class="mismatch" role="alert" hidden></div>
-    <p class="lead">افتح نموذج الجهة وسجّل دخولك بنفسك. هنا أقرأ الصفحة وأقول لك ماذا تكتب في كل حقل. التقديم بيدك دائمًا.</p>
+    <p id="lead" class="lead">افتح نموذج الجهة وسجّل دخولك بنفسك. أقرأ الصفحة وأقول لك وش تكتب في كل خانة. التقديم بيدك دائمًا.</p>
 
-    <label class="field">نص شكواك أو مسودتها (الصقه من وجهة)
-      <textarea id="complaint" rows="4" maxlength="6000" placeholder="مثال: المدرسة رفعت الرسوم الدراسية دون توضيح…"></textarea>
-    </label>
+    <details id="complaintBox" class="complaint-box" open>
+      <summary><span class="k">شكواك</span><span id="complaintPeek" class="v"></span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 L8 10 L12 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></summary>
+      <div class="inner">
+        <label class="sr" for="complaint">نص شكواك</label>
+        <textarea id="complaint" rows="4" maxlength="6000" placeholder="الصق شكواك من وجهة، أو اكتبها هنا…"></textarea>
+      </div>
+    </details>
 
-    <button id="analyze" class="primary wide" type="button">حلّل هذه الصفحة</button>
+    <div id="steps" class="steps" hidden><span data-step="way">الطريق</span><span data-step="fill">التعبئة</span><span data-step="review">المراجعة</span></div>
+
+    <button id="analyze" class="primary wide" type="button">اقرأ الصفحة وأرشدني</button>
     <div id="banner" class="banner" hidden></div>
     <div id="status" class="status" role="status"></div>
     <section id="result" aria-live="polite"></section>
-
-    <form id="ask" class="ask" autocomplete="off">
-      <label class="field" for="question">سؤال عن هذه الصفحة</label>
-      <div class="ask-row">
-        <input id="question" type="text" maxlength="500" placeholder="مثل: هل هذا الحقل لازم؟">
-        <button type="submit">اسأل</button>
-      </div>
-    </form>
-
-    <div class="extras">
-      <details id="sentBox" class="settings" hidden>
-        <summary>ما أُرسل في آخر تحليل</summary>
-        <pre id="sent" dir="ltr"></pre>
-      </details>
-
-      <details class="settings">
-        <summary>إعدادات</summary>
-        <label class="field">نوع المستخدم
-          <select id="userType">
-            <option value="">غير محدد</option>
-            <option value="citizen">مواطن</option>
-            <option value="resident">مقيم</option>
-            <option value="visitor">زائر</option>
-            <option value="pilgrim">حاج</option>
-          </select>
-        </label>
-        <label class="check"><input id="shareStructure" type="checkbox"> ساعد غيرك: احفظ شكل النموذج فقط (بدون أي شيء تكتبه أو نص شكواك)</label>
-        <label class="check"><input id="autoFollow" type="checkbox" checked> تابعني تلقائيًا: إذا انتقلت لصفحة جديدة أقرأها وأرشدك بدون ما تضغط «حلّل»</label>
-        <label class="field">عنوان الخادم
-          <input id="backend" type="text" dir="ltr">
-        </label>
-        <p class="note">لا تُرسل قيم الحقول التي كتبتها: فقط عناوين الحقول وأنواعها وهل هي معبّأة. المفتاح السري يبقى على الخادم.</p>
-        <button id="revoke" class="link danger" type="button">سحب الموافقة</button>
-      </details>
-    </div>
   </main>
+
+  <form id="ask" class="ask" autocomplete="off">
+    <label class="sr" for="question">سؤال عن هذه الصفحة</label>
+    <div class="ask-row">
+      <input id="question" type="text" maxlength="500" placeholder="اسأل عن هالصفحة… مثلاً: هالخانة لازم؟">
+      <button type="submit">اسأل</button>
+    </div>
+  </form>
   <script src="sidepanel.js"></script>
 </body>
 </html>

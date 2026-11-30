@@ -114,7 +114,7 @@ function setStatus(text, isError = false) {
 
 function explain(error) {
   if (error.message === 'SIGN_IN_PAGE') return SIGN_IN_TEXT;
-  if (error.message === 'UNSUPPORTED_PAGE') return 'افتح صفحة نموذج الجهة في هذا التبويب ثم حلّل. الإضافة تعمل على نماذج الجهات التي يغطيها وجهة: التعليم (تواصل)، الصحة (937)، الموارد البشرية، الاستثمار، والإعلام.';
+  if (error.message === 'UNSUPPORTED_PAGE') return 'افتح صفحة نموذج الجهة في هذا التبويب ثم اضغط «اقرأ الصفحة وأرشدني». الإضافة تعمل على نماذج الجهات التي يغطيها وجهة: التعليم (تواصل)، الصحة (937)، الموارد البشرية، الاستثمار، والإعلام.';
   if (error.message === 'NO_CONTENT_SCRIPT') return 'ما قدرت أقرأ الصفحة. حدّث الصفحة (F5) ثم حاول مجددًا.';
   if (error.message === 'NO_CONSENT') return 'وافق أولًا على ما يُرسَل ثم حاول مجددًا.';
   if (error.name === 'AbortError') return 'انتهت مهلة الطلب. حاول مجددًا.';
@@ -296,27 +296,37 @@ async function act(message, okText) {
   try {
     const result = message.type === 'wajhah:fill' ? await fillField(message) : await sendToTab(message);
     if (result && result.ok) { setStatus(okText); return true; }
-    const reasons = { not_found: 'الحقل لم يعد موجودًا. حلّل الصفحة مجددًا.', option_not_found: 'القيمة غير موجودة في القائمة. اخترها بنفسك.', not_allowed: 'هذا الحقل تعبّئه بنفسك.', custom_widget: 'هذه قائمة مخصّصة في الصفحة. اخترها بنفسك (يمكنك نسخ القيمة المقترحة).' };
+    const reasons = { not_found: 'الحقل لم يعد موجودًا. اقرأ الصفحة مجددًا.', option_not_found: 'القيمة غير موجودة في القائمة. اخترها بنفسك.', not_allowed: 'هذا الحقل تعبّئه بنفسك.', custom_widget: 'هذه قائمة مخصّصة في الصفحة. اخترها بنفسك (يمكنك نسخ القيمة المقترحة).' };
     setStatus(reasons[result && result.reason] || 'تعذّر تنفيذ الإجراء.', true);
   } catch (error) { setStatus(explain(error), true); }
   return false;
 }
 
 let pendingRefs = new Set();
+let progressCounts = { done: 0, total: 0 };
 
 function updatePending() {
   const node = $('leftRequired');
   if (!node) return;
   node.textContent = pendingRefs.size ? 'إلزامي لم يُعبّأ: ' + fieldWord(pendingRefs.size) : 'الحقول الإلزامية معبّأة';
   node.classList.toggle('all-done', pendingRefs.size === 0);
+  const count = $('doneCount');
+  if (count) count.textContent = progressCounts.done + ' من ' + progressCounts.total + ' جاهزة';
+  const fill = $('doneBar');
+  if (fill) fill.style.width = (progressCounts.total ? Math.round(progressCounts.done / progressCounts.total * 100) : 0) + '%';
+  showSteps(lastData && lastData.page_type);
 }
 
 function markFilled(ref) {
-  if (pendingRefs.delete(ref)) updatePending();
   const card = document.querySelector(`.card[data-ref="${CSS.escape(ref)}"]`);
+  const counted = card && !card.classList.contains('was-filled') && !card.classList.contains('is-filled');
+  if (counted) progressCounts.done += 1;
+  pendingRefs.delete(ref);
+  updatePending();
   if (!card || card.querySelector('.filled-mark')) return;
   card.classList.add('was-filled');
-  card.querySelector('.title').append(el('span', { class: 'filled-mark' }, '✓ عُبّئ'));
+  card.querySelector('.dot').textContent = '✓';
+  card.querySelector('.top').append(el('span', { class: 'filled-mark' }, '✓ عُبّئ'));
 }
 
 // One click for every confident suggestion. Fields that already hold something are left alone,
@@ -341,26 +351,60 @@ async function fillAll(items, button) {
   button.disabled = false;
 }
 
-function renderAdvice(item, field) {
+// Which of the three groups a field belongs to: what Wajhah can fill, what is the user's own, what is optional.
+function groupOf(item, field) {
+  if (item.suggested_value && (item.action === 'FILL' || item.action === 'CHOOSE')) return 'auto';
+  if ((field && field.required) || item.action === 'USER_ONLY') return 'mine';
+  return 'optional';
+}
+
+// One field as a compact row: what it is and its state at a glance, the details (value, why, copy, show) on a press.
+function renderAdvice(item, field, group, index) {
   const label = field ? field.label || '(حقل بدون عنوان)' : item.ref;
+  const filled = Boolean(field && field.filled);
+  const canFill = group === 'auto';
   const title = el('span', { class: 'title' }, el('span', { class: 'label' }, label));
-  if (field && field.required) title.append(el('span', { class: 'flag' + (field.filled ? ' done' : '') }, field.filled ? 'إلزامي · معبّأ' : 'إلزامي'));
-  const card = el('div', { class: 'card' + (field && field.required && !field.filled ? ' is-required' : ''), 'data-ref': item.ref },
-    el('div', { class: 'top' }, title, el('span', { class: 'badge ' + item.action }, BADGES[item.action] || item.action)));
-  if (item.suggested_value) card.append(el('div', { class: 'value', dir: 'auto' }, item.suggested_value));
-  if (item.note) card.append(el('p', { class: 'note' }, item.note));
-  const actions = el('div', { class: 'actions' });
-  if (item.suggested_value && (item.action === 'FILL' || item.action === 'CHOOSE')) {
-    actions.append(el('button', { type: 'button', class: 'fill', onclick: async () => {
+  if (field && field.required) title.append(el('span', { class: 'flag' + (filled ? ' done' : '') }, filled ? 'إلزامي · معبّأ' : 'إلزامي'));
+  const sub = canFill ? item.suggested_value : (item.note || '');
+  const card = el('div', { class: 'card ' + group + (filled ? ' is-filled' : '') + (field && field.required && !filled ? ' is-required' : ''), 'data-ref': item.ref });
+  const open = el('button', { type: 'button', class: 'open', 'aria-expanded': 'false' }, title, el('span', { class: 'sub', dir: 'auto' }, sub));
+  const dot = el('span', { class: 'dot', 'aria-hidden': 'true' }, filled ? '✓' : (group === 'auto' ? String(index + 1) : (group === 'mine' ? '!' : '+')));
+  const top = el('div', { class: 'top' }, dot, open, el('span', { class: 'badge ' + item.action }, BADGES[item.action] || item.action));
+  if (canFill) {
+    top.append(el('button', { type: 'button', class: 'quick', onclick: async () => {
       if (await act({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value }, 'عُبّئ الحقل. راجعه قبل المتابعة.')) markFilled(item.ref);
     } }, 'عبّئ في الصفحة'));
+  }
+  const more = el('div', { class: 'more' });
+  if (item.suggested_value) more.append(el('div', { class: 'value', dir: 'auto' }, item.suggested_value));
+  if (item.note) more.append(el('p', { class: 'note' }, item.note));
+  const actions = el('div', { class: 'actions' });
+  if (item.suggested_value && canFill) {
     const copyButton = el('button', { type: 'button' }, 'نسخ');
     copyButton.addEventListener('click', () => copy(item.suggested_value, copyButton));
     actions.append(copyButton);
   }
-  actions.append(el('button', { type: 'button', onclick: () => act({ type: 'wajhah:highlight', ref: item.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'أشّر على الحقل'));
-  card.append(actions);
+  actions.append(el('button', { type: 'button', class: 'show', onclick: () => act({ type: 'wajhah:highlight', ref: item.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'وينه في الصفحة؟'));
+  more.append(actions);
+  open.addEventListener('click', () => {
+    const expanded = card.classList.toggle('expanded');
+    open.setAttribute('aria-expanded', String(expanded));
+    if (expanded) sendToTab({ type: 'wajhah:highlight', ref: item.ref }).catch(() => {});
+  });
+  card.append(top, more);
   return card;
+}
+
+// Where the user stands, as three steps: on the way, filling, checking before they submit themselves.
+function showSteps(pageType) {
+  const steps = $('steps');
+  if (!steps) return;
+  const at = { NAVIGATION: 0, LOGIN: 0, TARGET_FORM: pendingRefs.size === 0 && progressCounts.total ? 2 : 1, OTHER_FORM: 1 }[pageType];
+  steps.hidden = at === undefined;
+  [...steps.children].forEach((node, i) => {
+    node.classList.toggle('on', at !== undefined && i <= at);
+    node.classList.toggle('now', i === at);
+  });
 }
 
 function fieldWord(count) {
@@ -369,7 +413,11 @@ function fieldWord(count) {
   return count + (count <= 10 ? ' حقول' : ' حقلًا');
 }
 
+let lastData = null;
+const GROUPS = { auto: ['نقدر نعبّيها لك', ''], mine: ['عليك أنت', 'بياناتك وما يحتاج قرارك'], optional: ['اختياري', ''] };
+
 function render(data, snapshot, question) {
+  lastData = data;
   const out = $('result');
   out.textContent = '';
   if (question && data.answer) {
@@ -377,11 +425,10 @@ function render(data, snapshot, question) {
   }
   const verdict = VERDICTS[data.page_type];
   if (verdict) out.append(el('div', { class: 'verdict ' + data.page_type }, el('strong', {}, verdict[0]), el('span', {}, verdict[1])));
-  if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
   if (data.next_step) {
-    const next = el('div', { class: 'next' }, el('h3', {}, 'الخطوة التالية'), el('p', {}, data.next_step));
+    const next = el('div', { class: 'next' }, el('h3', {}, 'الخطوة الجاية'), el('p', {}, data.next_step));
     if (data.highlight_ref) {
-      next.append(el('div', { class: 'actions' }, el('button', { type: 'button', onclick: () => act({ type: 'wajhah:highlight', ref: data.highlight_ref }, 'تم التأشير على المكان في الصفحة.') }, 'أشّر على المكان في الصفحة')));
+      next.append(el('div', { class: 'actions' }, el('button', { type: 'button', class: 'soft wide', onclick: () => act({ type: 'wajhah:highlight', ref: data.highlight_ref }, 'تم التأشير على المكان في الصفحة.') }, 'وينه؟ ورّني إياه')));
     }
     out.append(next);
     // On the way to the form, show the user where to press without being asked (a scroll and an outline, never a click).
@@ -392,23 +439,42 @@ function render(data, snapshot, question) {
     data.warnings.forEach((w) => list.append(el('li', {}, w)));
     out.append(list);
   }
+  if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
   const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
   const advice = data.advice || [];
+  pendingRefs = new Set();
+  progressCounts = { done: 0, total: 0 };
   if (advice.length) {
     pendingRefs = new Set(advice.filter((item) => { const f = fields.get(item.ref); return f && f.required && !f.filled; }).map((item) => item.ref));
-    const pending = pendingRefs.size;
-    out.append(el('div', { class: 'fields-head' }, el('strong', {}, 'حقول الصفحة (' + advice.length + ')'),
-      el('span', { class: 'left-required', id: 'leftRequired' })));
-    updatePending();
+    progressCounts = { done: advice.filter((item) => (fields.get(item.ref) || {}).filled).length, total: advice.length };
+    out.append(el('div', { class: 'progress' },
+      el('div', { class: 'row' }, el('strong', { id: 'doneCount' }), el('span', { class: 'left-required', id: 'leftRequired' })),
+      el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', id: 'doneBar' }))));
   }
-  const fillable = advice.filter((item) => item.suggested_value && (item.action === 'FILL' || item.action === 'CHOOSE'));
+  const fillable = advice.filter((item) => groupOf(item, fields.get(item.ref)) === 'auto');
   if (fillable.length >= 2) {
-    const button = el('button', { type: 'button', class: 'primary wide fill-all' }, 'عبّئ كل الاقتراحات (' + fillable.length + ')');
+    const button = el('button', { type: 'button', class: 'primary wide fill-all' }, 'عبّي اللي أقدر عليه (' + fillable.length + ')');
     button.addEventListener('click', () => fillAll(fillable, button));
-    out.append(button, el('p', { class: 'note fill-all-note' }, 'يعبّي الحقول اللي فيها اقتراح فقط، وما يكتب فوق شيء كتبته. البيانات الشخصية والإقرارات تبقى لك.'));
+    out.append(button, el('p', { class: 'note fill-all-note' }, 'ما يكتب فوق شي كتبته. بياناتك الشخصية والإقرارات تبقى لك.'));
   }
-  advice.forEach((item) => out.append(renderAdvice(item, fields.get(item.ref))));
+  for (const group of ['auto', 'mine', 'optional']) {
+    const items = advice.filter((item) => groupOf(item, fields.get(item.ref)) === group);
+    if (!items.length) continue;
+    const [name, hint] = GROUPS[group];
+    const rows = el('div', { class: 'rows' });
+    items.forEach((item, i) => rows.append(renderAdvice(item, fields.get(item.ref), group, i)));
+    out.append(el('div', { class: 'group' }, el('div', { class: 'group-head' }, el('strong', {}, name), el('span', {}, hint || fieldWord(items.length))), rows));
+  }
+  updatePending();
   if (data.notice) out.append(el('p', { class: 'notice' }, data.notice));
+  // Once the guide has started, the complaint folds to one line and the page leads.
+  const text = $('complaint').value.trim();
+  if (text) { $('complaintPeek').textContent = text; $('complaintBox').open = false; }
+  $('lead').hidden = true;
+  // After the first reading, reading again is a side action: the page's own next step leads.
+  $('analyze').className = 'soft wide';
+  $('analyze').textContent = 'اقرأ الصفحة من جديد';
+  showSteps(data.page_type);
 }
 
 async function analyze(question) {
@@ -471,7 +537,7 @@ function pageMayHaveChanged() {
     if (autoFollow === false) {
       const banner = $('banner');
       banner.textContent = '';
-      banner.append(el('span', {}, 'تغيّرت الصفحة. الإرشاد أعلاه قد لا ينطبق.'), el('button', { type: 'button', onclick: () => analyze('') }, 'حلّل مجددًا'));
+      banner.append(el('span', {}, 'تغيّرت الصفحة. الإرشاد أعلاه قد لا ينطبق.'), el('button', { type: 'button', onclick: () => analyze('') }, 'اقرأها من جديد'));
       banner.hidden = false;
       return;
     }
@@ -537,6 +603,7 @@ async function checkTarget(host) {
 function showConsent(visible) {
   $('consent').hidden = !visible;
   $('main').hidden = visible;
+  $('ask').hidden = visible;
 }
 
 // A hand-off from the Wajhah site pre-fills the complaint. Nothing is sent until the user consents and presses analyze.
@@ -553,9 +620,9 @@ async function applyHandoff() {
   }
   const box = $('handoff');
   box.textContent = '';
-  box.append(el('p', {}, 'من وجهة: ' + (handoff.serviceName || 'الخدمة المقترحة')));
+  box.append(el('p', {}, 'من وجهة'), el('p', { class: 'service' }, handoff.serviceName || 'الخدمة المقترحة'));
   if (handoff.authority) box.append(el('p', { class: 'note' }, handoff.authority));
-  box.append(el('p', { class: 'note' }, 'سجّل دخولك في الصفحة بنفسك، ثم اضغط «حلّل هذه الصفحة».'));
+  box.append(el('p', { class: 'note' }, 'سجّل دخولك في الصفحة بنفسك إذا طلب، ثم اضغط «اقرأ الصفحة وأرشدني».'));
   box.hidden = false;
 }
 
@@ -583,13 +650,15 @@ async function init() {
   await applyHandoff();
   $('userType').value = stored.userType;
   $('backend').value = stored.backend;
-  if (!DEV_BUILD) $('backend').closest('label').hidden = true; // the store version talks to Wajhah only
+  if (!DEV_BUILD) $('devTools').hidden = true; // the store version talks to Wajhah only, and shows no developer tools
   $('complaint').addEventListener('input', () => chrome.storage.local.set({ complaint: $('complaint').value }));
   $('userType').addEventListener('change', () => chrome.storage.local.set({ userType: $('userType').value }));
   $('autoFollow').checked = (await chrome.storage.local.get('autoFollow')).autoFollow !== false;
   $('autoFollow').addEventListener('change', () => chrome.storage.local.set({ autoFollow: $('autoFollow').checked }));
   $('backend').addEventListener('change', () => chrome.storage.local.set({ backend: $('backend').value.trim() || DEFAULT_BACKEND }));
   $('analyze').addEventListener('click', () => analyze(''));
+  // The settings sheet closes when the user presses anywhere else.
+  document.addEventListener('click', (event) => { if ($('gear').open && !$('gear').contains(event.target)) $('gear').open = false; });
   $('ask').addEventListener('submit', (event) => {
     event.preventDefault();
     const question = $('question').value.trim();
