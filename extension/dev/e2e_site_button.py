@@ -116,13 +116,24 @@ def main():
                 window.addEventListener('message', on); window.postMessage({ source: 'wajhah-page', type: 'ping' }, location.origin);
                 await new Promise((r) => setTimeout(r, 800)); window.removeEventListener('message', on); return n; }"""
             alone = site.evaluate(count_ready)
+            site_tab = worker.evaluate("async () => (await chrome.tabs.query({url: 'http://127.0.0.1:5173/*'}))[0].id")
             try:
+                # A live copy is not doubled (two copies opened the authority's site twice on one press).
+                worker.evaluate('reattach()')
+                site.wait_for_timeout(1000)
+                live = site.evaluate(count_ready)
+                # A copy cut off from the extension (as after an update) is replaced.
+                worker.evaluate("async (id) => { await chrome.scripting.executeScript({ target: { tabId: id }, func: () => { window.__wajhahBridge.alive = () => false; } }); }", site_tab)
                 worker.evaluate('reattach()')
                 site.wait_for_timeout(1000)
                 again = site.evaluate(count_ready)
             except Exception as error:
-                again = repr(error)[:120]
-            check('after an update the extension reattaches to the open site tab', alone == 1 and again == 2, f'{alone} then {again}')
+                live, again = 0, repr(error)[:120]
+            check('after an update the extension reattaches to the open site tab, and never doubles a live copy', alone == 1 and live == 1 and again == 2, f'{alone}, {live}, then {again}')
+            # The pretend cut-off copy above still answers; a fresh page has the one real copy again.
+            site.reload()
+            ask(site)
+            site.wait_for_selector('.assist-button', timeout=8000)
             site.screenshot(path=str(Path(tempfile.gettempdir()) / 'site-button.png'), full_page=True)
 
             before = len(context.pages)
