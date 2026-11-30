@@ -649,6 +649,12 @@ async function init() {
   $('complaint').value = stored.complaint;
   await applyHandoff();
   $('userType').value = stored.userType;
+  // Day, night, or the device's setting (the default).
+  const applyTheme = (theme) => { if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme; };
+  const { theme } = await chrome.storage.local.get('theme');
+  $('theme').value = theme || '';
+  applyTheme(theme);
+  $('theme').addEventListener('change', () => { applyTheme($('theme').value); chrome.storage.local.set({ theme: $('theme').value }); });
   $('backend').value = stored.backend;
   if (!DEV_BUILD) $('devTools').hidden = true; // the store version talks to Wajhah only, and shows no developer tools
   $('complaint').addEventListener('input', () => chrome.storage.local.set({ complaint: $('complaint').value }));

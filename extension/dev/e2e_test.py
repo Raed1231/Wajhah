@@ -402,7 +402,17 @@ def main():
             guide.screenshot(path=str(OUT / 'journey-form.png'), full_page=True)
             guide.emulate_media(color_scheme='dark')
             guide.screenshot(path=str(OUT / 'journey-form-dark.png'), full_page=True)
+            ground = lambda: guide.evaluate("getComputedStyle(document.body).backgroundColor")
+            dark_ground = ground()
+            guide.evaluate("() => { const s = document.getElementById('theme'); s.value = 'light'; s.dispatchEvent(new Event('change')); }")
+            day_on_dark_device = ground()
             guide.emulate_media(color_scheme='light')
+            guide.evaluate("() => { const s = document.getElementById('theme'); s.value = 'dark'; s.dispatchEvent(new Event('change')); }")
+            night_on_day_device = ground()
+            guide.evaluate("() => { const s = document.getElementById('theme'); s.value = ''; s.dispatchEvent(new Event('change')); }")
+            check('the appearance the user picks wins over the device setting, both ways',
+                  dark_ground == 'rgb(18, 22, 21)' and day_on_dark_device == 'rgb(247, 247, 244)' and night_on_day_device == 'rgb(18, 22, 21)' and ground() == 'rgb(247, 247, 244)',
+                  f'{dark_ground} {day_on_dark_device} {night_on_day_device} {ground()}')
             # --- what the journey taught Wajhah (the user opted in to sharing the page shape) -------
             bodies = [json.loads(r.post_data) for r in trip_requests]
             check('sharing sends a random install id, the same on every page', all(b.get('share') is True for b in bodies) and len({b.get('contributor') for b in bodies}) == 1 and bodies[0]['contributor'].startswith('wj-'))

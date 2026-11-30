@@ -14,8 +14,18 @@
   --err: #A3261B; --err-ink: #7D1D14; --err-bg: #FDECEA;
   --radius: 14px;
 }
+/* The appearance the user picked in the settings wins; «تلقائي» follows the device. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark;
+    --primary: #4FB3A6; --on-primary: #0E1413; --primary-text: #7FD1C5; --primary-soft: #1E3532; --primary-hover: #6FC6BA;
+    --ground: #121615; --surface: #1B201F; --sunk: #222827; --ink: #ECEFEE; --muted: #A9B0AE;
+    --line: #2B3230; --line-soft: #252B29; --line-strong: #3A423F;
+    --user: #F2B35E; --user-bg: #3A2A12;
+    --done: #7AD19B; --done-bg: #173323;
+    --err: #F2A49A; --err-ink: #F6C3BC; --err-bg: #3A1714;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --primary: #4FB3A6; --on-primary: #0E1413; --primary-text: #7FD1C5; --primary-soft: #1E3532; --primary-hover: #6FC6BA;
     --ground: #121615; --surface: #1B201F; --sunk: #222827; --ink: #ECEFEE; --muted: #A9B0AE;
     --line: #2B3230; --line-soft: #252B29; --line-strong: #3A423F;
