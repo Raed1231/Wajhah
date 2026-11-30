@@ -2,7 +2,8 @@
 // user is already signed in to. It never reads or sends typed values (only
 // whether a field is filled), never submits, and never clicks for the user.
 (() => {
-  if (window.__wajhahGuide) return;
+  // A second copy (put back after the extension was updated) takes over only from a copy cut off from the extension.
+  if (window.__wajhahGuide && window.__wajhahGuide.alive()) return;
 
   const REF = 'data-wajhah-ref';
   // Web components keep real controls inside an open shadow root (the DGA design system's <dga-button> on
@@ -904,7 +905,8 @@
     return { ok: true };
   }
 
-  window.__wajhahGuide = { snapshot, highlight, fill };
+  const alive = () => { try { return Boolean(chrome.runtime && chrome.runtime.id); } catch { return false; } };
+  window.__wajhahGuide = { snapshot, highlight, fill, alive };
 
   if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.onMessage) return;
 

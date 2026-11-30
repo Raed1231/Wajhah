@@ -372,3 +372,10 @@ What could repeat the wrong card on any site, and what now stops it:
   card, back, then the right card is learnt as the right card alone (it was «wrong ← right»).
 - **Real page shapes as tests:** `extension/dev/real-gmedia-cards.html` is e.gmedia's card structure as read on 30 Nov
   (no user data). e2e checks the reader still names those cards by their heading. Add a file like it for each site read.
+
+### The extension reattaches to open tabs after an update (30 Nov)
+
+After an extension update or reload, scripts in tabs already open are cut off: the open Wajhah site got no answer and hid
+«افتح مع مساعد الإضافة», and a portal tab could not be read until refreshed. `background.js` `reattach()` (on install /
+update) puts the manifest's own scripts back into matching open tabs; `content.js` lets the new copy take over only from a
+cut-off one (`alive()`). Test: `e2e_site_button.py` «after an update the extension reattaches to the open site tab».

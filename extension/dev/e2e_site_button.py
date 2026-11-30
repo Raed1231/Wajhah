@@ -110,6 +110,19 @@ def main():
             site.wait_for_selector('.assist-button', timeout=8000)
             check('extension present and host supported: assistant button appears', True)
             check('normal official link is still there', site.get_attribute('.official-button', 'href') == 'https://tawasul.moe.gov.sa/')
+            # After an update or reload the extension puts its script back into the site tabs already open
+            # (30 Nov: the open site got no answer and hid the assistant button).
+            count_ready = """async () => { let n = 0; const on = (e) => { if (e.data && e.data.source === 'wajhah-extension' && e.data.type === 'ready') n += 1; };
+                window.addEventListener('message', on); window.postMessage({ source: 'wajhah-page', type: 'ping' }, location.origin);
+                await new Promise((r) => setTimeout(r, 800)); window.removeEventListener('message', on); return n; }"""
+            alone = site.evaluate(count_ready)
+            try:
+                worker.evaluate('reattach()')
+                site.wait_for_timeout(1000)
+                again = site.evaluate(count_ready)
+            except Exception as error:
+                again = repr(error)[:120]
+            check('after an update the extension reattaches to the open site tab', alone == 1 and again == 2, f'{alone} then {again}')
             site.screenshot(path=str(Path(tempfile.gettempdir()) / 'site-button.png'), full_page=True)
 
             before = len(context.pages)

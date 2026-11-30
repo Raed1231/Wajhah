@@ -1,7 +1,23 @@
 // Open the side panel when the toolbar icon is clicked.
 chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  reattach();
 });
+
+// After an install, update or reload, the scripts in tabs already open are cut off from the extension: the Wajhah site
+// got no answer and hid «افتح مع مساعد الإضافة» (30 Nov), and a portal tab could not be read until refreshed. Put the
+// manifest's own scripts back into those tabs (only its listed hosts; nothing else).
+async function reattach() {
+  for (const entry of chrome.runtime.getManifest().content_scripts || []) {
+    let tabs = [];
+    try { tabs = await chrome.tabs.query({ url: entry.matches }); } catch { continue; }
+    for (const tab of tabs) {
+      if (!tab.id || tab.discarded) continue;
+      chrome.scripting.executeScript({ target: { tabId: tab.id }, files: entry.js }).catch(() => {});
+    }
+  }
+}
+self.reattach = reattach; // for the end-to-end test
 chrome.runtime.onStartup.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 });
