@@ -379,3 +379,19 @@ After an extension update or reload, scripts in tabs already open are cut off: t
 «افتح مع مساعد الإضافة», and a portal tab could not be read until refreshed. `background.js` `reattach()` (on install /
 update) puts the manifest's own scripts back into matching open tabs; `content.js` lets the new copy take over only from a
 cut-off one (`alive()`). Test: `e2e_site_button.py` «after an update the extension reattaches to the open site tab».
+
+### The form reached is checked against the routed service (30 Nov)
+
+`check_destination` (page_guide.py) runs on every page the model calls the complaint form when a service was handed off.
+Accepted: the service's official link, or a form users of that same service confirmed (`observations.service_forms`),
+compared without www., language prefix or trailing slash. Another page on the same site:
+- if users confirmed the form at the official link itself → not the complaint form (OTHER_FORM), no suggested values,
+  «هذا مو نموذج «…» اللي وجّهتك له وجهة».
+- otherwise → kept, with the warning «ما تأكدنا إن هذا نموذج «…»». A form reached first by mistake can never make the
+  official one look wrong.
+Real KB on 30 Nov: confirmed official forms for e.gmedia, HRSD 19911, misa and investsaudi (hard check active there);
+tawasul and MOH have none yet (soft warning only).
+
+Layers that now stand between the user and a wrong form, in order: routing to the service (Wajhah site) → the service's
+place on its site (`site_path` / «ضمن …», code) → the learnt way (`follow_known_route`, code) → the model → the form
+check above (code) → the user submits by hand (the extension never submits).

@@ -511,6 +511,69 @@ class GmediaCards(unittest.TestCase):
         self.assertEqual(follow_known_route(wrong, self.home(['تقديم الطلب', 'حفظ', 'إرسال']), ['حفظ', 'تقديم الطلب']), wrong)
 
 
+class Destination(unittest.TestCase):
+    """The form reached must be the routed service's, checked in code: its official link or the form users of that same
+    service confirmed there. e.gmedia.gov.sa (30 Nov) has «افاداتي» beside «بلاغ إعلامي» on one site."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import observations
+        self.patches = [patch.object(observations, 'DB_PATH', Path(tempfile.mkdtemp()) / 'obs.sqlite3'),
+                        patch.object(observations, 'MIN_CONTRIBUTORS', 1)]
+        for item in self.patches:
+            item.start()
+
+    def tearDown(self):
+        for item in self.patches:
+            item.stop()
+
+    def form(self, url):
+        from page_guide import PageSnapshot
+        return PageSnapshot.model_validate({'url': url, 'title': 't', 'headings': ['نموذج'], 'messages': [], 'buttons': [], 'targets': [],
+            'fields': [{'ref': 'f1', 'label': 'تفاصيل البلاغ', 'kind': 'textarea', 'required': True, 'filled': False},
+                       {'ref': 'f2', 'label': 'التصنيف', 'kind': 'select', 'required': True, 'filled': False, 'options': ['أ', 'ب']}]})
+
+    def confirm(self, url, service_id):
+        import observations
+        observations.record(self.form(url), {'page_type': 'TARGET_FORM', 'highlight_ref': ''}, 'install-aaaaaaaaaaaaaaaa', None, service_id)
+
+    ANSWER = {'page_type': 'TARGET_FORM', 'highlight_ref': '', 'next_step': 'عبّئ الحقول.', 'warnings': [],
+              'advice': [{'ref': 'f1', 'action': 'FILL', 'suggested_value': 'نص', 'note': ''},
+                         {'ref': 'f2', 'action': 'CHOOSE', 'suggested_value': 'أ', 'note': 'لأن…'}]}
+
+    def test_another_services_form_on_the_same_site_is_stopped(self):
+        from page_guide import check_destination
+        self.confirm('https://e.gmedia.gov.sa/request', 'svc.media.report')
+        result = check_destination(self.ANSWER, self.form('https://e.gmedia.gov.sa/dashboard/my-statements'), 'svc.media.report')
+        self.assertEqual(result['page_type'], 'OTHER_FORM')
+        self.assertEqual([(a['action'], a['suggested_value']) for a in result['advice']], [('USER_ONLY', ''), ('USER_ONLY', '')])
+        self.assertIn('مو نموذج', result['warnings'][0])
+        # The service's own form, whatever the language prefix or www.
+        self.assertEqual(check_destination(self.ANSWER, self.form('https://e.gmedia.gov.sa/request'), 'svc.media.report'), self.ANSWER)
+        self.confirm('https://misa.gov.sa/complaints/', 'svc.investment.integrity')
+        self.assertEqual(check_destination(self.ANSWER, self.form('https://www.misa.gov.sa/en/complaints'), 'svc.investment.integrity'), self.ANSWER)
+
+    def test_without_a_confirmed_official_form_the_user_is_only_told_to_check(self):
+        from page_guide import check_destination
+        # A form someone reached first by mistake never makes the official one look wrong.
+        self.confirm('https://tawasul.moe.gov.sa/wrong', 'svc.education.complaint')
+        self.assertEqual(check_destination(self.ANSWER, self.form('https://tawasul.moe.gov.sa/Pages/eTickets'), 'svc.education.complaint'), self.ANSWER)
+        result = check_destination(self.ANSWER, self.form('https://tawasul.moe.gov.sa/Tickets/12/New'), 'svc.education.complaint')
+        self.assertEqual(result['page_type'], 'TARGET_FORM')
+        self.assertIn('ما تأكدنا', result['warnings'][0])
+
+    def test_nothing_changes_without_a_service_or_off_its_site(self):
+        from page_guide import check_destination
+        self.confirm('https://e.gmedia.gov.sa/request', 'svc.media.report')
+        page = self.form('https://e.gmedia.gov.sa/dashboard/my-statements')
+        self.assertEqual(check_destination(self.ANSWER, page, None), self.ANSWER)
+        self.assertEqual(check_destination(self.ANSWER, self.form('https://tawasul.moe.gov.sa/x'), 'svc.media.report'), self.ANSWER)
+        navigation = {**self.ANSWER, 'page_type': 'NAVIGATION'}
+        self.assertEqual(check_destination(navigation, page, 'svc.media.report'), navigation)
+
+
 class SaveInAnswers(unittest.TestCase):
     """«حفظ» on e.gmedia.gov.sa saves a real request. Live Gemini (27 Nov) answered «أضغط حفظ؟» with
     «لا تضغط حفظ إلا إذا أردت حفظ المسودة»: the answer text was not checked, only next_step and the pointer."""

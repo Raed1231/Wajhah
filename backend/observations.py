@@ -556,6 +556,16 @@ def _route_to(form_key: tuple, service_id: str) -> list:
     return route
 
 
+def service_forms(service_id: str) -> set[tuple[str, str]]:
+    """The pages enough installs confirmed as this service's complaint form (rows tagged with this service only)."""
+    if not service_id:
+        return set()
+    rows = _query("SELECT s.host, s.path, COUNT(DISTINCT b.contributor) AS n FROM shapes s JOIN shape_seen_by b "
+                  "USING (host, path, service_id, section, signature) WHERE s.page_type='TARGET_FORM' AND s.service_id=? "
+                  'GROUP BY s.host, s.path HAVING n >= ?', (service_id, MIN_CONTRIBUTORS))
+    return {(row['host'], row['path']) for row in rows}
+
+
 def presses_here(url: str, service_id: str = '') -> list[str]:
     """What users pressed on this page on their way to the form, in order: the steps of the learnt route that start
     here (a page with a list and its form at one address has two)."""

@@ -20,7 +20,7 @@ from pydantic import Field, field_validator
 
 from ai_gateway import generate
 from contracts import MAX_MESSAGE, StrictModel, Text
-from kb_routing import SERVICES
+from kb_routing import SERVICES, validate_service
 from service_guidance import official_url
 
 router = APIRouter()
@@ -523,6 +523,47 @@ def follow_known_route(result: dict, snapshot: PageSnapshot, presses: list[str])
             'next_step': f'اضغط «{MARKS.sub("", best.text)}». هذا اللي ضغطه مستخدمون قبلك في طريقهم لنموذج الشكوى.'}
 
 
+def _same_page(key: tuple[str, str] | None) -> tuple[str, str] | None:
+    """A page key compared loosely: no www., no language prefix, no trailing slash (misa.gov.sa/ar/complaints/ is
+    the /complaints/ users reached)."""
+    if not key:
+        return None
+    host, path = key
+    path = re.sub(r'^/(ar|en)(?=/|$)', '', path.lower()).rstrip('/') or '/'
+    return re.sub(r'^www\.', '', host.lower()), path
+
+
+def check_destination(result: dict, snapshot: PageSnapshot, service_id: str | None) -> dict:
+    """On a page called the complaint form, check in code that it is the form of the service Wajhah routed to: its
+    official link, or the form earlier users of that same service confirmed. A form elsewhere on the same site is
+    another service's (e.gmedia.gov.sa, 30 Nov: «افاداتي» beside «بلاغ إعلامي»; selfservice.hrsd.gov.sa, 28 Nov: the
+    general staff report beside the 19911 form). Where users confirmed the service's form, the page is not treated as
+    the complaint form; where only the official link is known, the user is told to check."""
+    if result.get('page_type') != 'TARGET_FORM' or not service_id:
+        return result
+    try:
+        official = validate_service(service_id)[2].get('url') or ''
+    except Exception:  # noqa: BLE001 -- an unknown service changes nothing
+        return result
+    here = _same_page(observations.page_key(snapshot.url))
+    home = _same_page(observations.page_key(official))
+    confirmed = {_same_page(key) for key in observations.service_forms(service_id)}
+    expected = ({home} | confirmed) - {None}
+    if not here or here in expected or here[0] not in {host for host, _ in expected}:
+        return result  # the service's own form, or another site (the panel names another authority's site itself)
+    name = target_service(service_id)['name'] or 'الخدمة المقترحة'
+    # Stopped only when users confirmed the form at the official link itself: a form someone reached first by mistake
+    # can never make the right one look wrong.
+    if home not in confirmed:
+        note = f'ما تأكدنا إن هذا نموذج «{name}»: رابطها الرسمي يفتح على صفحة ثانية. تأكد من عنوان النموذج قبل أي تعبئة.'
+        return {**result, 'warnings': [note, *result.get('warnings', [])][:4]}
+    advice = [{**item, 'action': 'USER_ONLY', 'suggested_value': '', 'note': ''} if item['action'] in ('FILL', 'CHOOSE') else item
+              for item in result.get('advice', [])]
+    note = f'هذا مو نموذج «{name}» اللي وجّهتك له وجهة؛ نموذجها في صفحة ثانية من نفس الموقع. لا تعبّي هنا.'
+    return {**result, 'page_type': 'OTHER_FORM', 'advice': advice, 'highlight_ref': '',
+            'next_step': f'ارجع واتبع الطريق إلى «{name}».', 'warnings': [note, *result.get('warnings', [])][:4]}
+
+
 @router.post('/page-guide')
 async def page_guide(request: GuideRequest):
     answer = await generate(GuideAnswer, INSTRUCTIONS, _model_payload(request), 'ai_page_guide')
@@ -531,6 +572,7 @@ async def page_guide(request: GuideRequest):
                       language=request.language)
     result = follow_known_route(result, request.page, observations.presses_here(request.page.url, request.service_id or ''))
     result = point_at_service(result, request.page, request.service_id)
+    result = check_destination(result, request.page, request.service_id)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None
         branch = request.branch.model_dump() if request.branch else None
