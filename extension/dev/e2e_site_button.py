@@ -138,7 +138,11 @@ def main():
 
             before = len(context.pages)
             site.click('.assist-button')
-            site.wait_for_timeout(2500)
+            for _ in range(40):  # up to 8 s: wait for the tab, not a fixed time
+                if len(context.pages) > before:
+                    break
+                site.wait_for_timeout(200)
+            site.wait_for_timeout(500)
             tabs = [pg.url for pg in context.pages]
             check('click opened the portal in a new tab', len(context.pages) == before + 1 and any(u.startswith('https://tawasul.moe.gov.sa') for u in tabs), str(tabs))
             stored = worker.evaluate("async () => ({ s: (await chrome.storage.session.get('handoff')).handoff, l: (await chrome.storage.local.get('complaint')).complaint })")
