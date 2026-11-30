@@ -112,7 +112,7 @@ button:disabled { opacity: .55; cursor: progress; }
 .verdict strong { font-weight: 600; }
 .verdict span { display: none; }
 .verdict.TARGET_FORM { background: var(--done-bg); color: var(--done); }
-.verdict.OTHER_FORM { background: var(--err-bg); color: var(--err-ink); }
+.verdict.OTHER_FORM { display: none; } /* the wrong-form card says it */
 .verdict.LOGIN { background: var(--user-bg); color: var(--user); }
 .verdict.NAVIGATION { background: transparent; padding: 0; color: var(--muted); font-size: 13px; }
 .summary { color: var(--muted); font-size: 13.5px; }
@@ -211,3 +211,30 @@ pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background
 .mismatch p:first-child { font-weight: 600; font-size: 16px; }
 .mismatch .note { color: var(--err-ink); }
 .mismatch button { margin-top: 6px; background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; min-height: 46px; }
+
+/* wrong form */
+.wrong { background: var(--err-bg); color: var(--err-ink); border-radius: 16px; padding: 16px; display: grid; gap: 8px; }
+.wrong > strong { font-size: 18px; font-weight: 600; }
+.wrong .note { color: var(--err-ink); }
+.wrong button { margin-top: 4px; }
+
+/* sign-in, the user's own step */
+.signin { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 8px; }
+.signin .who { font-size: 13px; color: var(--user); font-weight: 600; }
+.signin > strong { font-size: 19px; font-weight: 600; }
+.signin p { color: var(--muted); font-size: 14px; }
+.signin .wait { background: var(--sunk); color: var(--ink); border-radius: 10px; padding: 10px 12px; }
+
+/* review before submitting */
+.review { display: grid; gap: 10px; }
+.review h2 { font-size: 19px; font-weight: 600; }
+.checklist { list-style: none; margin: 0; padding: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.checklist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line-soft); font-size: 14.5px; }
+.checklist li:last-child { border-bottom: 0; }
+.checklist li.todo span::before { content: '! '; color: var(--user); font-weight: 600; }
+.checklist li.ok span { color: var(--done); }
+.checklist li.ok span::before { content: '✓ '; }
+.checklist .check { margin: 0; }
+.checklist button.show { background: var(--primary-soft); border-color: transparent; color: var(--primary-text); min-height: 36px; }
+.yours { background: var(--err-bg); color: var(--err-ink); border-radius: 14px; padding: 14px; display: grid; gap: 4px; font-size: 14px; }
+.yours strong { font-size: 15px; }

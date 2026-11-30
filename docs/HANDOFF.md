@@ -395,3 +395,16 @@ tawasul and MOH have none yet (soft warning only).
 Layers that now stand between the user and a wrong form, in order: routing to the service (Wajhah site) → the service's
 place on its site (`site_path` / «ضمن …», code) → the learnt way (`follow_known_route`, code) → the model → the form
 check above (code) → the user submits by hand (the extension never submits).
+
+### UI redesign (branch `redesign`, from 30 Nov)
+
+`main` is the version before the redesign (tag `before-redesign`); the redesign lives on branch `redesign`. Design canvas
+(private to the owner): https://claude.ai/artifact/HvQQAC7fpdU5eTkrkBWmND
+- Phase 1 (side panel): colours «واحة» by day and «ليلي» by night, chosen in the settings (auto/day/night); a header gear
+  for settings (server address and «ما أُرسل» only in dev builds); the complaint folds after the first reading; a
+  three-step bar (الطريق، التعبئة، المراجعة); a «الخطوة الجاية» card; fields as rows in three groups with progress.
+- Phase 2 (states): a wrong form shows a red card with «رجّعني للطريق الصح» (the routed service's link, else back) and no
+  fields; a sign-in page is the user's step (a card, not an error); «خلصت؟ راجع قبل التقديم» re-reads the page locally (no
+  AI) and lists the required fields still empty, with «التقديم بيدك». e2e covers each (mock-other-form, mock-login-page)
+  and saves screenshots (state-*.png, journey-form-dark.png) when given an output folder.
+- Next: phase 3 (the site), phase 4 (the extra ideas on the canvas).

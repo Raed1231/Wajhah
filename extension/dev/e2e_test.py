@@ -399,6 +399,16 @@ def main():
             check('form page: name, mobile and the acknowledgement are left to the user', trip.input_value('#j_name') == '' and trip.input_value('#j_mobile') == '' and not trip.is_checked('#j_ack'))
             check('form page: nothing was sent for the user', trip.inner_text('#sent') == '')
             check('the required counter drops after filling', 'إلزامي لم يُعبّأ: 3 حقول' in guide.inner_text('#leftRequired'), guide.inner_text('#leftRequired'))
+            # Before submitting: a fresh local read lists what is still empty and required, and says submitting is the user's.
+            calls_before_review = len(trip_requests)
+            guide.click('#reviewButton')
+            guide.wait_for_selector('#review:not([hidden])', timeout=5000)
+            todo = [li.inner_text() for li in guide.query_selector_all('#review .todo')]
+            check('review before submitting lists the required fields still empty, from a fresh read without the AI',
+                  len(todo) == 3 and 'التقديم بيدك' in guide.inner_text('#review') and len(trip_requests) == calls_before_review, str(todo))
+            check('review lights the last step', guide.inner_text('#steps .now') == 'المراجعة', guide.inner_text('#steps'))
+            check('review submitted nothing', trip.inner_text('#sent') == '')
+            guide.screenshot(path=str(OUT / 'state-review.png'), full_page=True)
             guide.screenshot(path=str(OUT / 'journey-form.png'), full_page=True)
             guide.emulate_media(color_scheme='dark')
             guide.screenshot(path=str(OUT / 'journey-form-dark.png'), full_page=True)
@@ -461,6 +471,30 @@ def main():
                   str([b.get('came_from') for b in det_bodies]))
             det_guide.close()
             det.close()
+
+            # --- a wrong form and a sign-in page: said plainly, with the way on ---------------------------------------
+            def panel_on(url):
+                page = context.new_page()
+                page.goto(url)
+                tab = worker.evaluate("async (u) => (await chrome.tabs.query({url: u}))[0].id", url)
+                view = context.new_page()
+                view.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={tab}&allowAny=1')
+                view.fill('#complaint', 'المدرسة رفعت الرسوم بدون إشعار.')
+                view.click('#analyze')
+                view.wait_for_selector('#result .verdict', state='attached', timeout=30000)
+                return page, view
+            wrong_page, wrong_view = panel_on('http://127.0.0.1:8765/mock-other-form.html')
+            check('a wrong form says so first, with the way back, and suggests nothing to fill',
+                  wrong_view.is_visible('.wrong') and 'رجّعني للطريق الصح' in wrong_view.inner_text('.wrong') and 'طلب إفادة' in wrong_view.inner_text('#result')
+                  and not wrong_view.query_selector('.fill-all') and not wrong_view.query_selector('.card'), wrong_view.inner_text('#result')[:300])
+            wrong_view.screenshot(path=str(OUT / 'state-wrong-form.png'), full_page=True)
+            wrong_view.close(); wrong_page.close()
+            login_page, login_view = panel_on('http://127.0.0.1:8765/mock-login-page.html')
+            check('a sign-in page is the user\'s step, not an error, and the guide says it carries on after',
+                  login_view.is_visible('.signin') and 'عليك أنت' in login_view.inner_text('.signin') and 'نكمّل معك' in login_view.inner_text('.signin')
+                  and not login_view.query_selector('.status.error'), login_view.inner_text('#result')[:300])
+            login_view.screenshot(path=str(OUT / 'state-sign-in.png'), full_page=True)
+            login_view.close(); login_page.close()
 
             # --- real page shapes, kept as read (no user data) ---------------------------------------------------------
             real = context.new_page()
@@ -821,9 +855,9 @@ def main():
             login_panel = context.new_page()
             login_panel.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={login_tab}')
             login_panel.click('#analyze')
-            login_panel.wait_for_function("document.querySelector('#status').textContent.length > 0")
-            check('a covered authority\'s sign-in page is named as such, and not read', 'صفحة تسجيل الدخول' in login_panel.inner_text('#status')
-                  and 'رمز التحقق' in login_panel.inner_text('#status'), login_panel.inner_text('#status'))
+            login_panel.wait_for_selector('.signin', timeout=10000)
+            check('a covered authority\'s sign-in page is named as such, and not read', 'صفحة تسجيل الدخول' in login_panel.inner_text('.signin')
+                  and 'رمز التحقق' in login_panel.inner_text('.signin') and not login_panel.query_selector('.status.error'), login_panel.inner_text('#result'))
             context.close()
     finally:
         server.terminate()

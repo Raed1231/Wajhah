@@ -349,6 +349,8 @@ async function fillAll(items, button) {
   parts.push('راجع كل الحقول قبل التقديم، والتقديم بيدك.');
   setStatus(parts.join(' '), filled === 0);
   button.disabled = false;
+  // Nothing left for Wajhah to fill: the button gives way to the review.
+  if (filled + kept === items.length) { button.hidden = true; const note = button.nextElementSibling; if (note) note.hidden = true; }
 }
 
 // Which of the three groups a field belongs to: what Wajhah can fill, what is the user's own, what is optional.
@@ -396,10 +398,10 @@ function renderAdvice(item, field, group, index) {
 }
 
 // Where the user stands, as three steps: on the way, filling, checking before they submit themselves.
-function showSteps(pageType) {
+function showSteps(pageType, force) {
   const steps = $('steps');
   if (!steps) return;
-  const at = { NAVIGATION: 0, LOGIN: 0, TARGET_FORM: pendingRefs.size === 0 && progressCounts.total ? 2 : 1, OTHER_FORM: 1 }[pageType];
+  const at = force !== undefined ? force : { NAVIGATION: 0, LOGIN: 0, TARGET_FORM: pendingRefs.size === 0 && progressCounts.total ? 2 : 1, OTHER_FORM: 0 }[pageType];
   steps.hidden = at === undefined;
   [...steps.children].forEach((node, i) => {
     node.classList.toggle('on', at !== undefined && i <= at);
@@ -411,6 +413,65 @@ function fieldWord(count) {
   if (count === 1) return 'حقل واحد';
   if (count === 2) return 'حقلان';
   return count + (count <= 10 ? ' حقول' : ' حقلًا');
+}
+
+// Wrong form: no suggestions here, and the way back to the routed service is one press.
+function wrongFormCard(reason) {
+  const card = el('div', { class: 'wrong', role: 'alert' },
+    el('strong', {}, 'هذا مو نموذج شكواك'),
+    el('p', {}, reason),
+    el('p', { class: 'note' }, 'ما راح نقترح أي شي يتكتب في هالصفحة. لا تعبّي هنا.'));
+  const back = el('button', { type: 'button', class: 'primary wide' }, 'رجّعني للطريق الصح');
+  back.addEventListener('click', async () => {
+    const tab = await currentTab().catch(() => null);
+    if (!tab) return;
+    const { target } = await chrome.storage.local.get('target');
+    if (target && target.url && Date.now() - target.at < TARGET_MAX_AGE_MS) chrome.tabs.update(tab.id, { url: target.url });
+    else chrome.tabs.goBack(tab.id).catch(() => {});
+  });
+  card.append(back);
+  return card;
+}
+
+// Sign-in is the user's own step: said as such, never as an error, and the guide carries on after it.
+function signInCard(text) {
+  return el('div', { class: 'signin' },
+    el('span', { class: 'who' }, 'عليك أنت'),
+    el('strong', {}, 'سجّل دخولك بنفسك'),
+    el('p', {}, text || 'سجّل دخولك في الصفحة (نفاذ أو رمز التحقق). الإضافة ما تقرأ صفحات الدخول ولا تكتب فيها.'),
+    el('p', { class: 'wait' }, 'لما تدخل وترجع لصفحة الجهة، نكمّل معك تلقائيًا.'));
+}
+
+// Before the user submits: a fresh local read of the page (no AI), what is still empty and required, and a
+// plain reminder that submitting is theirs.
+async function review() {
+  const box = $('review');
+  if (!box) return;
+  let page;
+  try {
+    const read = await sendToTab({ type: 'wajhah:snapshot' });
+    if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
+    page = read.snapshot;
+  } catch (error) { setStatus(explain(error), true); return; }
+  const empty = page.fields.filter((f) => f.required && !f.filled);
+  box.textContent = '';
+  box.append(el('h2', {}, 'قبل ما تقدّم'));
+  const list = el('ul', { class: 'checklist' });
+  if (empty.length) {
+    box.append(el('p', { class: 'note' }, 'باقي ' + fieldWord(empty.length) + ' إلزامي فاضي في الصفحة:'));
+    empty.forEach((f) => list.append(el('li', { class: 'todo' },
+      el('span', {}, f.label || '(حقل بدون عنوان)'),
+      el('button', { type: 'button', class: 'show', onclick: () => act({ type: 'wajhah:highlight', ref: f.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'وينه؟'))));
+  } else {
+    list.append(el('li', { class: 'ok' }, el('span', {}, 'كل الخانات الإلزامية معبّأة')));
+  }
+  const checked = el('input', { type: 'checkbox', id: 'reviewedValues' });
+  list.append(el('li', {}, el('label', { class: 'check' }, checked, el('span', {}, 'راجعت كل الخانات، ومنها اللي عبّاها وجهة'))));
+  box.append(list, el('div', { class: 'yours' }, el('strong', {}, 'التقديم بيدك'),
+    el('p', {}, 'لما تخلص، اضغط زر التقديم في الصفحة بنفسك. وجهة ما يضغطه أبد، ولا يضغط «حفظ».')));
+  box.hidden = false;
+  showSteps('TARGET_FORM', 2);
+  box.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 let lastData = null;
@@ -425,6 +486,13 @@ function render(data, snapshot, question) {
   }
   const verdict = VERDICTS[data.page_type];
   if (verdict) out.append(el('div', { class: 'verdict ' + data.page_type }, el('strong', {}, verdict[0]), el('span', {}, verdict[1])));
+  let warnings = data.warnings || [];
+  if (data.page_type === 'OTHER_FORM') {
+    // Said first and plainly: this is not the place, nothing is suggested here, and the way back is one press.
+    out.append(wrongFormCard(warnings[0] || 'هذي الصفحة لغرض ثاني غير شكواك.'));
+    warnings = warnings.slice(1);
+  }
+  if (data.page_type === 'LOGIN') out.append(signInCard(''));
   if (data.next_step) {
     const next = el('div', { class: 'next' }, el('h3', {}, 'الخطوة الجاية'), el('p', {}, data.next_step));
     if (data.highlight_ref) {
@@ -434,14 +502,15 @@ function render(data, snapshot, question) {
     // On the way to the form, show the user where to press without being asked (a scroll and an outline, never a click).
     if (data.highlight_ref && data.page_type === 'NAVIGATION') sendToTab({ type: 'wajhah:highlight', ref: data.highlight_ref }).catch(() => {});
   }
-  if (data.warnings && data.warnings.length) {
+  if (warnings.length) {
     const list = el('ul', { class: 'warnings' });
-    data.warnings.forEach((w) => list.append(el('li', {}, w)));
+    warnings.forEach((w) => list.append(el('li', {}, w)));
     out.append(list);
   }
   if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
   const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
-  const advice = data.advice || [];
+  // On another service's form nothing is to be filled: its fields are not listed at all.
+  const advice = data.page_type === 'OTHER_FORM' ? [] : (data.advice || []);
   pendingRefs = new Set();
   progressCounts = { done: 0, total: 0 };
   if (advice.length) {
@@ -466,6 +535,10 @@ function render(data, snapshot, question) {
     out.append(el('div', { class: 'group' }, el('div', { class: 'group-head' }, el('strong', {}, name), el('span', {}, hint || fieldWord(items.length))), rows));
   }
   updatePending();
+  if (data.page_type === 'TARGET_FORM' && advice.length) {
+    out.append(el('button', { type: 'button', id: 'reviewButton', class: 'soft wide', onclick: () => review() }, 'خلصت؟ راجع قبل التقديم'),
+      el('section', { id: 'review', class: 'review', hidden: '' }));
+  }
   if (data.notice) out.append(el('p', { class: 'notice' }, data.notice));
   // Once the guide has started, the complaint folds to one line and the page leads.
   const text = $('complaint').value.trim();
@@ -500,7 +573,12 @@ async function analyze(question) {
     if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
     setStatus('');
   } catch (error) {
-    setStatus(explain(error), true);
+    if (error.message === 'SIGN_IN_PAGE') {
+      setStatus('');
+      $('result').textContent = '';
+      $('result').append(signInCard(SIGN_IN_TEXT));
+      showSteps('LOGIN');
+    } else setStatus(explain(error), true);
   } finally {
     busy = false;
     $('analyze').disabled = false;

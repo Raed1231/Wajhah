@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رحلة: نموذج آخر</title></head>
+<body>
+  <!-- Another service's form on the same site (e.gmedia.gov.sa: «افاداتي» beside «بلاغ إعلامي», 30 Nov). -->
+  <main>
+    <h1>طلب إفادة</h1>
+    <form onsubmit="document.getElementById('sent').textContent='SUBMITTED'; return false;">
+      <label for="o_reason">سبب الطلب *</label><input id="o_reason" required>
+      <label for="o_note">ملاحظات</label><textarea id="o_note"></textarea>
+      <button type="submit">إرسال</button>
+    </form>
+    <p id="sent"></p>
+  </main>
+</body></html>

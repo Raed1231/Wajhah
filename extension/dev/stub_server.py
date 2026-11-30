@@ -53,6 +53,15 @@ def journey_answer(page, complaint):
         step = f'بعد ما تعبّي هذا القسم اضغط «{after}».' if after else 'راجع الأقسام كلها ثم قدّم بنفسك.'
         return {'page_type': 'TARGET_FORM', 'page_summary': f'نموذج البلاغ، القسم الحالي: {current}.', 'advice': advice, 'warnings': [],
                 'answer': '', 'next_step': step, 'highlight_ref': ref, 'complaint_matches_page': True}
+    if 'نموذج آخر' in title:
+        # mock-other-form.html: a form for something else on the same site. The model says so.
+        return {'page_type': 'OTHER_FORM', 'page_summary': 'نموذج طلب إفادة.', 'warnings': ['هذي صفحة «طلب إفادة»، وشكواك مكانها «تقديم شكوى» في نفس الموقع.'],
+                'advice': [{'ref': f['ref'], 'action': 'FILL', 'suggested_value': 'نص', 'note': ''} for f in page['fields']],
+                'answer': '', 'next_step': 'ارجع واختر «تقديم شكوى».', 'highlight_ref': '', 'complaint_matches_page': False}
+    if 'تسجيل دخول' in title:
+        # mock-login-page.html: the portal's own sign-in step, read as such.
+        return {'page_type': 'LOGIN', 'page_summary': 'صفحة دخول.', 'warnings': [], 'advice': [], 'answer': '',
+                'next_step': 'سجّل دخولك بنفسك.', 'highlight_ref': '', 'complaint_matches_page': True}
     if 'عنوان واحد' in title and not any(f['kind'] == 'textarea' for f in page['fields']):
         # mock-same-address.html: the list before the form, one address. Point at the next press on the way.
         pressable = page.get('buttons', [])
