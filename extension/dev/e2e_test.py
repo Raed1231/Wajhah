@@ -373,7 +373,7 @@ def main():
                 guide.wait_for_timeout(200)
             check('services page: re-read on its own after the click', len(trip_requests) == 2 and verdict_on('NAVIGATION') and 'تقديم شكوى' in guide.inner_text('.next'), str(len(trip_requests)))
             sent_buttons = [b['text'] for b in json.loads(trip_requests[1].post_data)['page']['buttons']]
-            check('services page: same-named card buttons are told apart by their card', 'تقديم طلب — تقديم شكوى' in sent_buttons and 'تقديم طلب — طلب وظيفة' in sent_buttons, str(sent_buttons[:20]))
+            check('services page: same-named card buttons are told apart by their card heading, not by a line beside the button (e.gmedia: «زمن التنفيذ»)', 'تقديم طلب — تقديم شكوى' in sent_buttons and 'تقديم طلب — طلب وظيفة' in sent_buttons, str(sent_buttons[:20]))
             check('services page: the page\'s own buttons come before the header\'s', sent_buttons.index('تقديم طلب — تقديم شكوى') < sent_buttons.index('زر الترويسة 1'), str(sent_buttons))
             check('services page: a header drawn twice is read once', sent_buttons.count('زر الترويسة 1') == 1)
             chosen = [text for text in sent_buttons if text.endswith('— المختار')]

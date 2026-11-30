@@ -625,22 +625,27 @@
   // The title of the card a button sits in: the nearest ancestor that holds a heading of its own.
   // The card an action belongs to, named by its heading, or else by its own first line of text («سوء تعامل موظف»
   // above «طلب جديد» on selfservice.hrsd.gov.sa) as long as the box holds only this one of the same-named actions.
+  // A heading anywhere in the card wins over plain text nearer the button: on e.gmedia.gov.sa (30 Nov) the line
+  // «زمن التنفيذ: فوري» beside «تقديم طلب» named two cards by their duration, not by their service, and the guide
+  // sent the user to the wrong one. Plain text names the card only when the card has no heading at all.
   function cardTitle(el, sameNamed = [el]) {
     const own = squash(el.textContent, 80);
+    const ACTION = 'button, a, [role=button], [role=link], input, select, textarea';
+    let plainTitle = '';
     let node = upward(el);
     for (let depth = 0; node && node !== document.body && depth < 7; depth += 1, node = upward(node)) {
       if (!node.querySelectorAll) continue;
-      if (sameNamed.filter((other) => containsDeep(node, other)).length > 1) return '';
+      if (sameNamed.filter((other) => containsDeep(node, other)).length > 1) break;
       const heading = [...node.querySelectorAll('h1, h2, h3, h4, h5, h6, [class*=title], [class*=Title]')]
         .find((h) => !containsDeep(h, el) && isVisible(h) && squash(h.textContent, 60));
       if (heading) return squash(heading.textContent, 60);
+      if (plainTitle) continue;
       // Plain text only: a sibling button («تفاصيل الخدمة») or link is another action, not the card's name.
-      const ACTION = 'button, a, [role=button], [role=link], input, select, textarea';
       const plain = [...node.children].find((child) => !containsDeep(child, el) && !child.shadowRoot && !child.matches(ACTION)
         && !child.querySelector(ACTION) && isVisible(child) && squash(child.textContent, 60) && squash(child.textContent, 60) !== own);
-      if (plain) return squash(plain.textContent, 60);
+      if (plain) plainTitle = squash(plain.textContent, 60);
     }
-    return '';
+    return plainTitle;
   }
 
   function collectButtons() {

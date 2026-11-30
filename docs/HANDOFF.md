@@ -347,3 +347,12 @@ attachment; they were kept as a newer version of the form, and the fields coming
 recorded as a branch «المدينة = الرياض adds email, mobile, details». Now an aria-hidden box that is also inert is not
 skipped. Real KB cleaned (backup `_backups/observations-before-partial-hrsd-cleanup.sqlite3`): two partial shapes and
 that one branch removed. The real branch «المنطقة = الرياض adds المدينة (18 cities)» is kept.
+
+### Card buttons named by the card's heading, not by a line beside them (30 Nov, e.gmedia)
+
+On e.gmedia.gov.sa two «تقديم طلب» cards were named «تقديم طلب — زمن التنفيذ: فوري» and «… 5 أيام»: `cardTitle` took the
+first plain-text line next to the button (added for selfservice.hrsd.gov.sa's heading-less cards) before climbing to the
+card's heading. The guide could not tell the services apart and sent the owner to /dashboard/my-statements. Now a heading
+anywhere in the card wins; plain text names a card only when it has no heading. The wrong route steps it recorded were deleted
+(backup `_backups/observations-before-gmedia-wrong-card-cleanup.sqlite3`). Test: services page in `e2e_test.py`
+(`mock-journey-services.html` now has the duration line beside each button).
