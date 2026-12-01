@@ -34,6 +34,26 @@
           "التعدي على حقوق الملكية الفكرية",
           "الإبلاغ عن احتيال مالي",
           "التعصب الرياضي"
+        ],
+        "name_en": "Content (المحتوى)",
+        "items_en": [
+          "Content against Islamic law and religious values (نشر محتوى يخالف الشريعة الإسلامية والقيم الدينية)",
+          "Content harming national security and public order (نشر محتوى يمس الأمن الوطني والنظام العام)",
+          "Content stirring division and harming national unity (نشر محتوى يثير النعرات ويمس اللحمة الوطنية)",
+          "Content against public decency and modesty (عرض محتوى مخالف للآداب العامة والاحتشام)",
+          "Content promoting violence (عرض محتوى يروّج للعنف)",
+          "Promoting or advertising banned goods (tobacco, alcohol, drugs) (الترويج أو الإعلان عن الممنوعات (التبغ والكحول والمخدرات))",
+          "Infringing the rights of women and children (عدم المساس بحقوق المرأة والطفل)",
+          "Content shown against its age rating (عرض محتوى بمخالفة التصنيف العمري)",
+          "Misleading information or breach of professionalism and accuracy (نشر معلومات مضللة أو الإخلال بالمهنية والدقة)",
+          "Insulting people or violating their privacy (الإساءة للأشخاص أو انتهاك خصوصيتهم)",
+          "Content harming the Kingdom's relations and public affairs (نشر محتوى يضر بعلاقات المملكة والشأن العام)",
+          "Content harming the national economy and currency (نشر محتوى يضر بالاقتصاد الوطني والعملة)",
+          "Leaking confidential official documents or information (إفشاء وثائق أو معلومات رسمية سرية)",
+          "An advert breaking advertising rules (بث إعلان مخالف لضوابط الدعاية والإعلان)",
+          "Intellectual property infringement (التعدي على حقوق الملكية الفكرية)",
+          "Reporting financial fraud (الإبلاغ عن احتيال مالي)",
+          "Sports fanaticism (التعصب الرياضي)"
         ]
       },
       {
@@ -45,6 +65,15 @@
           "التنازل عن الترخيص أو بيعه أو تأجيره دون موافقة الهيئة",
           "تداول محتوى أو أجهزة دون فسح أو تصريح من الهيئة",
           "إخفاء بيانات الترخيص أو استخدام اسم مخالف للموقع"
+        ],
+        "name_en": "Licences (التراخيص)",
+        "items_en": [
+          "Media activity without a licence (مزاولة نشاط إعلامي بدون ترخيص)",
+          "Continuing with an expired or unrenewed licence (الاستمرار في النشاط بترخيص منتهي أو غير مجدد)",
+          "Breaking licence terms or the licensed scope (مخالفة شروط الترخيص ونطاق النشاط المرخص)",
+          "Transferring, selling or renting a licence without approval (التنازل عن الترخيص أو بيعه أو تأجيره دون موافقة الهيئة)",
+          "Trading content or devices without clearance or a permit (تداول محتوى أو أجهزة دون فسح أو تصريح من الهيئة)",
+          "Hiding licence details or using a name that does not match the site (إخفاء بيانات الترخيص أو استخدام اسم مخالف للموقع)"
         ]
       },
       {
@@ -56,6 +85,15 @@
           "استخدام أجهزة بث دون التراخيص اللازمة",
           "الإخلال بمراقبة البث والإشراف عليه",
           "الإخلال بجودة الخدمة وأوقات العرض"
+        ],
+        "name_en": "Broadcasting (البث)",
+        "items_en": [
+          "Broadcasting without a licence or approval (البث الإعلامي دون ترخيص أو موافقة)",
+          "Adding channels or broadcast services without notifying the authority (إضافة قنوات أو خدمات بث دون إشعار الهيئة)",
+          "An unlicensed foreign satellite channel airing violating content (بث قناة فضائية أجنبية غير مرخصة محتوى مخالفًا)",
+          "Using broadcast equipment without the needed licences (استخدام أجهزة بث دون التراخيص اللازمة)",
+          "Failing to monitor and supervise broadcasts (الإخلال بمراقبة البث والإشراف عليه)",
+          "Poor service quality or broadcast times (الإخلال بجودة الخدمة وأوقات العرض)"
         ]
       },
       {
@@ -68,9 +106,21 @@
           "التهرب من مسؤولية المحتوى المنشور",
           "عمل مراسل أو مكتب إعلام أجنبي دون اعتماد",
           "الإخلال بحقوق العاملين في القطاع الإعلامي"
+        ],
+        "name_en": "Media workers (العاملون في قطاع الإعلام)",
+        "items_en": [
+          "Working in media without a licence or registration (مزاولة المهنة الإعلامية بدون ترخيص أو تسجيل)",
+          "A business working with an unregistered practitioner (تعامل المنشأة مع ممارس مهنة غير مسجَّل)",
+          "Breaking the rules of media practice (مخالفة ضوابط أداء المهنة الإعلامية)",
+          "Missing manager, or changing them without notice (غياب المسؤول الإداري أو مدير المحل أو تغييره دون إشعار)",
+          "Evading responsibility for published content (التهرب من مسؤولية المحتوى المنشور)",
+          "A foreign correspondent or media office working without accreditation (عمل مراسل أو مكتب إعلام أجنبي دون اعتماد)",
+          "Breaching the rights of media workers (الإخلال بحقوق العاملين في القطاع الإعلامي)"
         ]
       }
-    ]
+    ],
+    "label_en": "Main category → sub-category",
+    "help_en": "Pick the main category; its own sub-categories then appear."
   },
   "sections": [
     {
@@ -79,13 +129,17 @@
         {
           "label": "بياناتك (الاسم، البريد، الجوال)",
           "required": false,
-          "note": "بياناتك أنت. تكتبها بنفسك."
+          "note": "بياناتك أنت. تكتبها بنفسك.",
+          "label_en": "Your details (name, email, mobile)",
+          "note_en": "Your own details. You type them yourself."
         },
         {
           "label": "هل المخالف مجهول الهوية؟",
           "required": false,
           "kind": "checkbox",
-          "note": "لو حددتها، ما يطلب منك نوع المخالف ولا بياناته."
+          "note": "لو حددتها، ما يطلب منك نوع المخالف ولا بياناته.",
+          "label_en": "Is the violator unknown? (هل المخالف مجهول الهوية؟)",
+          "note_en": "If you tick it, you are not asked for the violator type or details."
         },
         {
           "label": "نوع المخالف",
@@ -94,9 +148,16 @@
             "فرد",
             "منشأة"
           ],
-          "note": "يطلع إذا المخالف معروف."
+          "note": "يطلع إذا المخالف معروف.",
+          "label_en": "Violator type (نوع المخالف)",
+          "note_en": "Shown when the violator is known.",
+          "choices_en": [
+            "Individual (فرد)",
+            "Business (منشأة)"
+          ]
         }
-      ]
+      ],
+      "name_en": "Basic details (بيانات أولية)"
     },
     {
       "name": "التصنيف",
@@ -109,14 +170,24 @@
             "التراخيص",
             "البث",
             "العاملون في قطاع الإعلام"
+          ],
+          "label_en": "Main category (التصنيف الرئيسي)",
+          "choices_en": [
+            "Content (المحتوى)",
+            "Licences (التراخيص)",
+            "Broadcasting (البث)",
+            "Media workers (العاملون في قطاع الإعلام)"
           ]
         },
         {
           "label": "التصنيف الفرعي",
           "required": true,
-          "note": "يطلع بعد التصنيف الرئيسي، وخياراته حسبه (شوف أنواع البلاغ فوق)."
+          "note": "يطلع بعد التصنيف الرئيسي، وخياراته حسبه (شوف أنواع البلاغ فوق).",
+          "label_en": "Sub-category (التصنيف الفرعي)",
+          "note_en": "Appears after the main category, with its own choices (see the report types above)."
         }
-      ]
+      ],
+      "name_en": "Category (التصنيف)"
     },
     {
       "name": "تفاصيل البلاغ",
@@ -128,30 +199,44 @@
             "منصات",
             "مواقع إلكترونية",
             "واقعة ميدانية"
+          ],
+          "label_en": "Report class (فئة البلاغ)",
+          "choices_en": [
+            "Platforms (منصات)",
+            "Websites (مواقع إلكترونية)",
+            "On-site incident (واقعة ميدانية)"
           ]
         },
         {
           "label": "المنصات والمعرِّفات",
           "required": true,
-          "note": "يطلع إذا اخترت «منصات»: لكل حساب المنصة والمعرِّف، واسم الحساب اختياري."
+          "note": "يطلع إذا اخترت «منصات»: لكل حساب المنصة والمعرِّف، واسم الحساب اختياري.",
+          "label_en": "Platforms and handles (المنصات والمعرِّفات)",
+          "note_en": "Shown when you pick «منصات» (Platforms): for each account the platform and handle; the account name is optional."
         },
         {
           "label": "تاريخ البلاغ",
           "required": true,
-          "kind": "date"
+          "kind": "date",
+          "label_en": "Report date (تاريخ البلاغ)"
         },
         {
           "label": "رابط البلاغ",
           "required": false,
-          "note": "لازم يكون رابط صحيح؛ الموقع يتحقق منه."
+          "note": "لازم يكون رابط صحيح؛ الموقع يتحقق منه.",
+          "label_en": "Report link (رابط البلاغ)",
+          "note_en": "Must be a valid link; the site checks it."
         },
         {
           "label": "وصف البلاغ",
           "required": true,
           "kind": "textarea",
-          "note": "اكتب وش صار ومتى، بكلامك."
+          "note": "اكتب وش صار ومتى، بكلامك.",
+          "label_en": "Report description (وصف البلاغ)",
+          "note_en": "Write what happened and when, in your own words."
         }
-      ]
+      ],
+      "name_en": "Report details (تفاصيل البلاغ)"
     },
     {
       "name": "المرفقات",
@@ -160,14 +245,18 @@
           "label": "مرفق البلاغ الأول",
           "required": true,
           "kind": "file",
-          "note": "صورة أو ملف يثبت المخالفة. لازم مرفق واحد على الأقل."
+          "note": "صورة أو ملف يثبت المخالفة. لازم مرفق واحد على الأقل.",
+          "label_en": "First attachment (مرفق البلاغ الأول)",
+          "note_en": "A picture or file proving the violation. At least one attachment is required."
         },
         {
           "label": "مرفق البلاغ الثاني والثالث",
           "required": false,
-          "kind": "file"
+          "kind": "file",
+          "label_en": "Second and third attachments"
         }
-      ]
+      ],
+      "name_en": "Attachments (المرفقات)"
     },
     {
       "name": "تعهُّد",
@@ -176,9 +265,12 @@
           "label": "الإقرار بصحة البلاغ وحسن النية",
           "required": true,
           "kind": "checkbox",
-          "note": "تقراه وتحدّده بنفسك."
+          "note": "تقراه وتحدّده بنفسك.",
+          "label_en": "Confirming the report is true and in good faith",
+          "note_en": "You read it and tick it yourself."
         }
-      ]
+      ],
+      "name_en": "Pledge (تعهُّد)"
     }
   ],
   "branches": [
@@ -192,7 +284,17 @@
         "الاسم الأخير",
         "تاريخ الميلاد"
       ],
-      "note": "كلها اختيارية: اكتب اللي تعرفه عن المخالف."
+      "note": "كلها اختيارية: اكتب اللي تعرفه عن المخالف.",
+      "when_en": "Violator type = Individual (فرد)",
+      "adds_en": [
+        "ID number (exactly 10 digits)",
+        "Gender",
+        "Email",
+        "First name",
+        "Last name",
+        "Date of birth"
+      ],
+      "note_en": "All optional: write what you know about the violator."
     },
     {
       "when": "نوع المخالف = منشأة",
@@ -203,7 +305,16 @@
         "تاريخ انتهاء الرخصة",
         "العنوان الوطني: المنطقة، ثم المدينة حسب المنطقة، ثم الحي حسب المدينة، والشارع"
       ],
-      "note": "كلها اختيارية: اكتب اللي تعرفه عن المنشأة."
+      "note": "كلها اختيارية: اكتب اللي تعرفه عن المنشأة.",
+      "when_en": "Violator type = Business (منشأة)",
+      "adds_en": [
+        "Unified number (700) (exactly 10 digits)",
+        "Business name",
+        "Media licence number",
+        "Licence expiry date",
+        "National address: region, then city by region, then district by city, and street"
+      ],
+      "note_en": "All optional: write what you know about the business."
     },
     {
       "when": "فئة البلاغ = منصات",
@@ -211,19 +322,42 @@
         "المنصة (سناب شات، انستجرام، X، تيك توك، تلجرام، تويتش، واتس اب، يوتيوب، فيس بوك، جاكو، ديسكورد، موقع الكتروني)",
         "مُعرِّف الحساب",
         "اسم الحساب (اختياري)"
+      ],
+      "when_en": "Report class = Platforms (منصات)",
+      "adds_en": [
+        "Platform (Snapchat, Instagram, X, TikTok, Telegram, Twitch, WhatsApp, YouTube, Facebook, Jaco, Discord, website)",
+        "Account handle",
+        "Account name (optional)"
       ]
     },
     {
       "when": "المنصة = موقع الكتروني",
       "adds": [
         "حدد المنصة"
+      ],
+      "when_en": "Platform = Website (موقع الكتروني)",
+      "adds_en": [
+        "Name the platform"
       ]
     },
     {
       "when": "هل المخالف مجهول الهوية؟ = نعم",
       "adds": [],
-      "note": "يختفي «نوع المخالف» وبياناته."
+      "note": "يختفي «نوع المخالف» وبياناته.",
+      "when_en": "Is the violator unknown? = Yes",
+      "adds_en": [],
+      "note_en": "«نوع المخالف» (Violator type) and its details disappear."
     }
   ],
-  "checked": "تحقّقنا من قواعد النموذج كلها: شروط الظهور، وقواعد «المنطق» (فاضية)، وشروط الإدخال."
+  "checked": "تحقّقنا من قواعد النموذج كلها: شروط الظهور، وقواعد «المنطق» (فاضية)، وشروط الإدخال.",
+  "form_title_en": "Media report (بلاغ إعلامي)",
+  "source_en": "Read from the form's own definition on e.gmedia.gov.sa with the owner signed in. Nothing was saved and no request was submitted.",
+  "way_en": [
+    "The «البلاغ الإعلامي» (Media report) filter",
+    "The «بلاغ إعلامي» (Media report) card",
+    "«تقديم طلب» (Apply)",
+    "Sign in with Nafath"
+  ],
+  "note_en": "The service page says a media report covers: the help centre (questions), filing a media report, and objecting to a violation. «افاداتي» (My statements) under the same filter lists your earlier statements; it is not a report form.",
+  "checked_en": "We checked all the form rules: show conditions, the (empty) logic rules, and input rules."
 }

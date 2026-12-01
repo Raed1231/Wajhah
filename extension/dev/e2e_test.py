@@ -185,6 +185,10 @@ def main():
             panel.press('#question', 'Enter')
             panel.wait_for_selector('#chat .chat:not(.me):not(.wait)', timeout=30000)
             check('a question is answered in the «اسأل» conversation, which keeps it', 'اختياري' in panel.inner_text('#chat') and 'البريد' in panel.inner_text('#chat'), panel.inner_text('#chat'))
+            # Coming back to a tab redraws its saved guidance; the question it answered is not added a second time.
+            panel.evaluate("async () => { await tabSwitched(); }")
+            panel.wait_for_timeout(500)
+            check('going back to a tab does not repeat its question in the conversation', panel.inner_text('#chat').count('هل لازم أعبي البريد') == 1, panel.inner_text('#chat'))
             panel.click('#tabbar [data-pane="Now"]')
             before = len(requests)
             portal.evaluate("() => { const d = document.createElement('div'); d.textContent = 'خطوة جديدة'; document.body.append(d); }")
@@ -340,6 +344,18 @@ def main():
             fresh.wait_for_selector('.card', state='attached', timeout=30000)
             check('after consent the hand-off complaint is analysed', len(fresh_requests) == 1 and 'المدرسة رفعت الرسوم' in fresh_requests[0].post_data)
             check('the id typed in the complaint text is not hidden by the extension (it is the user\'s own text)', '1234567890' in fresh_requests[0].post_data)
+            # A question about this complaint, then a new complaint from Wajhah: the old questions do not carry over.
+            fresh.click('#tabbar [data-pane="Ask"]')
+            fresh.fill('#question', 'هل لازم أعبي البريد الإلكتروني؟')
+            fresh.press('#question', 'Enter')
+            fresh.wait_for_selector('#chat .chat:not(.me):not(.wait)', timeout=30000)
+            asked = 'هل لازم أعبي البريد' in fresh.inner_text('#chat')
+            fresh.evaluate("async () => { await chrome.storage.session.set({ handoff: { complaint: 'شكوى جديدة عن جهة ثانية', serviceName: 'خدمة ثانية', authority: 'جهة ثانية', host: '127.0.0.1', at: Date.now() } }); }")
+            for _ in range(25):
+                if 'هل لازم أعبي البريد' not in fresh.inner_text('#chat'):
+                    break
+                fresh.wait_for_timeout(200)
+            check('a new complaint from Wajhah starts the «اسأل» conversation empty', asked and fresh.inner_text('#chat').strip() == '', fresh.inner_text('#chat'))
             fresh.close()
 
             # --- a covered authority, but not the one Wajhah routed to -----------------------------

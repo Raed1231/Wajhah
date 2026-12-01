@@ -49,7 +49,7 @@ export default function ComplaintDraft({ serviceId, serviceName, language, langu
       <label className="field-label draft-label" htmlFor="complaint-draft">{presentation.outdated ? t.draftPreviousLabel : t.draftLabel}</label>
       <textarea id="complaint-draft" value={presentation.text} onChange={(event) => setRecord((previous) => ({ ...previous, text: event.target.value }))} disabled={pending} dir="auto" rows={14} maxLength={60000} aria-describedby="draft-help draft-review" />
       <p className="draft-review" id="draft-review">{t.draftReview}</p>
-      {record.metadata.omitted_fields.length > 0 && <p className="tool-intro">{t.draftOmitted}: {record.metadata.omitted_fields.join('، ')}</p>}
+      {record.metadata.omitted_fields.length > 0 && <p className="tool-intro">{t.draftOmitted}: {record.metadata.omitted_fields.join(t.listSep)}</p>}
       {record.metadata.form_notes?.length > 0 && <div className="draft-form-notes"><h3>{t.draftFormNotes}</h3><ul>{record.metadata.form_notes.map((note, index) => <li key={index} dir="auto">{note}</li>)}</ul></div>}
       {record.metadata.warnings.length > 0 && <ul className="draft-warnings">{record.metadata.warnings.map((warning, index) => <li key={index} dir="auto">{warning}</li>)}</ul>}
     </>}

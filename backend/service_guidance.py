@@ -333,7 +333,36 @@ MAPS_DIR = Path(__file__).with_name('authority_maps')
 _ID = re.compile(r'^[a-z0-9_.]{3,80}$')
 
 
-def form_guide(service_id: str) -> dict | None:
+SCOPE_EN = {key: value for key, value in json.loads(Path(__file__).with_name('service_scope_en.json').read_text(encoding='utf-8')).items()
+            if not key.startswith('_')}
+
+
+def _english(value):
+    """The map in English: each text with an `<key>_en` twin takes it; the Arabic stays only where the English
+    quotes the portal's own words. Keys without a twin are left as they are (dates, ids)."""
+    if isinstance(value, list):
+        return [_english(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for key, item in value.items():
+        if key.endswith('_en'):
+            continue
+        twin = value.get(key + '_en')
+        out[key] = twin if twin is not None else _english(item)
+    return out
+
+
+def _arabic(value):
+    """The map as written (Arabic), without the English twins."""
+    if isinstance(value, list):
+        return [_arabic(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    return {key: _arabic(item) for key, item in value.items() if not key.endswith('_en')}
+
+
+def form_guide(service_id: str, language: str = 'ar') -> dict | None:
     """The form's map as Wajhah read it on the authority's site (backend/authority_maps/<service>.json): the complaint
     types, each section's fields, and what a choice brings up. Structure only, written by the team, never user data."""
     if not _ID.match(service_id or ''):
@@ -345,7 +374,9 @@ def form_guide(service_id: str) -> dict | None:
         return None
     if not isinstance(data, dict) or data.get('service_id') != service_id or not isinstance(data.get('sections'), list):
         return None
-    return data
+    if language == 'en':
+        return _english(data)
+    return _arabic(data)
 
 
 @router.get('/services/{service_id}/guidance')
@@ -360,8 +391,8 @@ async def service_guidance(service_id: str, language: Language = 'ar'):
         'service_id': service_id,
         'service_name': service.get('name_' + language) or service['name_ar'],
         'authority': authority.get('name_' + language) or authority['name_ar'],
-        'service_scope': service.get('scope_description'),
-        'service_scope_language': 'ar',
+        'service_scope': SCOPE_EN.get(service_id) if language == 'en' and service_id in SCOPE_EN else service.get('scope_description'),
+        'service_scope_language': 'en' if language == 'en' and service_id in SCOPE_EN else 'ar',
         'language': language, 'reviewed_at': dataset.reviewed_at,
         'unverified_items': {},
         'verification_counts': {key: 0 for key in ('Verified', 'Unverified', 'Conflicting', 'Missing')},
@@ -379,5 +410,5 @@ async def service_guidance(service_id: str, language: Language = 'ar'):
     result['ai_submission_support'] = stored.ai_submission_support.model_dump()
     result['sources'] = [source.model_dump() for source in dataset.sources if source.id in used_sources]
     result['observed_form'] = observed_form(service_id)
-    result['form_guide'] = form_guide(service_id)
+    result['form_guide'] = form_guide(service_id, language)
     return result

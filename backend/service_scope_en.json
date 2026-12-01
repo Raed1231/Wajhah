@@ -1,0 +1,9 @@
+{
+  "_note": "English wording of each service's scope_description in wajhah_routing_kb.json, for the English site only. Same facts, translated; the routing KB (and the model's prompt) keep the Arabic original.",
+  "svc.media.report": "Media reports on the Nafeth platform, within the categories the report recorded. The record does not prove full coverage of every media-sector complaint.",
+  "svc.health.technical_access": "The documented path is technical reports and access problems with Ministry of Health apps and portals. Path tested: Apps / MOH portals → Public sector → Riyadh → Digital tickets. The ticket types are not complete.",
+  "svc.investment.service_contact": "Service complaints from investors through the Contact Us form, with Reason For Contact = Complaint. The only category explored is Technical Issues and its six sub-options; the other categories are not listed.",
+  "svc.investment.integrity": "This page is only for integrity and violation reports. It sends service complaints and feedback to Invest Saudi Contact Us, and is not the usual service-complaint path.",
+  "svc.education.complaint": "The Tawasul platform, under the education-department path. 34 options were seen for the main service; the scenario documented by selection and review is private-school tuition fee complaints only.",
+  "svc.hrsd.call_center_19911": "Complaints about 19911 call-centre staff, under Complaints > Labour: rude treatment or poor performance by a staff member. The record does not prove the paths for salaries, labour disputes, social security or the ministry's other services."
+}

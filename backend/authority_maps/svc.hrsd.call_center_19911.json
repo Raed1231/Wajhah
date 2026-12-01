@@ -20,9 +20,16 @@
         "items": [
           "سوء تعامل موظف",
           "تقصير في أداء موظف"
+        ],
+        "name_en": "19911 call-centre staff (شكاوى على موظفي مراكز الاتصال 19911)",
+        "items_en": [
+          "Rude treatment by staff (سوء تعامل موظف)",
+          "Staff not doing their job properly (تقصير في أداء موظف)"
         ]
       }
-    ]
+    ],
+    "label_en": "Service → complaint type",
+    "help_en": "Each type has its own «طلب جديد» (New request) button. Press the one under the type that matches your complaint."
   },
   "sections": [
     {
@@ -31,14 +38,19 @@
         {
           "label": "بريد التواصل",
           "required": false,
-          "note": "يجي من حسابك ولا يتعدّل هنا؛ تغيّره من حسابك الشخصي."
+          "note": "يجي من حسابك ولا يتعدّل هنا؛ تغيّره من حسابك الشخصي.",
+          "label_en": "Contact email (بريد التواصل)",
+          "note_en": "Comes from your account and cannot be changed here; change it in your profile."
         },
         {
           "label": "جوال التواصل",
           "required": true,
-          "note": "رقم جوالك بالصيغة 05xxxxxxxx. تكتبه بنفسك."
+          "note": "رقم جوالك بالصيغة 05xxxxxxxx. تكتبه بنفسك.",
+          "label_en": "Contact mobile (جوال التواصل)",
+          "note_en": "Your mobile in the 05xxxxxxxx format. You type it yourself."
         }
-      ]
+      ],
+      "name_en": "Contact details (معلومات التواصل)"
     },
     {
       "name": "معلومات الموقع",
@@ -60,14 +72,33 @@
             "حائل",
             "تبوك",
             "الباحة"
+          ],
+          "label_en": "Region (المنطقة)",
+          "choices_en": [
+            "Riyadh (الرياض)",
+            "Northern Borders (الحدود الشمالية)",
+            "Al-Jouf (الجوف)",
+            "Jazan (جازان)",
+            "Najran (نجران)",
+            "Makkah (مكة المكرمة)",
+            "Madinah (المدينة المنورة)",
+            "Qassim (القصيم)",
+            "Eastern Province (المنطقه الشرقيه)",
+            "Asir (عسير)",
+            "Hail (حائل)",
+            "Tabuk (تبوك)",
+            "Al-Baha (الباحة)"
           ]
         },
         {
           "label": "المدينة",
           "required": false,
-          "note": "تطلع قائمتها بعد ما تختار المنطقة، والصفحة ما تحطّ عليها نجمة (شوف المدن حسب المنطقة تحت)."
+          "note": "تطلع قائمتها بعد ما تختار المنطقة، والصفحة ما تحطّ عليها نجمة (شوف المدن حسب المنطقة تحت).",
+          "label_en": "City (المدينة)",
+          "note_en": "Its list appears after you pick the region, and the page does not mark it with a star (see the cities by region below)."
         }
-      ]
+      ],
+      "name_en": "Location (معلومات الموقع)"
     },
     {
       "name": "معلومات البلاغ",
@@ -76,9 +107,12 @@
           "label": "معلومات البلاغ",
           "required": true,
           "kind": "textarea",
-          "note": "اكتب وش صار ومتى وأي رقم طلب عندك، بكلامك. الحد 2000 حرف."
+          "note": "اكتب وش صار ومتى وأي رقم طلب عندك، بكلامك. الحد 2000 حرف.",
+          "label_en": "Report details (معلومات البلاغ)",
+          "note_en": "Write what happened, when, and any request number you have, in your own words. Limit: 2,000 characters."
         }
-      ]
+      ],
+      "name_en": "Report details (معلومات البلاغ)"
     },
     {
       "name": "المرفقات",
@@ -87,9 +121,12 @@
           "label": "رفع المرفقات",
           "required": false,
           "kind": "file",
-          "note": "اختياري. الصفحة تقول: الحد 3 ميجابايت، والملفات jpg و png و pdf."
+          "note": "اختياري. الصفحة تقول: الحد 3 ميجابايت، والملفات jpg و png و pdf.",
+          "label_en": "Upload attachments (رفع المرفقات)",
+          "note_en": "Optional. The page says: up to 3 MB; jpg, png and pdf files."
         }
-      ]
+      ],
+      "name_en": "Attachments (المرفقات)"
     }
   ],
   "branches": [
@@ -97,80 +134,143 @@
       "when": "المنطقة = الرياض",
       "adds": [
         "المدينة: الافلاج، الخرج، الزلفي، السليل، الدوادمي، القويعية، المجمعة، حوطة بني تميم، حريملاء، ساجر، روضة سدير، حوطة سدير، شقراء، عفيف، نفي، وادي الدواسر، الدلم، الرياض"
+      ],
+      "when_en": "Region = Riyadh (الرياض)",
+      "adds_en": [
+        "City (المدينة), the list offers: «الافلاج، الخرج، الزلفي، السليل، الدوادمي، القويعية، المجمعة، حوطة بني تميم، حريملاء، ساجر، روضة سدير، حوطة سدير، شقراء، عفيف، نفي، وادي الدواسر، الدلم، الرياض»"
       ]
     },
     {
       "when": "المنطقة = الحدود الشمالية",
       "adds": [
         "المدينة: طريف، رفحاء، عرعر، الحدود الشمالية"
+      ],
+      "when_en": "Region = Northern Borders (الحدود الشمالية)",
+      "adds_en": [
+        "City (المدينة), the list offers: «طريف، رفحاء، عرعر، الحدود الشمالية»"
       ]
     },
     {
       "when": "المنطقة = الجوف",
       "adds": [
         "المدينة: القريات، دومة الجندل، سكاكا، طبرجل، الجوف"
+      ],
+      "when_en": "Region = Al-Jouf (الجوف)",
+      "adds_en": [
+        "City (المدينة), the list offers: «القريات، دومة الجندل، سكاكا، طبرجل، الجوف»"
       ]
     },
     {
       "when": "المنطقة = جازان",
       "adds": [
         "المدينة: بيش، الدائر، الدرب، فرسان، جازان، صامطه، بلغازي، بهروب، صبيا"
+      ],
+      "when_en": "Region = Jazan (جازان)",
+      "adds_en": [
+        "City (المدينة), the list offers: «بيش، الدائر، الدرب، فرسان، جازان، صامطه، بلغازي، بهروب، صبيا»"
       ]
     },
     {
       "when": "المنطقة = نجران",
       "adds": [
         "المدينة: حبونا، شرورة، يدمة، نجران"
+      ],
+      "when_en": "Region = Najran (نجران)",
+      "adds_en": [
+        "City (المدينة), the list offers: «حبونا، شرورة، يدمة، نجران»"
       ]
     },
     {
       "when": "المنطقة = مكة المكرمة",
       "adds": [
         "المدينة: ثول، جدة، تربة، رابغ، رنية، الخرمة، الليث، خليص، الطائف، القنفذة، القوز، وادي فاطمة، مكة المكرمة، أضم، المويه"
+      ],
+      "when_en": "Region = Makkah (مكة المكرمة)",
+      "adds_en": [
+        "City (المدينة), the list offers: «ثول، جدة، تربة، رابغ، رنية، الخرمة، الليث، خليص، الطائف، القنفذة، القوز، وادي فاطمة، مكة المكرمة، أضم، المويه»"
       ]
     },
     {
       "when": "المنطقة = المدينة المنورة",
       "adds": [
         "المدينة: بدر، ينبع، خيبر، الحناكية، العلا، العيص، المدينة المنورة، المهد"
+      ],
+      "when_en": "Region = Madinah (المدينة المنورة)",
+      "adds_en": [
+        "City (المدينة), the list offers: «بدر، ينبع، خيبر، الحناكية، العلا، العيص، المدينة المنورة، المهد»"
       ]
     },
     {
       "when": "المنطقة = القصيم",
       "adds": [
         "المدينة: بريدة، عنيزة، عيون الجواء، الاسياح، البكيرية، المذنب، الرس، القصيم"
+      ],
+      "when_en": "Region = Qassim (القصيم)",
+      "adds_en": [
+        "City (المدينة), the list offers: «بريدة، عنيزة، عيون الجواء، الاسياح، البكيرية، المذنب، الرس، القصيم»"
       ]
     },
     {
       "when": "المنطقة = المنطقه الشرقيه",
       "adds": [
         "المدينة: الصرار، القطيف، الدمام، الاحساء، حفر الباطن، قرية العليا، رأس تنورة، الخفجي، الخبر، المنطقة الشرقيه، الجبيل، النعيريه"
+      ],
+      "when_en": "Region = Eastern Province (المنطقه الشرقيه)",
+      "adds_en": [
+        "City (المدينة), the list offers: «الصرار، القطيف، الدمام، الاحساء، حفر الباطن، قرية العليا، رأس تنورة، الخفجي، الخبر، المنطقة الشرقيه، الجبيل، النعيريه»"
       ]
     },
     {
       "when": "المنطقة = عسير",
       "adds": [
         "المدينة: محافظة المجاردة، الامواة، محايل عسير، القحمة، رجال المع، سراة عبيدة، ظهران الجنوب، النماص، بلقرن، بيشة، تثليث، ابها، عسير"
+      ],
+      "when_en": "Region = Asir (عسير)",
+      "adds_en": [
+        "City (المدينة), the list offers: «محافظة المجاردة، الامواة، محايل عسير، القحمة، رجال المع، سراة عبيدة، ظهران الجنوب، النماص، بلقرن، بيشة، تثليث، ابها، عسير»"
       ]
     },
     {
       "when": "المنطقة = حائل",
       "adds": [
         "المدينة: حائل، الحليفة السفلى، بقعاء، سميراء"
+      ],
+      "when_en": "Region = Hail (حائل)",
+      "adds_en": [
+        "City (المدينة), the list offers: «حائل، الحليفة السفلى، بقعاء، سميراء»"
       ]
     },
     {
       "when": "المنطقة = تبوك",
       "adds": [
         "المدينة: تبوك، الوجه، تيماء، بأملج"
+      ],
+      "when_en": "Region = Tabuk (تبوك)",
+      "adds_en": [
+        "City (المدينة), the list offers: «تبوك، الوجه، تيماء، بأملج»"
       ]
     },
     {
       "when": "المنطقة = الباحة",
       "adds": [
         "المدينة: العقيق، بلجرشي، المندق، المخواة، الباحة"
+      ],
+      "when_en": "Region = Al-Baha (الباحة)",
+      "adds_en": [
+        "City (المدينة), the list offers: «العقيق، بلجرشي، المندق، المخواة، الباحة»"
       ]
     }
   ],
-  "checked": "قُرئت كل الخدمات في القطاعات الثلاثة (100 خدمة، 1 ديسمبر 2026)، وكل نوع فتح نفس الخانات. فيه خدمة وحدة («شكوى خدمات السجل المدني والهوية الوطنية - للأيتام ذوي الظروف الخاصة») ما ظهرت أنواعها في ثلاث محاولات."
+  "checked": "قُرئت كل الخدمات في القطاعات الثلاثة (100 خدمة، 1 ديسمبر 2026)، وكل نوع فتح نفس الخانات. فيه خدمة وحدة («شكوى خدمات السجل المدني والهوية الوطنية - للأيتام ذوي الظروف الخاصة») ما ظهرت أنواعها في ثلاث محاولات.",
+  "form_title_en": "New request (complaint) (إنشاء طلب جديد)",
+  "source_en": "Read on the Beneficiary Page (selfservice.hrsd.gov.sa) with the owner signed in. Each type was opened with «طلب جديد» (New request) and its fields read; only the region was picked, to read the cities. Nothing was typed and no request was submitted.",
+  "way_en": [
+    "Sign in to the Beneficiary Page (Nafath)",
+    "«الشكاوى» (Complaints)",
+    "The «العمل» (Labour) section",
+    "«شكاوى على موظفي مراكز الاتصال 19911» (19911 call-centre staff)",
+    "«طلب جديد» (New request) under your complaint type"
+  ],
+  "note_en": "Every complaint type on the Beneficiary Page (over 100 services in Labour, Development and Civil Service) opens the same form. What differs is the service and type you pick before «طلب جديد» (New request), so pick it carefully.",
+  "checked_en": "All services in the three sectors were read (100 services, 1 Dec 2026), and every type opened the same fields. One service («شكوى خدمات السجل المدني والهوية الوطنية - للأيتام ذوي الظروف الخاصة») showed no types in three tries."
 }

@@ -18,10 +18,10 @@ function Branches({ field, t }) {
   const unknown = known.has(ANY_PICK) ? [] : field.options.filter((option) => !known.has(option))
   return <ul className="observed-branches">
     {field.branches.map((branch) => <li key={branch.option}>{branch.option === ANY_PICK ? t.observedAnyPick : <>{t.observedIfPick} «<bdi>{branch.option}</bdi>»</>}: {branch.adds.length
-      ? <>{t.observedAlsoAsks} <span dir="auto">{branch.adds.map((add) => add.label + (add.required ? ' *' : '')).join('، ')}</span>
+      ? <>{t.observedAlsoAsks} <span dir="auto">{branch.adds.map((add) => add.label + (add.required ? ' *' : '')).join(t.listSep)}</span>
         {branch.adds.map((add) => <Branches key={add.label} field={add} t={t} />)}</>
       : t.observedNothingMore}</li>)}
-    {unknown.length > 0 && <li className="observed-detail">{t.observedUnknown}: <span dir="auto">{unknown.map((option) => `«${option}»`).join('، ')}</span></li>}
+    {unknown.length > 0 && <li className="observed-detail">{t.observedUnknown}: <span dir="auto">{unknown.map((option) => `«${option}»`).join(t.listSep)}</span></li>}
   </ul>
 }
 
@@ -31,11 +31,12 @@ function ObservedForm({ form, t }) {
   const sectioned = form.sections.length > 1
   const describe = (field) => <li key={`${field.section}|${field.label}`}><span dir="auto">{field.label}</span>
     {sectioned && field.section && <span className="observed-detail"> · <bdi>{field.section}</bdi></span>}
-    {field.options.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.options.join('، ')}</span></span>}
+    {field.options.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.options.join(t.listSep)}</span></span>}
     {field.max_length && <span className="observed-detail"> · {field.max_length} {t.observedMax}</span>}
     <Branches field={field} t={t} /></li>
   return <section className="observed-form" aria-labelledby="observed-heading">
     <h3 id="observed-heading">{t.observedTitle}</h3>
+    {t.observedAsOnSite && <p className="observed-detail">{t.observedAsOnSite}</p>}
     {form.route.length > 0 && <p className="observed-route">{t.observedRoute}: {form.route.map((step, index) => <span key={index}>{index > 0 && ' ← '}«<bdi>{step}</bdi>»</span>)}</p>}
     {sectioned && <p className="observed-route">{t.observedSections}: {form.sections.map((name, index) => <span key={name}>{index > 0 && ' ← '}«<bdi>{name}</bdi>»</span>)}</p>}
     {required.length > 0 && <><h4>{t.observedRequired}</h4><ul>{required.map(describe)}</ul></>}
@@ -59,11 +60,11 @@ function FormGuide({ guide, t }) {
     <div className="guide-block"><h4>{t.guideSections}</h4>
       <ol className="guide-sections">{guide.sections.map((section) => <li key={section.name}><strong>{section.name}</strong>
         <ul>{section.fields.map((field) => <li key={field.label}><span dir="auto">{field.label}</span> <span className={`requirement-label ${field.required ? '' : 'requirement-optional'}`}>{field.required ? t.requirementMANDATORY : t.requirementOPTIONAL}</span>
-          {field.choices.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.choices.join('، ')}</span></span>}
+          {field.choices.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.choices.join(t.listSep)}</span></span>}
           {field.note && <p className="observed-detail" dir="auto">{field.note}</p>}</li>)}</ul></li>)}</ol>
     </div>
     {guide.branches.length > 0 && <div className="guide-block"><h4>{t.guideBranches}</h4>
-      <ul className="guide-branches">{guide.branches.map((branch) => <li key={branch.when}><strong dir="auto">{t.observedIfPick} {branch.when}</strong>{branch.adds.length > 0 && <>: {t.observedAlsoAsks} <span dir="auto">{branch.adds.join('، ')}</span></>}{branch.note && <span className="observed-detail"> {branch.note}</span>}</li>)}</ul>
+      <ul className="guide-branches">{guide.branches.map((branch) => <li key={branch.when}><strong dir="auto">{t.observedIfPick} {branch.when}</strong>{branch.adds.length > 0 && <>: {t.observedAlsoAsks} <span dir="auto">{branch.adds.join(t.listSep)}</span></>}{branch.note && <span className="observed-detail"> {branch.note}</span>}</li>)}</ul>
     </div>}
     <p className="observed-note">{t.guideSource(guide.mapped_at)}</p>
   </section>
@@ -76,7 +77,7 @@ function ReadyBox({ form, needs, t }) {
     <h3>{t.readyTitle}</h3>
     {facts.total > 0 && <p>{t.readyFields(facts.total, facts.required)}</p>}
     {facts.total > 0 && <p className="muted">{t.readyTime(facts.minutes)}</p>}
-    {facts.needs.length > 0 && <p>{t.readyNeeds} <span dir="auto">{facts.needs.join('، ')}</span></p>}
+    {facts.needs.length > 0 && <p>{t.readyNeeds} <span dir="auto">{facts.needs.join(t.listSep)}</span></p>}
   </div>
 }
 

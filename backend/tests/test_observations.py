@@ -2,6 +2,7 @@
 import _isolation  # noqa: F401  -- must stay the first import (see _isolation.py)
 import importlib
 import json
+import re
 import os
 from pathlib import Path
 import sqlite3
@@ -241,6 +242,49 @@ class Endpoints(Store):
         self.assertEqual(sorted(call_center['types']), sorted(guide['types']['groups'][0]['items']))
         # A service with no types says why, instead of an empty list with no word.
         self.assertTrue(all(service['types'] or service.get('note') for service in services))
+
+    def test_form_maps_and_scope_follow_the_site_language(self):
+        # In English the map is English; Arabic stays only where it quotes the portal's words, in («») or ().
+        arabic = re.compile('[؀-ۿ]')
+
+        def leftover(text):
+            while True:
+                shorter = re.sub(r'«[^«»]*»|\([^()]*\)', '', text)
+                if shorter == text:
+                    return arabic.findall(text)
+                text = shorter
+
+        def texts(value, path=''):
+            if isinstance(value, str):
+                yield path, value
+            elif isinstance(value, list):
+                for index, item in enumerate(value):
+                    yield from texts(item, f'{path}[{index}]')
+            elif isinstance(value, dict):
+                for key, item in value.items():
+                    yield from texts(item, f'{path}.{key}')
+
+        # Lengths the site keeps (frontend/src/api.js formGuide); longer text would be cut on the page.
+        limits = {'form_title': 120, 'source': 300, 'note': 500, 'way': 120, 'label': 160, 'help': 300, 'name': 80,
+                  'items': 160, 'choices': 80, 'when': 160, 'adds': 300}
+        for service_id in ('svc.media.report', 'svc.hrsd.call_center_19911'):
+            for language in ('ar', 'en'):
+                response = self.client.get(f'/services/{service_id}/guidance', params={'language': language}).json()
+                guide = response['form_guide']
+                for path, text in texts(guide):
+                    self.assertFalse(re.search(r'_en(\.|\[|$)', path), path)
+                    if language == 'en' and not path.startswith(('.service_id', '.mapped_at')):
+                        self.assertEqual(leftover(text), [], f'{service_id} {path}: {text}')
+                    key = re.sub(r'\[\d+\]$', '', path).rsplit('.', 1)[-1]
+                    if key in limits:
+                        self.assertLessEqual(len(text), limits[key], f'{service_id} {language} {path}')
+                if language == 'en':
+                    self.assertEqual(response['service_scope_language'], 'en')
+                    self.assertEqual(leftover(response['service_scope']), [])
+        # Every covered service has its scope in English.
+        from kb_routing import SERVICES
+        import service_guidance
+        self.assertEqual(set(service_guidance.SCOPE_EN), set(SERVICES))
 
     def test_guidance_without_observations_has_none(self):
         self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['observed_form'])

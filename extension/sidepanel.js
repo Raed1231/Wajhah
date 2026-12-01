@@ -727,7 +727,24 @@ function renderFields(data, snapshot) {
   updatePending();
 }
 
-function appendChat(question, answer) {
+// The «اسأل» conversation belongs to one complaint on one authority's site: a new complaint from Wajhah starts it
+// empty, and another site's tab shows only what was asked there (not the last authority's questions).
+const chats = [];
+let chatHost = '';
+const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
+
+function drawChat(host) {
+  chatHost = host;
+  const log = $('chat');
+  [...log.querySelectorAll('.chat:not(.wait)')].forEach((node) => node.remove());
+  for (const item of chats.filter((entry) => entry.host === host)) {
+    log.append(el('div', { class: 'chat me' }, item.question), el('div', { class: 'chat' }, item.answer));
+  }
+}
+
+function appendChat(question, answer, host = chatHost) {
+  chats.push({ host, question, answer });
+  if (host !== chatHost) return;
   const log = $('chat');
   log.append(el('div', { class: 'chat me' }, question), el('div', { class: 'chat' }, answer));
   log.lastElementChild.scrollIntoView({ block: 'end' });
@@ -757,7 +774,6 @@ function render(data, snapshot, question) {
   lastData = data;
   rememberFor(signature(snapshot));
   reconcile(snapshot);
-  if (question && data.answer) appendChat(question, data.answer);
   renderNow(data, snapshot);
   renderFields(data, snapshot);
   // Once the guide has started, the complaint folds to one line and the page leads.
@@ -791,6 +807,7 @@ async function analyze(question) {
     setStatus('جارٍ تجهيز الإرشاد…');
     const data = await callGuide(lastSnapshot, question, tab && tab.id);
     render(data, lastSnapshot, question);
+    if (question && data.answer) appendChat(question, data.answer, hostOf(lastSnapshot.url));
     // The presses on the page before were the step to this one and are spent. Kept, they joined the presses of a later
     // visit: on e.gmedia.gov.sa (30 Nov) a wrong card, back, then the right one was learnt as «wrong ← right».
     if (tab && presses.has(tab.id) && presses.get(tab.id).url !== lastSnapshot.url) presses.delete(tab.id);
@@ -888,6 +905,7 @@ async function refreshSite() {
   let host = '';
   try { host = new URL(tab.url).hostname; } catch { /* no tab */ }
   $('site').textContent = host;
+  if (host !== chatHost) drawChat(host);
   await checkTarget(host);
 }
 
@@ -924,6 +942,9 @@ async function applyHandoff() {
   const { handoff } = await chrome.storage.session.get('handoff');
   if (!handoff || Date.now() - handoff.at > HANDOFF_MAX_AGE_MS) return;
   await chrome.storage.session.remove('handoff');
+  // A new complaint: the questions about the last one do not carry over.
+  chats.length = 0;
+  drawChat(chatHost);
   if (handoff.complaint) {
     $('complaint').value = handoff.complaint;
     await chrome.storage.local.set({ complaint: handoff.complaint });
