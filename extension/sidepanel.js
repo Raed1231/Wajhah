@@ -314,10 +314,13 @@ function updatePending() {
   if (count) count.textContent = progressCounts.done + ' من ' + progressCounts.total + ' جاهزة';
   const fill = $('doneBar');
   if (fill) fill.style.width = (progressCounts.total ? Math.round(progressCounts.done / progressCounts.total * 100) : 0) + '%';
-  showSteps(lastData && lastData.page_type);
+  showSteps(lastData && lastData.page_type, lastData && lastData.page_type === 'TARGET_FORM' && fillMemory.reviewing ? 2 : undefined);
+  const badge = $('fieldsBadge');
+  if (badge) { badge.textContent = String(pendingRefs.size); badge.hidden = !pendingRefs.size; }
 }
 
 function markFilled(ref) {
+  fillMemory.filledByUs.add(ref);
   const card = document.querySelector(`.card[data-ref="${CSS.escape(ref)}"]`);
   const counted = card && !card.classList.contains('was-filled') && !card.classList.contains('is-filled');
   if (counted) progressCounts.done += 1;
@@ -329,19 +332,20 @@ function markFilled(ref) {
   card.querySelector('.top').append(el('span', { class: 'filled-mark' }, '✓ عُبّئ'));
 }
 
-// One click for every confident suggestion. Fields that already hold something are left alone,
-// and so is anything the model left to the user (no value): personal data, acknowledgements, files.
+// One click for every confident suggestion the user kept ticked. Fields that already hold something are left
+// alone, and so is anything the model left to the user (no value): personal data, acknowledgements, files.
 async function fillAll(items, button) {
   button.disabled = true;
   let filled = 0, kept = 0, manual = 0, firstRef = '';
+  const done = [];
   try {
     for (const item of items) {
       const result = await fillField({ type: 'wajhah:fill', ref: item.ref, value: item.suggested_value, onlyEmpty: true, quiet: true });
-      if (result && result.ok) { filled += 1; firstRef = firstRef || item.ref; markFilled(item.ref); }
+      if (result && result.ok) { filled += 1; firstRef = firstRef || item.ref; markFilled(item.ref); done.push(item.ref); }
       else if (result && result.reason === 'already_filled') kept += 1;
       else manual += 1;
     }
-  } catch (error) { setStatus(explain(error), true); button.disabled = false; return; }
+  } catch (error) { setStatus(explain(error), true); button.disabled = false; return done; }
   if (firstRef) sendToTab({ type: 'wajhah:highlight', ref: firstRef }).catch(() => {});
   const parts = [filled ? 'عُبّئ ' + fieldWord(filled) + '.' : 'ما عُبّئ أي حقل.'];
   if (kept) parts.push('لم نغيّر ' + fieldWord(kept) + ' لأن فيها كتابتك.');
@@ -349,8 +353,7 @@ async function fillAll(items, button) {
   parts.push('راجع كل الحقول قبل التقديم، والتقديم بيدك.');
   setStatus(parts.join(' '), filled === 0);
   button.disabled = false;
-  // Nothing left for Wajhah to fill: the button gives way to the review.
-  if (filled + kept === items.length) { button.hidden = true; const note = button.nextElementSibling; if (note) note.hidden = true; }
+  return done;
 }
 
 // Which of the three groups a field belongs to: what Wajhah can fill, what is the user's own, what is optional.
@@ -394,6 +397,12 @@ function renderAdvice(item, field, group, index) {
     if (expanded) sendToTab({ type: 'wajhah:highlight', ref: item.ref }).catch(() => {});
   });
   card.append(top, more);
+  // What Wajhah filled stays marked whenever the rows are drawn again.
+  if (fillMemory.filledByUs.has(item.ref)) {
+    card.classList.add('was-filled');
+    dot.textContent = '✓';
+    top.append(el('span', { class: 'filled-mark' }, '✓ عُبّئ'));
+  }
   return card;
 }
 
@@ -442,32 +451,51 @@ function signInCard(text) {
     el('p', { class: 'wait' }, 'لما تدخل وترجع لصفحة الجهة، نكمّل معك تلقائيًا.'));
 }
 
-// Before the user submits: a fresh local read of the page (no AI), what is still empty and required, and a
-// plain reminder that submitting is theirs.
-async function review() {
-  const box = $('review');
-  if (!box) return;
-  let page;
-  try {
-    const read = await sendToTab({ type: 'wajhah:snapshot' });
-    if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
-    page = read.snapshot;
-  } catch (error) { setStatus(explain(error), true); return; }
-  const empty = page.fields.filter((f) => f.required && !f.filled);
-  box.textContent = '';
+// What the panel remembers about filling this page: what Wajhah filled (for «تراجع»), what the user unticked or
+// skipped, and whether the review is open. Forgotten when the page changes.
+let fillMemory = { url: '', filledByUs: new Set(), undo: [], dismissed: new Set(), skipped: new Set(), autoDone: false, reviewing: false };
+function rememberFor(url) {
+  if (fillMemory.url !== url) fillMemory = { url, filledByUs: new Set(), undo: [], dismissed: new Set(), skipped: new Set(), autoDone: false, reviewing: false };
+}
+
+// A fresh reading wins: a field Wajhah filled that the page now shows empty (the user cleared it, or the page was
+// reloaded) is empty. What Wajhah filled only bridges the time until the page is read again.
+function reconcile(snapshot) {
+  const filled = new Set(snapshot.fields.filter((f) => f.filled).map((f) => f.ref));
+  for (const ref of [...fillMemory.filledByUs]) if (!filled.has(ref)) fillMemory.filledByUs.delete(ref);
+  fillMemory.undo = fillMemory.undo.filter((ref) => fillMemory.filledByUs.has(ref));
+  if (!fillMemory.filledByUs.size) fillMemory.autoDone = false;
+}
+
+function isFilledNow(snapshot, ref) {
+  const field = snapshot.fields.find((f) => f.ref === ref);
+  return Boolean((field && field.filled) || fillMemory.filledByUs.has(ref));
+}
+
+// Check answers, then what is left, then «submitting is yours»: from a fresh local read of the page (no AI).
+function reviewSection(snapshot, advice) {
+  const box = el('section', { id: 'review', class: 'review' });
+  const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
   box.append(el('h2', {}, 'قبل ما تقدّم'));
-  const list = el('ul', { class: 'checklist' });
+  const ours = advice.filter((item) => fillMemory.filledByUs.has(item.ref) && item.suggested_value);
+  if (ours.length) {
+    const list = el('ul', { class: 'answers' });
+    ours.forEach((item) => list.append(el('li', {},
+      el('span', {}, el('span', { class: 'k' }, (fields.get(item.ref) || {}).label || ''), el('span', { dir: 'auto' }, item.suggested_value)),
+      el('button', { type: 'button', onclick: () => act({ type: 'wajhah:highlight', ref: item.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'وينه؟'))));
+    box.append(el('p', { class: 'note' }, 'راجع اللي كتبه وجهة، وعدّله في الصفحة إذا يحتاج:'), list);
+  }
+  const empty = snapshot.fields.filter((f) => f.required && !f.filled && !fillMemory.filledByUs.has(f.ref));
+  const todo = el('ul', { class: 'checklist' });
   if (empty.length) {
     box.append(el('p', { class: 'note' }, 'باقي ' + fieldWord(empty.length) + ' إلزامي فاضي في الصفحة:'));
-    empty.forEach((f) => list.append(el('li', { class: 'todo' },
+    empty.forEach((f) => todo.append(el('li', { class: 'todo' },
       el('span', {}, f.label || '(حقل بدون عنوان)'),
       el('button', { type: 'button', class: 'show', onclick: () => act({ type: 'wajhah:highlight', ref: f.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'وينه؟'))));
   } else {
-    list.append(el('li', { class: 'ok' }, el('span', {}, 'كل الخانات الإلزامية معبّأة')));
+    todo.append(el('li', { class: 'ok' }, el('span', {}, 'كل الخانات الإلزامية معبّأة')));
   }
-  const checked = el('input', { type: 'checkbox', id: 'reviewedValues' });
-  list.append(el('li', {}, el('label', { class: 'check' }, checked, el('span', {}, 'راجعت كل الخانات، ومنها اللي عبّاها وجهة'))));
-  box.append(list, el('div', { class: 'yours' }, el('strong', {}, 'التقديم بيدك'),
+  box.append(todo, el('div', { class: 'yours' }, el('strong', {}, 'التقديم بيدك'),
     el('p', {}, 'لما تخلص، اضغط زر التقديم في الصفحة بنفسك. وجهة ما يضغطه أبد، ولا يضغط «حفظ».')));
   const number = el('input', { type: 'text', id: 'requestNumber', maxlength: '40', placeholder: 'مثلاً: 2026-123456', dir: 'auto' });
   const saved = el('span', { class: 'note', role: 'status' });
@@ -477,42 +505,60 @@ async function review() {
     if (!value) { number.focus(); return; }
     await saveRequest(value);
     number.value = '';
-    saved.textContent = 'انحفظ. تلقاه تحت «طلباتك» لما تفتح المساعد.';
+    saved.textContent = 'انحفظ. تلقاه في «طلباتي» فوق.';
   });
   box.append(el('div', { class: 'after' }, el('label', { class: 'field', for: 'requestNumber' }, 'قدّمت؟ احفظ رقم طلبك عشان تتابعه'), el('div', { class: 'ask-row' }, number, save), saved));
-  box.hidden = false;
-  showSteps('TARGET_FORM', 2);
-  box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  return box;
 }
 
-// Field by field: one row at a time, the field shown in the page, «التالي» and «السابق».
-function focusMode(index) {
-  const out = $('result');
-  const cards = [...out.querySelectorAll('.card')];
-  let bar = $('focusBar');
-  if (index < 0 || !cards.length) {
-    out.classList.remove('focus-mode');
-    cards.forEach((card) => card.classList.remove('current'));
-    if (bar) bar.remove();
-    return;
+// The review button reads the page again first, so what is listed is what the page holds now.
+async function review() {
+  let read;
+  try {
+    read = await sendToTab({ type: 'wajhah:snapshot' });
+    if (!read || !read.ok) throw new Error('NO_CONTENT_SCRIPT');
+  } catch (error) { setStatus(explain(error), true); return; }
+  lastSnapshot = read.snapshot;
+  fillMemory.reviewing = true;
+  renderNow(lastData, lastSnapshot);
+  const box = $('review');
+  if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+// The user typed in the page: which fields are filled now, read locally (no AI), and the guide moves on.
+let readings = 0; // counts full readings: a typing refresh that a newer reading overtook is dropped
+async function noticeTyping() {
+  if (!lastData || lastData.page_type !== 'TARGET_FORM' || busy) return;
+  const started = readings;
+  let read;
+  try { read = await sendToTab({ type: 'wajhah:snapshot' }); } catch { return; }
+  if (busy || readings !== started) return; // a full reading started meanwhile: its page is the newer one
+  if (!read || !read.ok || signature(read.snapshot) !== signature(lastSnapshot)) return;
+  lastSnapshot = read.snapshot;
+  reconcile(lastSnapshot);
+  renderNow(lastData, lastSnapshot);
+  renderFields(lastData, lastSnapshot);
+}
+
+// «تراجع»: empty what Wajhah filled a moment ago, and offer the list again.
+async function undoFill() {
+  const refs = fillMemory.undo;
+  for (const ref of refs) {
+    const result = await sendToTab({ type: 'wajhah:clear', ref }).catch(() => null);
+    if (result && result.ok) fillMemory.filledByUs.delete(ref);
   }
-  const at = Math.min(index, cards.length - 1);
-  out.classList.add('focus-mode');
-  cards.forEach((card, i) => { card.classList.toggle('current', i === at); card.classList.toggle('expanded', i === at); });
-  if (!bar) {
-    bar = el('div', { id: 'focusBar', class: 'focus-bar' });
-    out.prepend(bar);
-  }
-  bar.textContent = '';
-  bar.append(el('span', {}, 'خانة ' + (at + 1) + ' من ' + cards.length),
-    el('button', { type: 'button', onclick: () => focusMode(at - 1 < 0 ? 0 : at - 1), ...(at === 0 ? { disabled: '' } : {}) }, 'السابق'),
-    el('button', { type: 'button', class: 'primary', onclick: () => (at + 1 < cards.length ? focusMode(at + 1) : focusMode(-1)) }, at + 1 < cards.length ? 'التالي' : 'خلصت'),
-    el('button', { type: 'button', class: 'link', onclick: () => focusMode(-1) }, 'اعرض الكل'));
-  sendToTab({ type: 'wajhah:highlight', ref: cards[at].dataset.ref }).catch(() => {});
+  fillMemory.undo = [];
+  fillMemory.autoDone = false;
+  setStatus('رجّعنا الخانات فاضية مثل ما كانت.');
+  const read = await sendToTab({ type: 'wajhah:snapshot' }).catch(() => null);
+  if (read && read.ok) lastSnapshot = read.snapshot;
+  renderNow(lastData, lastSnapshot);
+  renderFields(lastData, lastSnapshot);
 }
 
 // Requests the user submitted, by their own reference number: kept on this device only, to follow up later.
 const REQUESTS_MAX = 20;
+let requestsOpen = false;
 async function saveRequest(number) {
   const { target } = await chrome.storage.local.get('target');
   const { requests = [] } = await chrome.storage.local.get('requests');
@@ -526,7 +572,8 @@ async function showRequests() {
   if (!box) return;
   const { requests = [] } = await chrome.storage.local.get('requests');
   box.textContent = '';
-  box.hidden = !requests.length;
+  // Shown before the guide starts, and whenever the user opens «طلباتي».
+  box.hidden = !requests.length || (Boolean(lastData) && !requestsOpen);
   if (!requests.length) return;
   box.append(el('strong', {}, 'طلباتك'));
   const list = el('ul', {});
@@ -546,25 +593,22 @@ async function showRequests() {
 let lastData = null;
 const GROUPS = { auto: ['نقدر نعبّيها لك', ''], mine: ['عليك أنت', 'بياناتك وما يحتاج قرارك'], optional: ['اختياري', ''] };
 
-function render(data, snapshot, question) {
-  lastData = data;
+// «الحين»: one thing to do now. On the way: the next press. On the form: first what Wajhah can fill (seen before
+// it is written), then the user's own fields one at a time, then the review. A wrong form and a sign-in page are
+// said plainly instead.
+function renderNow(data, snapshot) {
   const out = $('result');
   out.textContent = '';
-  out.classList.remove('focus-mode'); // a new reading starts with every field shown
-  if (question && data.answer) {
-    out.append(el('div', { class: 'chat me' }, question), el('div', { class: 'chat' }, data.answer));
-  }
   const verdict = VERDICTS[data.page_type];
   if (verdict) out.append(el('div', { class: 'verdict ' + data.page_type }, el('strong', {}, verdict[0]), el('span', {}, verdict[1])));
   let warnings = data.warnings || [];
   if (data.page_type === 'OTHER_FORM') {
-    // Said first and plainly: this is not the place, nothing is suggested here, and the way back is one press.
     out.append(wrongFormCard(warnings[0] || 'هذي الصفحة لغرض ثاني غير شكواك.'));
     warnings = warnings.slice(1);
   }
   if (data.page_type === 'LOGIN') out.append(signInCard(''));
   if (data.next_step) {
-    const next = el('div', { class: 'next' }, el('h3', {}, 'الخطوة الجاية'), el('p', {}, data.next_step));
+    const next = el('div', { class: 'next' + (data.page_type === 'TARGET_FORM' ? ' compact' : '') }, el('h3', {}, 'الخطوة الجاية'), el('p', {}, data.next_step));
     if (data.highlight_ref) {
       next.append(el('div', { class: 'actions' }, el('button', { type: 'button', class: 'soft wide', onclick: () => act({ type: 'wajhah:highlight', ref: data.highlight_ref }, 'تم التأشير على المكان في الصفحة.') }, 'وينه؟ ورّني إياه')));
     }
@@ -577,63 +621,163 @@ function render(data, snapshot, question) {
     warnings.forEach((w) => list.append(el('li', {}, w)));
     out.append(list);
   }
-  if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
-  const said = (snapshot.messages || []).filter((text) => text && text.trim()).slice(0, 3);
-  if (said.length && !question) {
+  // Real messages only: a lone «*» (a required mark styled as an error) is not something the page says.
+  const said = (snapshot.messages || []).filter((text) => text && /\p{L}{2,}/u.test(text)).slice(0, 3);
+  if (said.length) {
     const box = el('div', { class: 'site-says' }, el('strong', {}, 'الصفحة تقول'));
     said.forEach((text) => box.append(el('p', { dir: 'auto' }, text)));
-    box.append(el('button', { type: 'button', class: 'soft', onclick: () => analyze('الصفحة تقول: «' + said[0].slice(0, 200) + '». وش أسوي بالضبط؟') }, 'وش أسوي؟'));
+    box.append(el('button', { type: 'button', class: 'soft', onclick: () => { showPane('Ask'); analyze('الصفحة تقول: «' + said[0].slice(0, 200) + '». وش أسوي بالضبط؟'); } }, 'وش أسوي؟'));
     out.append(box);
   }
+  if (data.page_type === 'TARGET_FORM') formNow(out, data, snapshot);
+  if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
+  if (data.notice) out.append(el('p', { class: 'notice' }, data.notice));
+  showSteps(data.page_type, data.page_type === 'TARGET_FORM' && fillMemory.reviewing ? 2 : undefined);
+}
+
+function formNow(out, data, snapshot) {
+  const advice = data.advice || [];
+  if (!advice.length) return;
   const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
-  // On another service's form nothing is to be filled: its fields are not listed at all.
+  const auto = advice.filter((item) => groupOf(item, fields.get(item.ref)) === 'auto');
+  const autoOpen = auto.filter((item) => !isFilledNow(snapshot, item.ref) && !fillMemory.dismissed.has(item.ref));
+  const mine = advice.filter((item) => groupOf(item, fields.get(item.ref)) === 'mine' && (fields.get(item.ref) || {}).required);
+  const mineOpen = mine.filter((item) => !isFilledNow(snapshot, item.ref) && !fillMemory.skipped.has(item.ref));
+  if (fillMemory.undo.length) {
+    out.append(el('div', { class: 'undo-bar' }, el('span', {}, '✓ عبّينا ' + fieldWord(fillMemory.undo.length)),
+      el('button', { type: 'button', id: 'undoFill', onclick: () => undoFill() }, 'تراجع')));
+  }
+  if (fillMemory.reviewing) { out.append(reviewSection(snapshot, advice)); return; }
+  if (autoOpen.length && !fillMemory.autoDone) {
+    // Part 1: what Wajhah can fill, all at once, each value seen and untickable before anything is written.
+    const card = el('div', { class: 'now-card' }, el('span', { class: 'kicker' }, 'الحين · ١ من ٢'),
+      el('h2', {}, 'نقدر نعبّي ' + fieldWord(autoOpen.length) + ' من شكواك'));
+    const list = el('ul', { class: 'pick-list' });
+    const boxes = autoOpen.map((item) => {
+      const box = el('input', { type: 'checkbox', checked: '', 'data-ref': item.ref });
+      list.append(el('li', {}, el('label', {}, box, el('span', {}, el('strong', {}, ((fields.get(item.ref) || {}).label || '') + ': '), el('span', { class: 'v', dir: 'auto' }, item.suggested_value)))));
+      return [item, box];
+    });
+    const button = el('button', { type: 'button', class: 'primary wide fill-all' }, 'عبّيها في الصفحة (' + autoOpen.length + ')');
+    button.addEventListener('click', async () => {
+      const chosen = boxes.filter(([, box]) => box.checked).map(([item]) => item);
+      boxes.filter(([, box]) => !box.checked).forEach(([item]) => fillMemory.dismissed.add(item.ref));
+      const done = await fillAll(chosen, button);
+      fillMemory.undo = done;
+      fillMemory.autoDone = true;
+      renderNow(lastData, lastSnapshot);
+      renderFields(lastData, lastSnapshot);
+    });
+    card.append(list, button, el('p', { class: 'note fill-all-note' }, 'ما نكتب فوق شي كتبته. شِل الصح عن أي خانة ما تبيها.'));
+    out.append(card);
+  } else if (mineOpen.length) {
+    // Part 2: the user's own fields, one at a time; typing in the page moves the guide on by itself.
+    const item = mineOpen[0];
+    const index = mine.indexOf(item) + 1;
+    const label = (fields.get(item.ref) || {}).label || '(حقل بدون عنوان)';
+    const skip = el('button', { type: 'button', onclick: () => { fillMemory.skipped.add(item.ref); renderNow(lastData, lastSnapshot); } }, 'تخطّها');
+    out.append(el('div', { class: 'now-card', id: 'mineNow' },
+      el('span', { class: 'kicker yours' }, 'الحين · ٢ من ٢ · عليك أنت (' + index + ' من ' + mine.length + ')'),
+      el('h2', {}, label),
+      el('p', { class: 'why' }, item.note || 'هذي تكتبها أنت. وجهة ما يعبّي بياناتك الشخصية.'),
+      el('div', { class: 'row' }, el('button', { type: 'button', class: 'soft', onclick: () => act({ type: 'wajhah:highlight', ref: item.ref }, 'تم التأشير على الحقل في الصفحة.') }, 'وينه؟'), skip),
+      el('p', { class: 'typing-note' }, 'لما تكتبها في الصفحة، ننتقل للي بعدها تلقائياً.')));
+    sendToTab({ type: 'wajhah:highlight', ref: item.ref }).catch(() => {});
+  } else {
+    fillMemory.reviewing = true;
+    out.append(reviewSection(snapshot, advice));
+    return;
+  }
+  out.append(el('button', { type: 'button', id: 'reviewButton', class: 'link', onclick: () => review() }, 'خلصت؟ راجع قبل التقديم'));
+}
+
+// «الخانات»: every field, in three groups, with the progress.
+function renderFields(data, snapshot) {
+  const out = $('fields');
+  out.textContent = '';
+  const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
   const advice = data.page_type === 'OTHER_FORM' ? [] : (data.advice || []);
   pendingRefs = new Set();
   progressCounts = { done: 0, total: 0 };
-  if (advice.length) {
-    pendingRefs = new Set(advice.filter((item) => { const f = fields.get(item.ref); return f && f.required && !f.filled; }).map((item) => item.ref));
-    progressCounts = { done: advice.filter((item) => (fields.get(item.ref) || {}).filled).length, total: advice.length };
-    out.append(el('div', { class: 'progress' },
-      el('div', { class: 'row' }, el('strong', { id: 'doneCount' }), el('span', { class: 'left-required', id: 'leftRequired' })),
-      el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', id: 'doneBar' }))));
+  if (!advice.length) {
+    out.append(el('p', { class: 'note' }, data.page_type === 'TARGET_FORM' ? 'ما في خانات في هالصفحة.' : 'الخانات تطلع هنا لما توصل لنموذج الشكوى.'));
+    updatePending();
+    return;
   }
-  const fillable = advice.filter((item) => groupOf(item, fields.get(item.ref)) === 'auto');
-  if (fillable.length >= 2) {
-    const button = el('button', { type: 'button', class: 'primary wide fill-all' }, 'عبّي اللي أقدر عليه (' + fillable.length + ')');
-    button.addEventListener('click', () => fillAll(fillable, button));
-    out.append(button, el('p', { class: 'note fill-all-note' }, 'ما يكتب فوق شي كتبته. بياناتك الشخصية والإقرارات تبقى لك.'));
-  }
-  if (advice.length >= 3) out.append(el('button', { type: 'button', id: 'focusMode', class: 'link', onclick: () => focusMode(0) }, 'خانة خانة (وضع التركيز)'));
+  pendingRefs = new Set(advice.filter((item) => { const f = fields.get(item.ref); return f && f.required && !isFilledNow(snapshot, item.ref); }).map((item) => item.ref));
+  progressCounts = { done: advice.filter((item) => isFilledNow(snapshot, item.ref)).length, total: advice.length };
+  out.append(el('div', { class: 'progress' },
+    el('div', { class: 'row' }, el('strong', { id: 'doneCount' }), el('span', { class: 'left-required', id: 'leftRequired' })),
+    el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', id: 'doneBar' }))));
   for (const group of ['auto', 'mine', 'optional']) {
     const items = advice.filter((item) => groupOf(item, fields.get(item.ref)) === group);
     if (!items.length) continue;
     const [name, hint] = GROUPS[group];
     const rows = el('div', { class: 'rows' });
-    items.forEach((item, i) => rows.append(renderAdvice(item, fields.get(item.ref), group, i)));
+    items.forEach((item, i) => {
+      const field = fields.get(item.ref);
+      const card = renderAdvice(item, field ? { ...field, filled: isFilledNow(snapshot, item.ref) } : field, group, i);
+      rows.append(card);
+    });
     out.append(el('div', { class: 'group' }, el('div', { class: 'group-head' }, el('strong', {}, name), el('span', {}, hint || fieldWord(items.length))), rows));
   }
   updatePending();
-  if (data.page_type === 'TARGET_FORM' && advice.length) {
-    out.append(el('button', { type: 'button', id: 'reviewButton', class: 'soft wide', onclick: () => review() }, 'خلصت؟ راجع قبل التقديم'),
-      el('section', { id: 'review', class: 'review', hidden: '' }));
+}
+
+function appendChat(question, answer) {
+  const log = $('chat');
+  log.append(el('div', { class: 'chat me' }, question), el('div', { class: 'chat' }, answer));
+  log.lastElementChild.scrollIntoView({ block: 'end' });
+}
+
+function showPane(name) {
+  for (const pane of ['Now', 'Fields', 'Ask']) {
+    $('pane' + pane).hidden = pane !== name;
+    const tab = document.querySelector(`#tabbar [data-pane="${pane}"]`);
+    tab.classList.toggle('on', pane === name);
+    if (pane === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
   }
-  if (data.notice) out.append(el('p', { class: 'notice' }, data.notice));
+  $('ask').hidden = name !== 'Ask';
+}
+
+// The header names what this journey is for: the service from the hand-off, else the site.
+async function showHeader() {
+  const { target } = await chrome.storage.local.get('target');
+  const fresh = target && Date.now() - target.at < TARGET_MAX_AGE_MS;
+  $('headTitle').textContent = fresh && (target.serviceName || target.authority) ? (target.serviceName || target.authority) : 'وجهة';
+  const sub = $('headSub');
+  [...sub.childNodes].forEach((node) => { if (node.id !== 'site') node.remove(); });
+  if (fresh && target.serviceName && target.authority) sub.prepend(document.createTextNode(target.authority + ' · '));
+}
+
+function render(data, snapshot, question) {
+  lastData = data;
+  rememberFor(snapshot.url);
+  reconcile(snapshot);
+  if (question && data.answer) appendChat(question, data.answer);
+  renderNow(data, snapshot);
+  renderFields(data, snapshot);
   // Once the guide has started, the complaint folds to one line and the page leads.
   const text = $('complaint').value.trim();
   if (text) { $('complaintPeek').textContent = text; $('complaintBox').open = false; }
   $('lead').hidden = true;
+  $('handoff').hidden = true;
+  $('requests').hidden = true;
   // After the first reading, reading again is a side action: the page's own next step leads.
   $('analyze').className = 'soft wide';
   $('analyze').textContent = 'اقرأ الصفحة من جديد';
-  showSteps(data.page_type);
 }
 
 async function analyze(question) {
   if (busy) return;
   busy = true;
+  readings += 1;
   $('analyze').disabled = true;
   $('banner').hidden = true;
   setStatus('جارٍ قراءة الصفحة…');
+  // A question waits in the conversation, where the user asked it.
+  const waiting = question ? el('div', { class: 'chat wait' }, 'أقرأ الصفحة وأجاوبك…') : null;
+  if (waiting) $('chat').append(waiting);
   try {
     const tab = await currentTab();
     // Lists whose choices appear only when opened are opened, read and closed first (nothing is chosen).
@@ -661,8 +805,12 @@ async function analyze(question) {
       $('result').textContent = '';
       $('result').append(signInCard(SIGN_IN_TEXT));
       showSteps('LOGIN');
-    } else setStatus(explain(error), true);
+    } else {
+      setStatus(explain(error), true);
+      if (question) appendChat(question, explain(error));
+    }
   } finally {
+    if (waiting) waiting.remove();
     busy = false;
     $('analyze').disabled = false;
     if (pendingQuestion) {
@@ -764,7 +912,8 @@ async function checkTarget(host) {
 function showConsent(visible) {
   $('consent').hidden = !visible;
   $('main').hidden = visible;
-  $('ask').hidden = visible;
+  $('ask').hidden = visible || $('paneAsk').hidden;
+  $('tabbar').hidden = visible;
 }
 
 // A hand-off from the Wajhah site pre-fills the complaint. Nothing is sent until the user consents and presses analyze.
@@ -845,6 +994,21 @@ async function init() {
   $('autoFollow').addEventListener('change', () => chrome.storage.local.set({ autoFollow: $('autoFollow').checked }));
   $('backend').addEventListener('change', () => chrome.storage.local.set({ backend: $('backend').value.trim() || DEFAULT_BACKEND }));
   $('analyze').addEventListener('click', () => analyze(''));
+  document.querySelectorAll('#tabbar [data-pane]').forEach((tab) => tab.addEventListener('click', () => showPane(tab.dataset.pane)));
+  document.querySelectorAll('#suggest [data-q]').forEach((chip) => chip.addEventListener('click', () => {
+    $('question').value = chip.dataset.q;
+    $('ask').requestSubmit();
+  }));
+  $('mineButton').addEventListener('click', async () => {
+    requestsOpen = !requestsOpen;
+    showPane('Now');
+    await showRequests();
+    const { requests = [] } = await chrome.storage.local.get('requests');
+    if (requestsOpen && !requests.length) setStatus('ما حفظت أرقام طلبات للحين. بعد ما تقدّم، احفظ رقم طلبك من شاشة المراجعة.');
+    else if (requestsOpen) $('requests').scrollIntoView({ block: 'start' });
+  });
+  showHeader();
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.target) showHeader(); });
   // The settings sheet closes when the user presses anywhere else.
   document.addEventListener('click', (event) => { if ($('gear').open && !$('gear').contains(event.target)) $('gear').open = false; });
   $('ask').addEventListener('submit', (event) => {
@@ -853,6 +1017,7 @@ async function init() {
     if (!question) return;
     // While an analysis is running the question waits in the box and is sent when it ends. A status line
     // alone is not enough: the running analysis clears it when it finishes, and the question was lost.
+    showPane('Ask');
     if (busy) { pendingQuestion = question; setStatus('بسأل سؤالك أول ما يخلص التحليل الحالي.'); return; }
     $('question').value = '';
     analyze(question);
@@ -868,6 +1033,11 @@ async function init() {
     if (!page || page.url !== message.url) return false;
     const item = [...(page.buttons || []), ...(page.targets || [])].find((entry) => entry.ref === message.ref);
     if (item) pressedOn(sender.tab.id, page.url, item.text.replace(/ — (المختار|القسم الحالي)$/, ''));
+    return false;
+  });
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (!message || message.type !== 'wajhah:typed' || !sender.tab) return false;
+    currentTab().catch(() => null).then((tab) => { if (tab && tab.id === sender.tab.id) noticeTyping(); });
     return false;
   });
   chrome.runtime.onMessage.addListener((message, sender) => {

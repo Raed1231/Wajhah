@@ -133,6 +133,7 @@ def fake_answer(contents):
     question = payload['untrusted_question']
     target = next((t for t in page.get('targets', []) if t['text'] in question or 'شكوى' in question and t['text'] == 'شكوى'), None)
     return {
+        'page_type': 'TARGET_FORM', 'complaint_matches_page': True,
         'page_summary': f"صفحة «{page['title']}» فيها {len(page['fields'])} حقلًا.",
         'advice': advice,
         'next_step': 'عبّئ الحقول الإلزامية ثم اضغط «تقديم التذكرة» بنفسك بعد المراجعة.',

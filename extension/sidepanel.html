@@ -8,10 +8,10 @@
 </head>
 <body>
   <header class="bar">
-    <svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11"/><path d="M12 27 L20 11 L28 27 L20 22.5 Z"/></svg>
-    <strong>وجهة</strong>
-    <span class="tag">تجريبي</span>
-    <span id="site" class="site" title="الصفحة المفتوحة في هذا التبويب"></span>
+    <div class="bar-row">
+      <svg class="mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11"/><path d="M12 27 L20 11 L28 27 L20 22.5 Z"/></svg>
+      <div class="head-text"><strong id="headTitle">وجهة</strong><span id="headSub" class="head-sub"><span id="site" class="site" title="الصفحة المفتوحة في هذا التبويب"></span></span></div>
+      <button id="mineButton" class="icon" type="button" aria-label="طلباتي" title="طلباتي"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <details id="gear" class="gear">
       <summary aria-label="إعدادات"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="sr">إعدادات</span></summary>
       <div class="gear-sheet">
@@ -48,6 +48,8 @@
         </div>
       </div>
     </details>
+    </div>
+    <div id="steps" class="steps" hidden><span data-step="way">الطريق</span><span data-step="fill">التعبئة</span><span data-step="review">المراجعة</span></div>
   </header>
 
   <section id="consent" class="consent" hidden>
@@ -76,34 +78,50 @@
   </section>
 
   <main id="main">
-    <div id="handoff" class="handoff" hidden></div>
-    <div id="mismatch" class="mismatch" role="alert" hidden></div>
-    <section id="requests" class="requests" hidden></section>
-    <p id="lead" class="lead">افتح نموذج الجهة وسجّل دخولك بنفسك. أقرأ الصفحة وأقول لك وش تكتب في كل خانة. التقديم بيدك دائمًا.</p>
-
-    <details id="complaintBox" class="complaint-box" open>
-      <summary><span class="k">شكواك</span><span id="complaintPeek" class="v"></span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 L8 10 L12 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></summary>
-      <div class="inner">
-        <label class="sr" for="complaint">نص شكواك</label>
-        <textarea id="complaint" rows="4" maxlength="6000" placeholder="الصق شكواك من وجهة، أو اكتبها هنا…"></textarea>
+    <!-- «الحين»: the one thing to do now -->
+    <div id="paneNow" class="pane">
+      <div id="handoff" class="handoff" hidden></div>
+      <div id="mismatch" class="mismatch" role="alert" hidden></div>
+      <section id="requests" class="requests" hidden></section>
+      <p id="lead" class="lead">افتح نموذج الجهة وسجّل دخولك بنفسك. أقرأ الصفحة وأقول لك وش تكتب في كل خانة. التقديم بيدك دائمًا.</p>
+      <details id="complaintBox" class="complaint-box" open>
+        <summary><span class="k">شكواك</span><span id="complaintPeek" class="v"></span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 L8 10 L12 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></summary>
+        <div class="inner">
+          <label class="sr" for="complaint">نص شكواك</label>
+          <textarea id="complaint" rows="4" maxlength="6000" placeholder="الصق شكواك من وجهة، أو اكتبها هنا…"></textarea>
+        </div>
+      </details>
+      <button id="analyze" class="primary wide" type="button">اقرأ الصفحة وأرشدني</button>
+      <div id="banner" class="banner" hidden></div>
+      <div id="status" class="status" role="status"></div>
+      <section id="result" aria-live="polite"></section>
+    </div>
+    <!-- «الخانات»: every field of the form, in three groups -->
+    <div id="paneFields" class="pane" hidden><section id="fields"></section></div>
+    <!-- «اسأل»: questions about the page, kept as a conversation -->
+    <div id="paneAsk" class="pane" hidden>
+      <div class="suggest" id="suggest">
+        <button type="button" data-q="هالخانة لازم؟">هالخانة لازم؟</button>
+        <button type="button" data-q="وش أختار في القوائم؟">وش أختار في القوائم؟</button>
+        <button type="button" data-q="ليش الصفحة تطلّع خطأ؟">ليش الصفحة تطلّع خطأ؟</button>
       </div>
-    </details>
-
-    <div id="steps" class="steps" hidden><span data-step="way">الطريق</span><span data-step="fill">التعبئة</span><span data-step="review">المراجعة</span></div>
-
-    <button id="analyze" class="primary wide" type="button">اقرأ الصفحة وأرشدني</button>
-    <div id="banner" class="banner" hidden></div>
-    <div id="status" class="status" role="status"></div>
-    <section id="result" aria-live="polite"></section>
+      <section id="chat" class="chat-log" aria-live="polite"></section>
+    </div>
   </main>
 
-  <form id="ask" class="ask" autocomplete="off">
+  <form id="ask" class="ask" autocomplete="off" hidden>
     <label class="sr" for="question">سؤال عن هذه الصفحة</label>
     <div class="ask-row">
       <input id="question" type="text" maxlength="500" placeholder="اسأل عن هالصفحة… مثلاً: هالخانة لازم؟">
       <button type="submit">اسأل</button>
     </div>
   </form>
+
+  <nav id="tabbar" class="tabbar" aria-label="أقسام المساعد">
+    <button type="button" data-pane="Now" class="on" aria-current="page"><span class="tick"></span>الحين</button>
+    <button type="button" data-pane="Fields"><span class="tick"></span><span>الخانات <span id="fieldsBadge" class="badge" hidden></span></span></button>
+    <button type="button" data-pane="Ask"><span class="tick"></span>اسأل</button>
+  </nav>
   <script src="sidepanel.js"></script>
 </body>
 </html>

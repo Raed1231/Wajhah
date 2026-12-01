@@ -905,6 +905,26 @@
     return { ok: true };
   }
 
+  // «تراجع»: empties a field the panel itself filled a moment ago (text, or a list back to its empty first choice).
+  // Never a widget, a radio, a checkbox or a file: those are the user's to change.
+  function clear(ref) {
+    const el = byRef(ref);
+    if (!el || el.hasAttribute(WIDGET_MARK) || isStandIn(el)) return { ok: false, reason: 'not_allowed' };
+    const kind = kindOf(el);
+    if (kind === 'select') {
+      const empty = [...el.options].find((o) => o.value === '');
+      if (!empty) return { ok: false, reason: 'not_allowed' };
+      setNative(el, '');
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true };
+    }
+    if (!el.matches('textarea, input') || ['password', 'file', 'checkbox', 'radio'].includes(kind)) return { ok: false, reason: 'not_allowed' };
+    setNative(el, '');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return { ok: true };
+  }
+
   const alive = () => { try { return Boolean(chrome.runtime && chrome.runtime.id); } catch { return false; } };
   window.__wajhahGuide = { snapshot, highlight, fill, alive };
 
@@ -919,6 +939,7 @@
         return true; // the answer comes once the lists were opened and closed
       }
       else if (message.type === 'wajhah:highlight') respond({ ok: highlight(message.ref) });
+      else if (message.type === 'wajhah:clear') respond(clear(message.ref));
       else if (message.type === 'wajhah:fill') {
         const result = fill(message.ref, message.value, { onlyEmpty: message.onlyEmpty === true, quiet: message.quiet === true });
         if (result && typeof result.then === 'function') {
@@ -944,6 +965,18 @@
     }, 800);
   };
   new MutationObserver(notify).observe(document.documentElement, { childList: true, subtree: true });
+  // The user typed or picked something: the panel re-reads which fields are filled (locally, no AI) and moves on to
+  // the next field that is theirs. Only that something changed is said, never what.
+  let typedTimer = null;
+  const typed = (event) => {
+    if (!event.isTrusted) return;
+    clearTimeout(typedTimer);
+    typedTimer = setTimeout(() => {
+      try { chrome.runtime.sendMessage({ type: 'wajhah:typed', url: location.href.split(/[?#]/)[0] }); } catch (error) { /* extension reloaded */ }
+    }, 700);
+  };
+  document.addEventListener('input', typed, true);
+  document.addEventListener('change', typed, true);
   // Switching a tab or opening a section often only toggles classes, which the observer above
   // does not see; a click is the user's own act, so it is a cheap moment to let the panel check.
   document.addEventListener('click', notify, true);

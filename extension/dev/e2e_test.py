@@ -116,7 +116,7 @@ def main():
             panel.click('summary:has-text("إعدادات")')  # the settings sheet closes again
             panel.fill('#complaint', 'المدرسة رفعت الرسوم الدراسية دون توضيح للأهالي وأبي أعرف وين أقدّم شكوى.')
             panel.click('#analyze')
-            panel.wait_for_selector('.card', timeout=30000)
+            panel.wait_for_selector('.card', state='attached', timeout=30000)
             cards = {c.query_selector('.label').inner_text(): c for c in panel.query_selector_all('.card')}
             badge = lambda label: cards[label].query_selector('.badge').inner_text()
             value = lambda label: (cards[label].query_selector('.value').inner_text() if cards[label].query_selector('.value') else '')
@@ -138,22 +138,34 @@ def main():
             check('sent url has no query or fragment', sent['page']['url'] == MOCK)
             panel.screenshot(path=str(OUT / 'sidepanel.png'), full_page=True)
 
-            # --- act on the page from the panel ---------------------------------------------------
-            cards['تفاصيل الشكوى'].query_selector('text=عبّئ في الصفحة').click()
+            # --- act on the page from the panel («الخانات» tab) -------------------------------------
+            panel.click('#tabbar [data-pane="Fields"]')
+            card_of = lambda label: next(c for c in panel.query_selector_all('.card') if c.query_selector('.label').inner_text() == label)
+            card_of('تفاصيل الشكوى').query_selector('text=عبّئ في الصفحة').click()
             panel.wait_for_timeout(400)
             check('fill writes into the real page field', 'المدرسة رفعت الرسوم' in portal.input_value('#ctl00_details'))
-            cards['الجهة المستقبلة'].query_selector('text=عبّئ في الصفحة').click()
+            card_of('الجهة المستقبلة').query_selector('text=عبّئ في الصفحة').click()
             panel.wait_for_timeout(400)
             check('fill selects the list option', portal.eval_on_selector('#ctl00_authority', 'e => e.options[e.selectedIndex].text') == 'إدارة تعليم الرياض')
             check('nothing was submitted for the user', portal.inner_text('#submitted') == '')
+            panel.click('#tabbar [data-pane="Now"]')
 
             # --- fill all: one click, and never over the user's own text ---------------------------
-            portal.reload()
-            portal.wait_for_timeout(500)
+            # Emptied by hand, not by a reload: the browser restores form values on reload.
+            portal.fill('#ctl00_details', '')
+            portal.evaluate("() => { const s = document.getElementById('ctl00_authority'); s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); }")
             portal.fill('#ctl00_subject', 'عنوان كتبته بنفسي')
+            portal.wait_for_timeout(300)
             panel.click('#analyze')
+            panel.wait_for_timeout(300)
+            for _ in range(100):  # the reading has ended when the button is usable again
+                if panel.is_enabled('#analyze'):
+                    break
+                panel.wait_for_timeout(200)
             panel.wait_for_selector('.fill-all', timeout=30000)
-            check('fill-all button counts the confident suggestions', 'عبّي اللي أقدر عليه (3)' in panel.inner_text('.fill-all'), panel.inner_text('.fill-all'))
+            offered = panel.inner_text('.pick-list')
+            check('the fill list offers only what is still empty, each value shown before it is written', 'عبّيها في الصفحة (2)' in panel.inner_text('.fill-all')
+                  and 'عنوان الشكوى' not in offered and 'المدرسة رفعت الرسوم' in offered, panel.inner_text('.fill-all') + ' | ' + offered)
             panel.click('.fill-all')
             for _ in range(40):  # extension pages forbid eval, so poll instead of wait_for_function
                 if len(panel.query_selector_all('.filled-mark')) >= 2 and 'راجع' in panel.inner_text('#status'):
@@ -164,14 +176,16 @@ def main():
             check("fill all leaves the user's own text alone", portal.input_value('#ctl00_subject') == 'عنوان كتبته بنفسي', portal.input_value('#ctl00_subject'))
             check('fill all never touches personal fields', portal.input_value('#ctl00_mobile') == '' and portal.input_value('#ctl00_email') == '' and portal.input_value('#ctl00_name') == '')
             check('filled cards are marked, the kept one is not', len(panel.query_selector_all('.filled-mark')) == 2)
-            check('status says what was kept and asks for review', 'لم نغيّر' in panel.inner_text('#status') and 'راجع' in panel.inner_text('#status'), panel.inner_text('#status'))
+            check('status asks for review', 'راجع' in panel.inner_text('#status'), panel.inner_text('#status'))
             check('nothing was submitted after fill all', portal.inner_text('#submitted') == '')
 
             # --- question and page-change banner --------------------------------------------------
+            panel.click('#tabbar [data-pane="Ask"]')
             panel.fill('#question', 'هل لازم أعبي البريد الإلكتروني؟')
             panel.press('#question', 'Enter')
-            panel.wait_for_selector('.chat', timeout=30000)
-            check('question gets an answer bubble', 'اختياري' in panel.inner_text('#result'))
+            panel.wait_for_selector('#chat .chat:not(.me):not(.wait)', timeout=30000)
+            check('a question is answered in the «اسأل» conversation, which keeps it', 'اختياري' in panel.inner_text('#chat') and 'البريد' in panel.inner_text('#chat'), panel.inner_text('#chat'))
+            panel.click('#tabbar [data-pane="Now"]')
             before = len(requests)
             portal.evaluate("() => { const d = document.createElement('div'); d.textContent = 'خطوة جديدة'; document.body.append(d); }")
             panel.wait_for_timeout(2000)
@@ -255,8 +269,11 @@ def main():
             check('home page: a lone page heading is not reported as a target, card headings are', 'صوت المستفيد' not in texts and 'شكوى' in texts, str(texts))
             panel.click('#analyze')
             panel.wait_for_function("document.querySelector('#result').textContent.includes('الخطوة الجاية')")
+            panel.click('#tabbar [data-pane="Ask"]')
             panel.fill('#question', 'وين ألقى الشكوى؟')
             panel.press('#question', 'Enter')
+            panel.wait_for_selector('#chat .chat:not(.me):not(.wait)', timeout=30000)
+            panel.click('#tabbar [data-pane="Now"]')
             panel.wait_for_selector('text=وينه؟ ورّني إياه', timeout=30000)
             panel.click('text=وينه؟ ورّني إياه')
             panel.wait_for_timeout(400)
@@ -320,7 +337,7 @@ def main():
             check('without consent nothing is sent after a hand-off', fresh.is_visible('#consent') and len(fresh_requests) == 0)
             fresh.click('#consentYes')
             fresh.click('#analyze')
-            fresh.wait_for_selector('.card', timeout=30000)
+            fresh.wait_for_selector('.card', state='attached', timeout=30000)
             check('after consent the hand-off complaint is analysed', len(fresh_requests) == 1 and 'المدرسة رفعت الرسوم' in fresh_requests[0].post_data)
             check('the id typed in the complaint text is not hidden by the extension (it is the user\'s own text)', '1234567890' in fresh_requests[0].post_data)
             fresh.close()
@@ -400,6 +417,32 @@ def main():
             check('form page: name, mobile and the acknowledgement are left to the user', trip.input_value('#j_name') == '' and trip.input_value('#j_mobile') == '' and not trip.is_checked('#j_ack'))
             check('form page: nothing was sent for the user', trip.inner_text('#sent') == '')
             check('the required counter drops after filling', 'إلزامي لم يُعبّأ: 3 حقول' in guide.inner_text('#leftRequired'), guide.inner_text('#leftRequired'))
+            # Part 2: the user's own fields one at a time; typing in the page moves the guide on, read locally (no AI).
+            calls_now = len(trip_requests)
+            check('after filling, «الحين» shows the first field that is the user\'s own', guide.query_selector('#mineNow') is not None and 'الاسم الكامل' in guide.inner_text('#mineNow'), guide.inner_text('#result')[:300])
+            trip.fill('#j_name', 'اسم تجريبي')
+            for _ in range(30):
+                if guide.query_selector('#mineNow') and 'رقم الجوال' in guide.inner_text('#mineNow'):
+                    break
+                guide.wait_for_timeout(200)
+            check('typing in the page moves the guide to the next field, without a new AI reading',
+                  guide.query_selector('#mineNow') is not None and 'رقم الجوال' in guide.inner_text('#mineNow') and len(trip_requests) == calls_now, guide.inner_text('#result')[:300])
+            # «تراجع» empties what Wajhah filled and offers the list again; filling again works.
+            guide.click('#undoFill')
+            for _ in range(30):
+                if trip.input_value('#j_subject') == '' and guide.query_selector('.fill-all'):
+                    break
+                guide.wait_for_timeout(200)
+            check('«تراجع» empties what Wajhah filled and offers the list again', trip.input_value('#j_subject') == '' and trip.input_value('#j_details') == '' and guide.query_selector('.fill-all') is not None,
+                  trip.input_value('#j_subject'))
+            check('«تراجع» never touches what the user typed', trip.input_value('#j_name') == 'اسم تجريبي')
+            guide.click('.fill-all')
+            for _ in range(30):
+                if trip.input_value('#j_subject'):
+                    break
+                guide.wait_for_timeout(200)
+            trip.fill('#j_name', '')
+            guide.wait_for_timeout(1500)
             # Before submitting: a fresh local read lists what is still empty and required, and says submitting is the user's.
             calls_before_review = len(trip_requests)
             guide.click('#reviewButton')
@@ -417,19 +460,9 @@ def main():
             saved_requests = worker.evaluate("async () => (await chrome.storage.local.get('requests')).requests || []")
             check('a request number is kept on the device and listed to follow up', saved_requests and saved_requests[0]['number'] == 'REQ-55'
                   and 'REQ-55' in guide.inner_text('#requests'), str(saved_requests))
-            # Field by field: one row at a time, «التالي» moves on, «اعرض الكل» brings them back.
-            guide.click('#focusMode')
-            shown = lambda: [c for c in guide.query_selector_all('.card') if c.is_visible()]
-            first = [c.query_selector('.label').inner_text() for c in shown()]
-            guide.click('.focus-bar button:has-text("التالي")')
-            second = [c.query_selector('.label').inner_text() for c in shown()]
-            guide.click('.focus-bar button:has-text("اعرض الكل")')
-            guide.click('#focusMode')
             guide.click('#analyze')
             guide.wait_for_timeout(2500)
-            check('a new reading leaves field-by-field mode: the verdict and next step are shown again',
-                  guide.is_visible('#result .verdict') and guide.is_visible('#result .next') and not guide.query_selector('#result.focus-mode'))
-            check('field by field shows one field at a time and moves on', len(first) == 1 and len(second) == 1 and first != second and len(shown()) == len(guide.query_selector_all('.card')), f'{first} {second}')
+            check('a new reading shows the verdict and the next step again', guide.is_visible('#result .verdict') and guide.is_visible('#result .next'))
             # Closing and reopening the panel on the same page brings the guidance back without asking the AI again.
             again = context.new_page()
             again_requests = []
@@ -667,7 +700,7 @@ def main():
             fio_guide.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={fio_tab}&allowAny=1')
             fio_guide.fill('#complaint', 'حساب شخصي على تيك توك ينشر محتوى مسيء وكاذب.')
             fio_guide.click('#analyze')
-            fio_guide.wait_for_selector('.card', timeout=30000)
+            fio_guide.wait_for_selector('.card', state='attached', timeout=30000)
             fio_body = json.loads(fio_requests[0].post_data) if fio_requests else {}
             fio_map = fio_body.get('form_map') or {}
             fio_branches = {(b['control'], b['option']): [a['label'] for a in b['adds']] for b in fio_map.get('branches', [])}
@@ -687,6 +720,7 @@ def main():
             stored_kind = next((f for f in stored_fio.get('fields', []) if f['label'] == 'نوع المخالف'), {})
             check('Form.io: the knowledge base keeps the map\'s branches', [b['option'] for b in stored_kind.get('branches', [])] == ['Establishment - منشأة', 'Individual - فرد'], str(stored_kind))
             fio_cards = {c.query_selector('.label').inner_text(): c for c in fio_guide.query_selector_all('.card')}
+            fio_guide.click('#tabbar [data-pane="Fields"]')
             fio_cards['نوع المخالف'].query_selector('text=عبّئ في الصفحة').click()
             fio.wait_for_timeout(1000)
             check('Form.io: «عبّئ» picks the suggested choice in a Form.io list', fio.evaluate('window.__mockForm.data.violatorType') == 6, str(fio.evaluate('window.__mockForm.data.violatorType')))
