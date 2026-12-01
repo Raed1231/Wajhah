@@ -469,9 +469,78 @@ async function review() {
   list.append(el('li', {}, el('label', { class: 'check' }, checked, el('span', {}, 'راجعت كل الخانات، ومنها اللي عبّاها وجهة'))));
   box.append(list, el('div', { class: 'yours' }, el('strong', {}, 'التقديم بيدك'),
     el('p', {}, 'لما تخلص، اضغط زر التقديم في الصفحة بنفسك. وجهة ما يضغطه أبد، ولا يضغط «حفظ».')));
+  const number = el('input', { type: 'text', id: 'requestNumber', maxlength: '40', placeholder: 'مثلاً: 2026-123456', dir: 'auto' });
+  const saved = el('span', { class: 'note', role: 'status' });
+  const save = el('button', { type: 'button', id: 'saveRequest' }, 'احفظه');
+  save.addEventListener('click', async () => {
+    const value = number.value.trim();
+    if (!value) { number.focus(); return; }
+    await saveRequest(value);
+    number.value = '';
+    saved.textContent = 'انحفظ. تلقاه تحت «طلباتك» لما تفتح المساعد.';
+  });
+  box.append(el('div', { class: 'after' }, el('label', { class: 'field', for: 'requestNumber' }, 'قدّمت؟ احفظ رقم طلبك عشان تتابعه'), el('div', { class: 'ask-row' }, number, save), saved));
   box.hidden = false;
   showSteps('TARGET_FORM', 2);
   box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+// Field by field: one row at a time, the field shown in the page, «التالي» and «السابق».
+function focusMode(index) {
+  const out = $('result');
+  const cards = [...out.querySelectorAll('.card')];
+  let bar = $('focusBar');
+  if (index < 0 || !cards.length) {
+    out.classList.remove('focus-mode');
+    cards.forEach((card) => card.classList.remove('current'));
+    if (bar) bar.remove();
+    return;
+  }
+  const at = Math.min(index, cards.length - 1);
+  out.classList.add('focus-mode');
+  cards.forEach((card, i) => { card.classList.toggle('current', i === at); card.classList.toggle('expanded', i === at); });
+  if (!bar) {
+    bar = el('div', { id: 'focusBar', class: 'focus-bar' });
+    out.prepend(bar);
+  }
+  bar.textContent = '';
+  bar.append(el('span', {}, 'خانة ' + (at + 1) + ' من ' + cards.length),
+    el('button', { type: 'button', onclick: () => focusMode(at - 1 < 0 ? 0 : at - 1), ...(at === 0 ? { disabled: '' } : {}) }, 'السابق'),
+    el('button', { type: 'button', class: 'primary', onclick: () => (at + 1 < cards.length ? focusMode(at + 1) : focusMode(-1)) }, at + 1 < cards.length ? 'التالي' : 'خلصت'),
+    el('button', { type: 'button', class: 'link', onclick: () => focusMode(-1) }, 'اعرض الكل'));
+  sendToTab({ type: 'wajhah:highlight', ref: cards[at].dataset.ref }).catch(() => {});
+}
+
+// Requests the user submitted, by their own reference number: kept on this device only, to follow up later.
+const REQUESTS_MAX = 20;
+async function saveRequest(number) {
+  const { target } = await chrome.storage.local.get('target');
+  const { requests = [] } = await chrome.storage.local.get('requests');
+  const entry = { number: number.slice(0, 40), service: (target && (target.serviceName || target.authority)) || '', host: (lastSnapshot && new URL(lastSnapshot.url).hostname) || '', at: Date.now() };
+  await chrome.storage.local.set({ requests: [entry, ...requests.filter((item) => item.number !== entry.number)].slice(0, REQUESTS_MAX) });
+  showRequests();
+}
+
+async function showRequests() {
+  const box = $('requests');
+  if (!box) return;
+  const { requests = [] } = await chrome.storage.local.get('requests');
+  box.textContent = '';
+  box.hidden = !requests.length;
+  if (!requests.length) return;
+  box.append(el('strong', {}, 'طلباتك'));
+  const list = el('ul', {});
+  requests.forEach((item) => {
+    const days = Math.floor((Date.now() - item.at) / 86400000);
+    const remove = el('button', { type: 'button', class: 'link', 'aria-label': 'احذف ' + item.number }, 'احذف');
+    remove.addEventListener('click', async () => {
+      const { requests: now = [] } = await chrome.storage.local.get('requests');
+      await chrome.storage.local.set({ requests: now.filter((other) => other.number !== item.number) });
+      showRequests();
+    });
+    list.append(el('li', {}, el('span', { dir: 'auto' }, item.number), el('span', { class: 'note' }, [item.service || item.host, days === 0 ? 'اليوم' : days === 1 ? 'قبل يوم' : 'قبل ' + days + ' أيام'].filter(Boolean).join(' · ')), remove));
+  });
+  box.append(list, el('p', { class: 'note' }, 'محفوظة في جهازك بس. تابع كل طلب في موقع الجهة برقمه.'));
 }
 
 let lastData = null;
@@ -508,6 +577,13 @@ function render(data, snapshot, question) {
     out.append(list);
   }
   if (data.page_summary) out.append(el('div', { class: 'summary' }, el('h3', {}, 'الصفحة الحالية'), el('p', {}, data.page_summary)));
+  const said = (snapshot.messages || []).filter((text) => text && text.trim()).slice(0, 3);
+  if (said.length && !question) {
+    const box = el('div', { class: 'site-says' }, el('strong', {}, 'الصفحة تقول'));
+    said.forEach((text) => box.append(el('p', { dir: 'auto' }, text)));
+    box.append(el('button', { type: 'button', class: 'soft', onclick: () => analyze('الصفحة تقول: «' + said[0].slice(0, 200) + '». وش أسوي بالضبط؟') }, 'وش أسوي؟'));
+    out.append(box);
+  }
   const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
   // On another service's form nothing is to be filled: its fields are not listed at all.
   const advice = data.page_type === 'OTHER_FORM' ? [] : (data.advice || []);
@@ -526,6 +602,7 @@ function render(data, snapshot, question) {
     button.addEventListener('click', () => fillAll(fillable, button));
     out.append(button, el('p', { class: 'note fill-all-note' }, 'ما يكتب فوق شي كتبته. بياناتك الشخصية والإقرارات تبقى لك.'));
   }
+  if (advice.length >= 3) out.append(el('button', { type: 'button', id: 'focusMode', class: 'link', onclick: () => focusMode(0) }, 'خانة خانة (وضع التركيز)'));
   for (const group of ['auto', 'mine', 'optional']) {
     const items = advice.filter((item) => groupOf(item, fields.get(item.ref)) === group);
     if (!items.length) continue;
@@ -570,7 +647,12 @@ async function analyze(question) {
     // visit: on e.gmedia.gov.sa (30 Nov) a wrong card, back, then the right one was learnt as «wrong ← right».
     if (tab && presses.has(tab.id) && presses.get(tab.id).url !== lastSnapshot.url) presses.delete(tab.id);
     previousPage = { url: lastSnapshot.url, at: Date.now(), tabId: tab && tab.id, pageType: data.page_type };
-    if (tab) byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
+    if (tab) {
+      byTab.set(tab.id, { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, question });
+      // Kept for this browser session only (memory, never disk): closing and reopening the panel on the same page
+      // shows the same guidance without reading the page with the AI again.
+      chrome.storage.session.set({ ['resume:' + tab.id]: { signature: signature(lastSnapshot), snapshot: lastSnapshot, data, at: Date.now() } }).catch(() => {});
+    }
     setStatus('');
   } catch (error) {
     if (error.message === 'SIGN_IN_PAGE') {
@@ -694,7 +776,7 @@ async function applyHandoff() {
     await chrome.storage.local.set({ complaint: handoff.complaint });
   }
   if (handoff.host) {
-    await chrome.storage.local.set({ target: { host: handoff.host, url: handoff.url || '', authority: handoff.authority || '', serviceId: handoff.serviceId || '', at: Date.now() } });
+    await chrome.storage.local.set({ target: { host: handoff.host, url: handoff.url || '', authority: handoff.authority || '', serviceId: handoff.serviceId || '', serviceName: (handoff.serviceName || '').split(' / ')[0].slice(0, 120), at: Date.now() } });
   }
   const box = $('handoff');
   box.textContent = '';
@@ -702,6 +784,24 @@ async function applyHandoff() {
   if (handoff.authority) box.append(el('p', { class: 'note' }, handoff.authority));
   box.append(el('p', { class: 'note' }, 'سجّل دخولك في الصفحة بنفسك إذا طلب، ثم اضغط «اقرأ الصفحة وأرشدني».'));
   box.hidden = false;
+}
+
+const RESUME_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+async function resume() {
+  let tab, read, saved;
+  try {
+    tab = await currentTab();
+    const key = 'resume:' + tab.id;
+    saved = (await chrome.storage.session.get(key))[key];
+    if (!saved || Date.now() - saved.at > RESUME_MAX_AGE_MS) return;
+    read = await sendToTab({ type: 'wajhah:snapshot' });
+    if (!read || !read.ok || signature(read.snapshot) !== saved.signature) return;
+  } catch { return; }
+  lastSnapshot = read.snapshot;
+  render(saved.data, read.snapshot, '');
+  byTab.set(tab.id, { signature: saved.signature, snapshot: read.snapshot, data: saved.data, question: '' });
+  previousPage = { url: read.snapshot.url, at: Date.now(), tabId: tab.id, pageType: saved.data.page_type };
+  setStatus('رجعنا لك الإرشاد من حيث وقفت.');
 }
 
 async function init() {
@@ -781,6 +881,8 @@ async function init() {
   chrome.tabs.onActivated.addListener(() => { refreshSite(); tabSwitched(); });
   chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url) refreshSite(); });
   refreshSite();
+  if (await hasConsent()) resume();
+  showRequests();
 }
 
 init();

@@ -121,6 +121,7 @@ def main():
             badge = lambda label: cards[label].query_selector('.badge').inner_text()
             value = lambda label: (cards[label].query_selector('.value').inner_text() if cards[label].query_selector('.value') else '')
             check('one card per field', len(cards) == 10, str(len(cards)))
+            check('what the page itself says is shown, with one press to ask what to do', panel.is_visible('.site-says') and panel.query_selector('.site-says button') is not None, panel.inner_text('#result')[:200])
             check('mobile field is "do it yourself" with no invented number', badge('رقم الجوال') == 'بنفسك' and value('رقم الجوال') == '')
             check('email field is not invented either', badge('البريد الإلكتروني') == 'بنفسك' and value('البريد الإلكتروني') == '')
             check('select suggestion comes from the real options', value('الجهة المستقبلة') == 'إدارة تعليم الرياض')
@@ -409,6 +410,30 @@ def main():
             check('review lights the last step', guide.inner_text('#steps .now') == 'المراجعة', guide.inner_text('#steps'))
             check('review submitted nothing', trip.inner_text('#sent') == '')
             guide.screenshot(path=str(OUT / 'state-review.png'), full_page=True)
+            # After submitting by hand: the user keeps their request number, on this device only.
+            guide.fill('#requestNumber', 'REQ-55')
+            guide.click('#saveRequest')
+            guide.wait_for_timeout(300)
+            saved_requests = worker.evaluate("async () => (await chrome.storage.local.get('requests')).requests || []")
+            check('a request number is kept on the device and listed to follow up', saved_requests and saved_requests[0]['number'] == 'REQ-55'
+                  and 'REQ-55' in guide.inner_text('#requests'), str(saved_requests))
+            # Field by field: one row at a time, «التالي» moves on, «اعرض الكل» brings them back.
+            guide.click('#focusMode')
+            shown = lambda: [c for c in guide.query_selector_all('.card') if c.is_visible()]
+            first = [c.query_selector('.label').inner_text() for c in shown()]
+            guide.click('.focus-bar button:has-text("التالي")')
+            second = [c.query_selector('.label').inner_text() for c in shown()]
+            guide.click('.focus-bar button:has-text("اعرض الكل")')
+            check('field by field shows one field at a time and moves on', len(first) == 1 and len(second) == 1 and first != second and len(shown()) == len(guide.query_selector_all('.card')), f'{first} {second}')
+            # Closing and reopening the panel on the same page brings the guidance back without asking the AI again.
+            again = context.new_page()
+            again_requests = []
+            again.on('request', lambda r: again_requests.append(r) if r.url.endswith('/page-guide') else None)
+            again.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={trip_tab}&allowAny=1')
+            again.wait_for_selector('#result .verdict', state='attached', timeout=8000)
+            check('reopening the panel on the same page resumes where the user was, with no new AI call',
+                  'هذا نموذج الشكوى' in again.inner_text('#result') and not again_requests, str(len(again_requests)))
+            again.close()
             guide.screenshot(path=str(OUT / 'journey-form.png'), full_page=True)
             guide.emulate_media(color_scheme='dark')
             guide.screenshot(path=str(OUT / 'journey-form-dark.png'), full_page=True)
