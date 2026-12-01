@@ -296,7 +296,33 @@ export function normalizeGuidance(payload, expectedServiceId, expectedLanguage) 
     result.unverified_items[group] = [...items.filter((item) => !isOfficial(item)).map((item) => item.verification_status === 'Verified' ? { ...item, verification_status: 'Unverified' } : item), ...excluded.map(guidanceItem)]
   }
   result.observed_form = observedForm(payload.observed_form)
+  result.form_guide = formGuide(payload.form_guide)
   return result
+}
+
+// The form's map as Wajhah read it on the authority's site: complaint types, sections, what a pick brings up.
+// Optional extra: anything malformed is dropped, never an error.
+export function formGuide(value) {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.sections)) return null
+  const text = (item, max = 200) => typeof item === 'string' && item.trim() ? item.trim().slice(0, max) : ''
+  const texts = (list, max, limit) => Array.isArray(list) ? list.map((item) => text(item, max)).filter(Boolean).slice(0, limit) : []
+  const sections = value.sections.filter((section) => section && text(section.name, 80) && Array.isArray(section.fields)).slice(0, 12).map((section) => ({
+    name: text(section.name, 80),
+    fields: section.fields.filter((field) => field && text(field.label, 160)).slice(0, 40).map((field) => ({
+      label: text(field.label, 160), required: field.required === true, choices: texts(field.choices, 80, 20), note: text(field.note, 300),
+    })),
+  }))
+  if (!sections.length) return null
+  const types = value.types && typeof value.types === 'object' && Array.isArray(value.types.groups) ? {
+    label: text(value.types.label, 120), help: text(value.types.help, 300),
+    groups: value.types.groups.filter((group) => group && text(group.name, 80)).slice(0, 12).map((group) => ({ name: text(group.name, 80), items: texts(group.items, 160, 40) })),
+  } : null
+  return {
+    form_title: text(value.form_title, 120), mapped_at: text(value.mapped_at, 20), source: text(value.source, 300), note: text(value.note, 500),
+    way: texts(value.way, 120, 8), types, sections,
+    branches: Array.isArray(value.branches) ? value.branches.filter((branch) => branch && text(branch.when, 160)).slice(0, 20)
+      .map((branch) => ({ when: text(branch.when, 160), adds: texts(branch.adds, 300, 20), note: text(branch.note, 300) })) : [],
+  }
 }
 
 // The form as extension users last saw it. Optional extra: anything malformed is dropped, not an error.

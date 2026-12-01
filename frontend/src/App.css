@@ -450,3 +450,15 @@ main { flex: 1; }
   .do-dont > div { padding: 22px; }
 }
 .page-pad > .button, .page-pad > .text-button { justify-self: start; }
+
+/* the form's map, read on the authority's site */
+.form-guide { margin-block-start: 16px; padding: 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--primary-line); display: grid; gap: 14px; }
+.form-guide h3 { font-size: 17px; font-weight: 700; color: var(--primary); }
+.form-guide h4 { font-size: 14.5px; font-weight: 700; }
+.guide-note { font-size: 14px; line-height: 1.85; background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
+.guide-block { display: grid; gap: 8px; }
+.guide-group { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.guide-group ul { margin: 6px 0 2px; padding-inline-start: 20px; font-size: 14px; line-height: 1.9; }
+.guide-sections { margin: 0; padding-inline-start: 22px; display: grid; gap: 10px; font-size: 14.5px; }
+.guide-sections ul { margin: 4px 0 0; padding-inline-start: 18px; line-height: 1.9; }
+.guide-branches { margin: 0; padding-inline-start: 18px; font-size: 14px; line-height: 1.9; display: grid; gap: 4px; }

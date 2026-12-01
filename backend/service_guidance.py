@@ -5,6 +5,7 @@ occurs here, and document-only observations never become official by default.
 """
 from datetime import date
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -328,6 +329,25 @@ def observed_form(service_id: str) -> dict | None:
     }
 
 
+MAPS_DIR = Path(__file__).with_name('authority_maps')
+_ID = re.compile(r'^[a-z0-9_.]{3,80}$')
+
+
+def form_guide(service_id: str) -> dict | None:
+    """The form's map as Wajhah read it on the authority's site (backend/authority_maps/<service>.json): the complaint
+    types, each section's fields, and what a choice brings up. Structure only, written by the team, never user data."""
+    if not _ID.match(service_id or ''):
+        return None
+    path = MAPS_DIR / f'{service_id}.json'
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get('service_id') != service_id or not isinstance(data.get('sections'), list):
+        return None
+    return data
+
+
 @router.get('/services/{service_id}/guidance')
 async def service_guidance(service_id: str, language: Language = 'ar'):
     try:
@@ -359,4 +379,5 @@ async def service_guidance(service_id: str, language: Language = 'ar'):
     result['ai_submission_support'] = stored.ai_submission_support.model_dump()
     result['sources'] = [source.model_dump() for source in dataset.sources if source.id in used_sources]
     result['observed_form'] = observed_form(service_id)
+    result['form_guide'] = form_guide(service_id)
     return result

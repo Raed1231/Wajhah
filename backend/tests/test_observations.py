@@ -207,6 +207,18 @@ class Endpoints(Store):
         self.assertEqual(body['observed_form']['route'], ['الخدمات', 'تقديم شكوى'])
         self.assertEqual(body['observed_form']['fields'][0]['options'], ['الرسوم الدراسية', 'النقل المدرسي'])
 
+    def test_service_guidance_carries_the_form_map_read_on_the_site(self):
+        # The media authority's form as read on e.gmedia.gov.sa (1 Dec): complaint types, sections, what a pick brings up.
+        guide = self.client.get('/services/svc.media.report/guidance').json()['form_guide']
+        self.assertEqual([group['name'] for group in guide['types']['groups']], ['المحتوى', 'التراخيص', 'البث', 'العاملون في قطاع الإعلام'])
+        self.assertEqual(sum(len(group['items']) for group in guide['types']['groups']), 36)
+        self.assertEqual([section['name'] for section in guide['sections']], ['بيانات أولية', 'التصنيف', 'تفاصيل البلاغ', 'المرفقات', 'تعهُّد'])
+        self.assertIn('فئة البلاغ = منصات', [branch['when'] for branch in guide['branches']])
+        # A service without a map has none; a crafted id never reaches the file system.
+        self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['form_guide'])
+        import service_guidance
+        self.assertIsNone(service_guidance.form_guide('../../etc/passwd'))
+
     def test_guidance_without_observations_has_none(self):
         self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['observed_form'])
 

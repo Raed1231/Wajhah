@@ -18,3 +18,15 @@ test('before you start: Arabic counts read naturally', async () => {
   assert.equal(say(5, 3), 'النموذج فيه 5 خانات، منها 3 إلزامية.')
   assert.equal(say(11, 7), 'النموذج فيه 11 خانة، منها 7 إلزامية.')
 })
+
+test('the form map from the site is read, and anything malformed is dropped', async () => {
+  const { formGuide } = await import('../src/api.js')
+  const guide = formGuide({ form_title: 'بلاغ', sections: [{ name: 'التصنيف', fields: [{ label: 'التصنيف الرئيسي', required: true, choices: ['المحتوى', 5] }, { nope: 1 }] }, 'bad'],
+    types: { groups: [{ name: 'المحتوى', items: ['احتيال مالي'] }, null] }, branches: [{ when: 'فئة البلاغ = منصات', adds: ['المنصة'] }, { adds: [] }] })
+  assert.equal(guide.sections.length, 1)
+  assert.deepEqual(guide.sections[0].fields, [{ label: 'التصنيف الرئيسي', required: true, choices: ['المحتوى'], note: '' }])
+  assert.deepEqual(guide.types.groups, [{ name: 'المحتوى', items: ['احتيال مالي'] }])
+  assert.equal(guide.branches.length, 1)
+  assert.equal(formGuide({ sections: [] }), null)
+  assert.equal(formGuide(null), null)
+})

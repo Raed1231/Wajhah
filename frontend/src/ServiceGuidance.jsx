@@ -44,6 +44,31 @@ function ObservedForm({ form, t }) {
   </section>
 }
 
+// The form's map, for someone who will fill it without the extension: which complaint type, each section's fields
+// (required or not, the choices), and what a choice brings up.
+function FormGuide({ guide, t }) {
+  if (!guide) return null
+  return <section className="form-guide" aria-labelledby="form-guide-heading">
+    <h3 id="form-guide-heading">{t.guideTitle(guide.form_title)}</h3>
+    {guide.way.length > 0 && <p className="observed-route">{t.observedRoute}: {guide.way.map((step, index) => <span key={step}>{index > 0 && ' ← '}<bdi>{step}</bdi></span>)}</p>}
+    {guide.note && <p className="guide-note" dir="auto">{guide.note}</p>}
+    {guide.types && guide.types.groups.length > 0 && <div className="guide-block">
+      <h4>{t.guideTypes}</h4>{guide.types.help && <p className="observed-detail">{guide.types.help}</p>}
+      {guide.types.groups.map((group) => <details key={group.name} className="guide-group"><summary>{group.name}<span>{group.items.length}</span></summary><ul>{group.items.map((item) => <li key={item} dir="auto">{item}</li>)}</ul></details>)}
+    </div>}
+    <div className="guide-block"><h4>{t.guideSections}</h4>
+      <ol className="guide-sections">{guide.sections.map((section) => <li key={section.name}><strong>{section.name}</strong>
+        <ul>{section.fields.map((field) => <li key={field.label}><span dir="auto">{field.label}</span> <span className={`requirement-label ${field.required ? '' : 'requirement-optional'}`}>{field.required ? t.requirementMANDATORY : t.requirementOPTIONAL}</span>
+          {field.choices.length > 0 && <span className="observed-detail"> · {t.observedChoose}: <span dir="auto">{field.choices.join('، ')}</span></span>}
+          {field.note && <p className="observed-detail" dir="auto">{field.note}</p>}</li>)}</ul></li>)}</ol>
+    </div>
+    {guide.branches.length > 0 && <div className="guide-block"><h4>{t.guideBranches}</h4>
+      <ul className="guide-branches">{guide.branches.map((branch) => <li key={branch.when}><strong dir="auto">{t.observedIfPick} {branch.when}</strong>{branch.adds.length > 0 && <>: {t.observedAlsoAsks} <span dir="auto">{branch.adds.join('، ')}</span></>}{branch.note && <span className="observed-detail"> {branch.note}</span>}</li>)}</ul>
+    </div>}
+    <p className="observed-note">{t.guideSource(guide.mapped_at)}</p>
+  </section>
+}
+
 function ReadyBox({ form, needs, t }) {
   const facts = readyFacts(form, needs)
   if (!facts.total && !facts.needs.length) return null
@@ -109,6 +134,7 @@ export default function ServiceGuidance({ serviceId, language, revision, t }) {
     {current?.error && <div className="tool-error" role="alert"><p>{t[current.error] || t.guidanceUnavailable}</p><button className="text-button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t.guidanceRetry}</button></div>}
     {data && <>
       <ReadyBox form={data.observed_form} needs={selected.prerequisites} t={t} />
+      <FormGuide guide={data.form_guide} t={t} />
       {data.service_scope && <div className="guidance-scope"><h3>{t.guidanceServiceScope}</h3><p lang={data.service_scope_language} dir="auto">{data.service_scope}</p></div>}
       {data.reviewed_at && <p className="guidance-reviewed">{t.guidanceReviewed}: <bdi>{data.reviewed_at}</bdi></p>}
       {(data.gaps.length > 0 || unverified.length > 0) && <p className="notice">{t.guidanceGaps}</p>}
