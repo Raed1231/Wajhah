@@ -550,6 +550,7 @@ function render(data, snapshot, question) {
   lastData = data;
   const out = $('result');
   out.textContent = '';
+  out.classList.remove('focus-mode'); // a new reading starts with every field shown
   if (question && data.answer) {
     out.append(el('div', { class: 'chat me' }, question), el('div', { class: 'chat' }, data.answer));
   }
@@ -835,7 +836,10 @@ async function init() {
   $('theme').addEventListener('change', () => { applyTheme($('theme').value); chrome.storage.local.set({ theme: $('theme').value }); });
   $('backend').value = stored.backend;
   if (!DEV_BUILD) $('devTools').hidden = true; // the store version talks to Wajhah only, and shows no developer tools
-  $('complaint').addEventListener('input', () => chrome.storage.local.set({ complaint: $('complaint').value }));
+  $('complaint').addEventListener('input', () => {
+    chrome.storage.local.set({ complaint: $('complaint').value });
+    $('complaintPeek').textContent = $('complaint').value.trim(); // the folded line shows what the user has now
+  });
   $('userType').addEventListener('change', () => chrome.storage.local.set({ userType: $('userType').value }));
   $('autoFollow').checked = (await chrome.storage.local.get('autoFollow')).autoFollow !== false;
   $('autoFollow').addEventListener('change', () => chrome.storage.local.set({ autoFollow: $('autoFollow').checked }));

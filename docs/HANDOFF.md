@@ -407,4 +407,13 @@ check above (code) → the user submits by hand (the extension never submits).
   fields; a sign-in page is the user's step (a card, not an error); «خلصت؟ راجع قبل التقديم» re-reads the page locally (no
   AI) and lists the required fields still empty, with «التقديم بيدك». e2e covers each (mock-other-form, mock-login-page)
   and saves screenshots (state-*.png, journey-form-dark.png) when given an output folder.
-- Next: phase 3 (the site), phase 4 (the extra ideas on the canvas).
+- Phase 3 (site): Waha palette with night colours (device or the header switch), one-column start screen with
+  examples, how it works and the authorities covered; the result leads with the assistant when installed, a phone
+  tip otherwise; «قبل تبدأ» (form size, required count, a rough time, prerequisites) from what extension users saw
+  (`frontend/src/ready.js`); a reviewed draft can be sent to the assistant instead of the original text, only when it
+  fits the 6000-character hand-off.
+- Phase 4 (panel): resume after reopening the panel (session memory, 2 h, same page signature, no AI call); «الصفحة
+  تقول» lists the page's own messages with «وش أسوي؟»; «خانة خانة» focus mode; after submitting by hand, the request
+  number can be kept on the device («طلباتك», deletable).
+- Not done from the canvas: Readex Pro for headings (not bundled; Plex 600 is used), a reminder notification for
+  requests (would need the notifications/alarms permissions).

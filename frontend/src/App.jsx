@@ -51,7 +51,9 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
   const canAssist = Boolean(officialUrl) && canHandOff(officialUrl, extensionHosts)
   // The assistant runs in Chrome on a computer; on a phone, say so instead of offering a button that cannot work.
   const onPhone = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse) and (max-width: 760px)').matches
-  const useDraft = sendDraft && Boolean(draftText?.trim())
+  // Offered only when the whole draft fits the hand-off (it carries at most MAX_MESSAGE_LENGTH): never cut silently.
+  const draftFits = Boolean(draftText?.trim()) && draftText.length <= MAX_MESSAGE_LENGTH
+  const useDraft = sendDraft && draftFits
   async function openWithAssistant() {
     setAssistState('pending')
     const { ok, panel } = await sendHandoff({ complaint: useDraft ? draftText : complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl })
@@ -72,7 +74,7 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
             <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{String(result.service_name || '').split(' / ')[0]}</dd></div></dl>
             {result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}
             {officialUrl ? <>
-              {canAssist && draftText?.trim() && <fieldset className="send-choice"><legend>{t.sendWhich}</legend>
+              {canAssist && draftFits && <fieldset className="send-choice"><legend>{t.sendWhich}</legend>
                 <label><input type="radio" name="send-which" checked={!useDraft} onChange={() => setSendDraft(false)} />{t.sendOriginal}</label>
                 <label><input type="radio" name="send-which" checked={useDraft} onChange={() => setSendDraft(true)} />{t.sendDraft}</label>
               </fieldset>}

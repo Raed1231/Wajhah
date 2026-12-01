@@ -424,6 +424,11 @@ def main():
             guide.click('.focus-bar button:has-text("التالي")')
             second = [c.query_selector('.label').inner_text() for c in shown()]
             guide.click('.focus-bar button:has-text("اعرض الكل")')
+            guide.click('#focusMode')
+            guide.click('#analyze')
+            guide.wait_for_timeout(2500)
+            check('a new reading leaves field-by-field mode: the verdict and next step are shown again',
+                  guide.is_visible('#result .verdict') and guide.is_visible('#result .next') and not guide.query_selector('#result.focus-mode'))
             check('field by field shows one field at a time and moves on', len(first) == 1 and len(second) == 1 and first != second and len(shown()) == len(guide.query_selector_all('.card')), f'{first} {second}')
             # Closing and reopening the panel on the same page brings the guidance back without asking the AI again.
             again = context.new_page()
