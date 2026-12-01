@@ -27,6 +27,9 @@ function Icon({ name, size = 22, className = '' }) {
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
     reset: <path d="M3 4v6h6m-6 0a9 9 0 1 1 1 8" />,
     user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>,
+    moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
+    contrast: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" /></>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>{paths[name] || paths.compass}</svg>
 }
@@ -38,16 +41,20 @@ function AnalysisValue({ value }) {
   return <span dir="auto">{String(value)}</span>
 }
 
-function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled, complaintText }) {
+function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled, complaintText, draftText }) {
   const status = result?.status
   const officialUrl = safeOfficialUrl(result?.official_url)
   const [extensionHosts, setExtensionHosts] = useState(null)
   const [assistState, setAssistState] = useState('')
+  const [sendDraft, setSendDraft] = useState(false)
   useEffect(() => watchExtension(setExtensionHosts), [])
   const canAssist = Boolean(officialUrl) && canHandOff(officialUrl, extensionHosts)
+  // The assistant runs in Chrome on a computer; on a phone, say so instead of offering a button that cannot work.
+  const onPhone = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse) and (max-width: 760px)').matches
+  const useDraft = sendDraft && Boolean(draftText?.trim())
   async function openWithAssistant() {
     setAssistState('pending')
-    const { ok, panel } = await sendHandoff({ complaint: complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl })
+    const { ok, panel } = await sendHandoff({ complaint: useDraft ? draftText : complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl })
     setAssistState(!ok ? 'failed' : panel ? 'done' : 'openPanel')
   }
   const statusTitle = status === 'MATCHED' ? t.matched : status === 'NEEDS_CLARIFICATION' ? t.clarification : t.unsupported
@@ -62,14 +69,19 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
         : <div className="result-content">
           <h2 id="result-heading" className="result-status"><Icon name={status === 'MATCHED' ? 'check' : status === 'NEEDS_CLARIFICATION' ? 'question' : 'info'} size={18} />{statusTitle}</h2>
           {status === 'MATCHED' && <>
-            <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{result.service_name}</dd></div></dl>
+            <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{String(result.service_name || '').split(' / ')[0]}</dd></div></dl>
             {result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}
             {officialUrl ? <>
-              <div className="result-actions"><a className="button primary official-button" href={officialUrl} target="_blank" rel="noopener noreferrer">{t.officialLink}<Icon name="external" size={17} /></a>{canAssist && <button className="button secondary assist-button" type="button" onClick={openWithAssistant} disabled={assistState === 'pending'}>{t.assistLink}</button>}</div>
-              <ul className="link-notes"><li>{t.linkNote}</li>{canAssist && <li>{t.assistNote}</li>}</ul>
+              {canAssist && draftText?.trim() && <fieldset className="send-choice"><legend>{t.sendWhich}</legend>
+                <label><input type="radio" name="send-which" checked={!useDraft} onChange={() => setSendDraft(false)} />{t.sendOriginal}</label>
+                <label><input type="radio" name="send-which" checked={useDraft} onChange={() => setSendDraft(true)} />{t.sendDraft}</label>
+              </fieldset>}
+              <div className="result-actions">{canAssist && <button className="button primary assist-button" type="button" onClick={openWithAssistant} disabled={assistState === 'pending'}>{t.assistLink}</button>}<a className={`button ${canAssist ? 'secondary' : 'primary'} official-button`} href={officialUrl} target="_blank" rel="noopener noreferrer">{t.officialLink}<Icon name="external" size={17} /></a></div>
+              <ul className="link-notes">{canAssist && <li>{t.assistNote}</li>}<li>{t.linkNote}</li></ul>
+              {!canAssist && onPhone && <p className="tip">{t.mobileTip}</p>}
               {canAssist && assistState === 'failed' && <p className="notice" role="status">{t.assistFailed}</p>}{canAssist && assistState === 'openPanel' && <p className="notice" role="status">{t.assistOpenPanel}</p>}
             </> : <p className="notice">{t.unavailableLink}</p>}
-            {officialUrl && result.link_verification !== 'VERIFIED' && <p className="notice">{t.unverified}</p>}
+            {officialUrl && result.link_verification !== 'VERIFIED' && <p className="quiet-note">{t.unverified}</p>}
           </>}
           {status === 'NEEDS_CLARIFICATION' && <><p className="clarification-question sr-only" dir="auto">{result.question}</p><p className="muted small-copy">{t.replyHint}</p></>}
           {status === 'NOT_SUPPORTED' && <><p className="unsupported-text">{t.unsupportedText}</p>{result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}</>}
@@ -80,7 +92,12 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
 }
 
 function BrandMark() {
-  return <svg className="brand-mark" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M23.5 8.5 18 18l-9.5 5.5L14 14Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /><path d="M23.5 8.5 14 14l4 4Z" fill="currentColor" /></svg>
+  return <svg className="brand-mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--primary)" /><path d="M12 27 L20 11 L28 27 L20 22.5 Z" fill="var(--on-primary)" /></svg>
+}
+
+const THEMES = ['', 'light', 'dark']
+function initialTheme() {
+  try { const saved = localStorage.getItem('wajhah-theme') || ''; return THEMES.includes(saved) ? saved : '' } catch { return '' }
 }
 
 function initialLanguage() {
@@ -89,6 +106,8 @@ function initialLanguage() {
 
 function App() {
   const [language, setLanguage] = useState(initialLanguage)
+  const [theme, setTheme] = useState(initialTheme)
+  const [draftText, setDraftText] = useState('')
   const [languageRevision, setLanguageRevision] = useState(0)
   const [message, setMessage] = useState('')
   const [file, setFile] = useState(null)
@@ -142,6 +161,13 @@ function App() {
   }, [language, t.brand, t.brandNote])
 
   useEffect(() => {
+    // Day, night, or the device's setting (the default).
+    if (theme) document.documentElement.dataset.theme = theme
+    else delete document.documentElement.dataset.theme
+    try { localStorage.setItem('wajhah-theme', theme) } catch { /* Storage may be disabled. */ }
+  }, [theme])
+
+  useEffect(() => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 8000)
     checkHealth(controller.signal).then(() => setHealth('online')).catch(() => {
@@ -174,7 +200,7 @@ function App() {
     if (busyRef.current) return
     setMessage(''); setFile(null); setErrors({}); setErrorCode(''); setErrorRetryable(false); setNoticeCode('')
     setResult(null); setHistory([]); setTranscript([]); setAnalysis(null); setAttachedName(''); setServiceRevision(0)
-    setConversation(null); setFollowupDraft(''); setFollowupMessages([]); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice(''); setFollowupTrimmed(false)
+    setConversation(null); setDraftText(''); setFollowupDraft(''); setFollowupMessages([]); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice(''); setFollowupTrimmed(false)
     if (fileRef.current) fileRef.current.value = ''
     requestAnimationFrame(() => inputRef.current?.focus())
   }
@@ -336,24 +362,28 @@ function App() {
       </form>
     </section>
   const historyPanel = transcript.length > 0 && <details className="history-panel"><summary>{t.history}<span>{transcript.length / 2}</span></summary><ol>{transcript.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong>{entry.text && <p dir="auto">{entry.text}</p>}{entry.status && entry.status !== 'NEEDS_CLARIFICATION' && <span className="transcript-status">{statusText[entry.status]}</span>}{entry.filename && <small>{t.fileAttached}: <bdi>{entry.filename}</bdi></small>}</li>)}</ol></details>
-  const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} />
+  const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} draftText={draftText} />
   return <div className="app-shell">
     <a className="skip-link" href="#complaint">{t.skip}</a>
-    <header className="site-header"><div className="page-width header-inner"><a className="brand" href="#" aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span><span className="brand-note">{t.brandNote}</span></a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
+    <header className="site-header"><div className="page-width header-inner"><a className="brand" href="#" aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span><span className="brand-note">{t.brandNote}</span></a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button theme-button" type="button" onClick={() => setTheme((current) => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length])} aria-label={`${t.themeLabel}: ${theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}`}><Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'contrast'} size={16} /><span>{theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}</span></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
     <main className="page-width">
       {accountOpen ? <Account language={language} t={t} session={session} onSession={updateSession} onClose={() => setAccountOpen(false)} /> : <>
       <section className={`intro ${result ? 'is-compact' : ''}`} aria-labelledby="page-title"><h1 id="page-title">{t.title}</h1>{!result && <p className="intro-copy"><strong>{t.titleAccent}</strong> {t.intro}</p>}</section>
-      <ol className="steps" aria-label={language === 'ar' ? 'خطوات التوجيه' : 'Routing steps'}>{t.steps.map((step, index) => <li key={index} className={index < currentStep ? 'done' : currentStep === index ? 'active' : ''} aria-current={currentStep === index ? 'step' : undefined}><span className="step-number">{index + 1}</span><span>{step}</span></li>)}</ol>
-      <div className={`workspace ${finished ? 'is-finished' : ''}`}>
+      {result && <ol className="steps" aria-label={language === 'ar' ? 'خطوات التوجيه' : 'Routing steps'}>{t.steps.map((step, index) => <li key={index} className={index < currentStep ? 'done' : currentStep === index ? 'active' : ''} aria-current={currentStep === index ? 'step' : undefined}><span className="step-number">{index + 1}</span><span>{step}</span></li>)}</ol>}
+      <div className={`workspace ${finished ? 'is-finished' : ''} ${!result ? 'is-start' : ''}`}>
         <div className="main-column">
           {!finished && formCard}
+          {!result && !pending && <div className="examples"><span>{t.examplesLabel}</span><div className="example-chips">{t.examples.map((example) => <button key={example.label} type="button" className="chip" onClick={() => { setMessage(example.text); setErrors((previous) => ({ ...previous, message: '' })); requestAnimationFrame(() => inputRef.current?.focus()) }}>{example.label}</button>)}</div></div>}
+          {!result && pending && resultCard}
+          {!result && !pending && <section className="how" aria-labelledby="how-heading"><h2 id="how-heading">{t.howTitle}</h2><ol>{t.howSteps.map((step, index) => <li key={index}><span className="how-number">{(index + 1).toLocaleString(language)}</span><span>{step}</span></li>)}</ol>
+            <h2>{t.coveredTitle}</h2><p className="covered">{t.coveredList}</p></section>}
           {!finished && historyPanel}
           {finished && resultCard}
-          {result && conversation && <ComplaintDraft serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} />}
+          {result && conversation && <ComplaintDraft onDraftChange={setDraftText} serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} />}
           {matchedServiceId && <ServiceGuidance serviceId={matchedServiceId} language={language} revision={serviceRevision} t={t} />}
         </div>
         <aside className="side-column">
-          {!finished && resultCard}
+          {!finished && result && resultCard}
           {finished && formCard}
           {result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
             <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>

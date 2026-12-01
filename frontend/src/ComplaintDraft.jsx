@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { draftPresentation, emptyFactsReview, factsReviewBinding, factsReviewReducer, factsReviewStatus, MAX_REVIEWED_FACTS } from './draft-state.js'
 
-export default function ComplaintDraft({ serviceId, serviceName, language, languageRevision, revision, busy, pending, processingMessage, onGenerate, t }) {
+export default function ComplaintDraft({ serviceId, serviceName, language, languageRevision, revision, busy, pending, processingMessage, onGenerate, onDraftChange, t }) {
   const [record, setRecord] = useState(null)
   const [review, dispatchReview] = useReducer(factsReviewReducer, undefined, emptyFactsReview)
   const [error, setError] = useState('')
@@ -13,6 +13,9 @@ export default function ComplaintDraft({ serviceId, serviceName, language, langu
   const reviewBinding = factsReviewBinding({ serviceId, revision, language, languageRevision })
   const reviewStatus = factsReviewStatus(review, reviewBinding)
   const hasReview = Boolean(review.data)
+  // The current, up-to-date draft is offered to the extension assistant as an alternative to the raw complaint.
+  const currentDraft = presentation.showEditor && !presentation.outdated ? presentation.text : ''
+  useEffect(() => { onDraftChange?.(currentDraft) }, [currentDraft, onDraftChange])
 
   async function generate(fromReviewedFacts = false) {
     if (generatingRef.current || busy || (fromReviewedFacts && !reviewStatus.canSubmit)) return

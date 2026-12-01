@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { readyFacts } from './ready.js'
 import { fetchServiceGuidance, GUIDANCE_GROUPS, REQUEST_TIMEOUT_MS, guidanceSubmissionSupport, selectChannelGuidance } from './api.js'
 
 function SourceLinks({ ids, sources, url, t }) {
@@ -41,6 +42,17 @@ function ObservedForm({ form, t }) {
     {optional.length > 0 && <><h4>{t.observedOptional}</h4><ul>{optional.map(describe)}</ul></>}
     <p className="observed-note">{t.observedNote(form.last_seen, form.observations)}</p>
   </section>
+}
+
+function ReadyBox({ form, needs, t }) {
+  const facts = readyFacts(form, needs)
+  if (!facts.total && !facts.needs.length) return null
+  return <div className="ready">
+    <h3>{t.readyTitle}</h3>
+    {facts.total > 0 && <p>{t.readyFields(facts.total, facts.required)}</p>}
+    {facts.total > 0 && <p className="muted">{t.readyTime(facts.minutes)}</p>}
+    {facts.needs.length > 0 && <p>{t.readyNeeds} <span dir="auto">{facts.needs.join('، ')}</span></p>}
+  </div>
 }
 
 const sourceKey = (item) => `${item.source_ids.join('|')}#${item.url || ''}`
@@ -96,6 +108,7 @@ export default function ServiceGuidance({ serviceId, language, revision, t }) {
     {!current && <p className="tool-status" role="status">{t.guidanceLoading}</p>}
     {current?.error && <div className="tool-error" role="alert"><p>{t[current.error] || t.guidanceUnavailable}</p><button className="text-button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t.guidanceRetry}</button></div>}
     {data && <>
+      <ReadyBox form={data.observed_form} needs={selected.prerequisites} t={t} />
       {data.service_scope && <div className="guidance-scope"><h3>{t.guidanceServiceScope}</h3><p lang={data.service_scope_language} dir="auto">{data.service_scope}</p></div>}
       {data.reviewed_at && <p className="guidance-reviewed">{t.guidanceReviewed}: <bdi>{data.reviewed_at}</bdi></p>}
       {(data.gaps.length > 0 || unverified.length > 0) && <p className="notice">{t.guidanceGaps}</p>}
