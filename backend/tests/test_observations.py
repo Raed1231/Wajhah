@@ -219,6 +219,29 @@ class Endpoints(Store):
         import service_guidance
         self.assertIsNone(service_guidance.form_guide('../../etc/passwd'))
 
+    def test_hrsd_form_map_and_catalog_read_on_the_portal(self):
+        # selfservice.hrsd.gov.sa as read on 1 Dec: one shared form, the region list and each region's cities.
+        guide = self.client.get('/services/svc.hrsd.call_center_19911/guidance').json()['form_guide']
+        self.assertEqual(guide['types']['groups'][0]['items'], ['سوء تعامل موظف', 'تقصير في أداء موظف'])
+        self.assertEqual([section['name'] for section in guide['sections']], ['معلومات التواصل', 'معلومات الموقع', 'معلومات البلاغ', 'المرفقات'])
+        region = guide['sections'][1]['fields'][0]
+        self.assertTrue(region['required'])
+        self.assertEqual(len(region['choices']), 13)
+        # Every region on the list has its cities, and nothing else does.
+        self.assertEqual([branch['when'] for branch in guide['branches']], ['المنطقة = ' + name for name in region['choices']])
+        riyadh = guide['branches'][0]['adds'][0]
+        self.assertEqual(len(riyadh.split('،')), 18)
+        # The whole catalog: three sectors, 100 services; the 19911 service matches the map.
+        catalog = json.loads((Path(__file__).resolve().parent.parent / 'authority_maps' / 'catalogs' / 'hrsd.json').read_text(encoding='utf-8'))
+        self.assertEqual([sector['name'] for sector in catalog['sectors']], ['العمل', 'قطاع التنمية', 'الخدمة المدنية'])
+        services = [service for sector in catalog['sectors'] for service in sector['services']]
+        self.assertEqual(len(services), 100)
+        self.assertEqual(len({(sector['name'], service['name']) for sector in catalog['sectors'] for service in sector['services']}), 100)
+        call_center = next(service for service in services if service['name'] == 'شكاوى على موظفي مراكز الاتصال 19911')
+        self.assertEqual(sorted(call_center['types']), sorted(guide['types']['groups'][0]['items']))
+        # A service with no types says why, instead of an empty list with no word.
+        self.assertTrue(all(service['types'] or service.get('note') for service in services))
+
     def test_guidance_without_observations_has_none(self):
         self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['observed_form'])
 
