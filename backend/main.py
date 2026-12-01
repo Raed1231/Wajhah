@@ -23,7 +23,7 @@ from attachment_analysis import ANALYSIS_INSTRUCTIONS, router as analysis_router
 from attachments import read_attachment, router as attachments_router
 from contracts import AttachmentAnalysis, AttachmentDecision, ComplaintRequest, MAX_MESSAGE, MAX_HISTORY, MAX_HISTORY_TOTAL, MAX_HISTORY_TEXT, RoutingDecision
 from google.genai import types
-from kb_routing import KNOWN_EVIDENCE_IDS, PROMPT_KNOWLEDGE, RouteValidationError, evidence_ids_for, validate_service
+from kb_routing import KNOWN_EVIDENCE_IDS, OFFICIAL_TYPES, PROMPT_KNOWLEDGE, RouteValidationError, evidence_ids_for, validate_service
 from observability import current_request, logger, measure, request_id
 from service_errors import ServiceError
 import production
@@ -46,6 +46,13 @@ service_id يكون null لغير MATCHED. لا تولّد روابط؛ يحلّ
 لا تختر مسارًا تقنيًا لوزارة الصحة لمجرد وجود كلمة صحتي. ولا تعتبر منصات التواصل
 مجالًا محددًا دون فهم نوع المخالفة. احتفظ بفصل مساري الاستثمار كما تنص القاعدة.
 الأسئلة التوضيحية إرشادات توليدية، وليست شروطًا رسمية موثقة. أجب بالعربية.
+official_complaint_types أنواع البلاغ كما تظهر في نموذج الجهة الرسمي نفسه، قرأها فريق وجهة من موقع الجهة.
+هي تعريف الجهة لما يستقبله هذا النموذج، وتختلف عن observed_scope_options وعن الكلمات المفتاحية في السياسة:
+إذا كان موضوع الشكوى نفسه هو ما يصفه نوع منها بوضوح، فهذا دليل كافٍ لـMATCHED لخدمته؛ ضع معرّف النوع
+في evidence_ids وفي complaint_type_id. لا تطابق لمجرد تشابه كلمة: إعلان محل أو متجر عن خصم، أو نزاع مالي مع
+مطبعة أو قناة، أو سؤال عن ترخيص، أو اعتراض على مخالفة صادرة من الجهة، ليست بلاغًا عن محتوى أو نشاط إعلامي.
+إذا قارب أكثر من نوع ولم يتضح، اختر الأقرب أو اترك complaint_type_id فارغًا؛ وإذا لم يتضح هل الموضوع من
+اختصاص النموذج أصلًا فاسأل سؤالًا واحدًا. لا تطابق نوعًا لخدمة غير الخدمة التي تختارها.
 '''
 SYSTEM_INSTRUCTION = INSTRUCTIONS + '\nالمعرفة الموثقة:\n' + json.dumps(PROMPT_KNOWLEDGE, ensure_ascii=False, separators=(',', ':'))
 # Default to extraction then routing until the combined flow passes live checks.
@@ -165,8 +172,14 @@ def render_routing(decision: RoutingDecision, conversation):
             logger.info('%s', json.dumps({
                 **diagnostics, 'event': 'route_validated', 'branch': 'accepted', 'reason_code': 'KB_ROUTE_VALID',
             }))
+            form_type = OFFICIAL_TYPES.get(decision.complaint_type_id or '')
+            if form_type and form_type['service_id'] != service['id']:
+                # A type of another service is never shown; the route itself still stands on its evidence.
+                logger.warning('%s', json.dumps({**diagnostics, 'event': 'form_type_dropped', 'reason_code': 'TYPE_SERVICE_MISMATCH'}))
+                form_type = None
             return {
                 'status': 'MATCHED', 'service_id': service['id'], 'service_name': service['name_ar'],
+                'complaint_type': {'group': form_type['group'], 'name': form_type['name']} if form_type else None,
                 'authority': authority['name_ar'], 'official_url': channel['url'],
                 'link_verification': channel.get('verification_state'), 'reason': decision.reason,
             }

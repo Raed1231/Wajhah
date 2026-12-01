@@ -200,3 +200,11 @@ test('network, malformed responses and cancellation have explicit safe outcomes 
   }), { name: 'AbortError' })
   assert.deepEqual(input, before)
 })
+
+test('a match keeps the form type to pick, and drops a malformed or unmatched one', () => {
+  const type = { group: 'المحتوى', name: 'التعصب الرياضي' }
+  assert.deepEqual(normalizeResult({ ...matched, complaint_type: type, conversation }).complaint_type, type)
+  assert.equal(normalizeResult({ ...matched, complaint_type: { group: 'المحتوى' }, conversation }).complaint_type, null)
+  assert.equal(normalizeResult({ ...matched, complaint_type: 'التعصب الرياضي', conversation }).complaint_type, null)
+  assert.equal(normalizeResult({ ...unsupported, complaint_type: type, conversation }).complaint_type, null)
+})

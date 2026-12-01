@@ -71,7 +71,7 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
         : <div className="result-content">
           <h2 id="result-heading" className="result-status"><Icon name={status === 'MATCHED' ? 'check' : status === 'NEEDS_CLARIFICATION' ? 'question' : 'info'} size={18} />{statusTitle}</h2>
           {status === 'MATCHED' && <>
-            <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{String(result.service_name || '').split(' / ')[0]}</dd></div></dl>
+            <dl className="service-details">{result.authority && <div className="service-authority"><dt>{t.authority}</dt><dd dir="auto">{result.authority}</dd></div>}<div className="service-name"><dt>{t.service}</dt><dd dir="auto">{String(result.service_name || '').split(' / ')[0]}</dd></div>{result.complaint_type && <div className="service-type"><dt>{t.formType}</dt><dd dir="auto">{result.complaint_type.group} ← {result.complaint_type.name}</dd></div>}</dl>
             {result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}
             {officialUrl ? <>
               {canAssist && draftFits && <fieldset className="send-choice"><legend>{t.sendWhich}</legend>

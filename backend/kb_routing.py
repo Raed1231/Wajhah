@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import official_types
+
 
 KB = json.loads(Path(__file__).with_name("wajhah_routing_kb.json").read_text(encoding="utf-8"))
 
@@ -28,7 +30,10 @@ CHANNELS = _index(KB["channels"])
 _SCENARIOS = _index(KB["complaint_scenarios"])
 _RULES = _index(KB["routing_rules"])
 _TAXONOMY = _index(KB["taxonomy_values"])
-KNOWN_EVIDENCE_IDS = frozenset(_SCENARIOS) | frozenset(_RULES)
+# The complaint types on each covered service's official form, read by the team (authority_maps/). A type of a
+# service the KB does not have is never loaded as evidence.
+OFFICIAL_TYPES = {type_id: item for type_id, item in official_types.load().items() if item["service_id"] in SERVICES}
+KNOWN_EVIDENCE_IDS = frozenset(_SCENARIOS) | frozenset(_RULES) | frozenset(OFFICIAL_TYPES)
 
 # Pilot routing coverage is not production validation.
 _COVERAGE = {"DOCUMENTED_LIMITED_SCOPE"}
@@ -114,6 +119,7 @@ def evidence_ids_for(service_id):
     identifiers.extend(service.get("routing_rule_ids", []))
     identifiers.extend(service.get("related_route_distinction_rule_ids", []))
     identifiers.extend(rule["id"] for rule in _RULES.values() if service_id in _rule_service_ids(rule))
+    identifiers.extend(type_id for type_id, item in OFFICIAL_TYPES.items() if item["service_id"] == service_id)
     return list(dict.fromkeys(identifiers))
 
 
@@ -174,6 +180,7 @@ def _prompt_knowledge():
         for scenario in _SCENARIOS.values()
         if scenario["service_id"] in eligible_ids
     ]
+    projection["official_complaint_types"] = official_types.for_prompt(OFFICIAL_TYPES, [s["id"] for s in projection["services"]])
     return projection
 
 

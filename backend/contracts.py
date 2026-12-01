@@ -1,7 +1,7 @@
 """Bounded request and model-output contracts. No model-generated URLs."""
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
-from kb_routing import KNOWN_EVIDENCE_IDS
+from kb_routing import KNOWN_EVIDENCE_IDS, OFFICIAL_TYPES
 
 MAX_MESSAGE = 6000
 MAX_HISTORY = 10
@@ -43,6 +43,9 @@ class RoutingDecision(StrictModel):
         'enum': sorted(KNOWN_EVIDENCE_IDS),
         'description': 'Documented complaint-scenario or routing-rule ID only; service IDs are not evidence.',
     })]] = Field(default_factory=list, max_length=8)
+    # The type to pick on the authority's own form, from official_complaint_types; checked against the service.
+    complaint_type_id: Annotated[str, Field(max_length=128, json_schema_extra={'enum': sorted(OFFICIAL_TYPES) or ['']})] | None = Field(
+        default=None, description='Only with MATCHED: the official form type the complaint is, or null when none clearly fits.')
 
     @model_validator(mode='after')
     def consistent_decision(self):
@@ -50,6 +53,9 @@ class RoutingDecision(StrictModel):
             raise ValueError('A match requires a service, reason and KB evidence')
         if self.status != 'MATCHED' and self.service_id:
             raise ValueError('Only a match can contain a service ID')
+        if self.status != 'MATCHED' and self.complaint_type_id:
+            # A form type means nothing without a match; drop it rather than fail the user's whole answer.
+            self.complaint_type_id = None
         if self.status == 'NEEDS_CLARIFICATION' and not self.question.strip():
             raise ValueError('A clarification needs a question')
         if self.status == 'NOT_SUPPORTED' and not self.reason.strip():

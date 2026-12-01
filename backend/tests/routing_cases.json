@@ -1,0 +1,348 @@
+{
+ "_note": "Synthetic complaints written by the team (no real people). 'accept' lists every outcome that is right; the first is the best one. Service ids, NEEDS_CLARIFICATION or NOT_SUPPORTED.",
+ "cases": [
+  {
+   "id": "media.influencer_ad_no_licence",
+   "group": "media",
+   "message": "مشهور في سناب شات يعلن عن منتجات تجميل كل يوم وما يكتب إنه إعلان، وما عنده رخصة موثوق.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.tiktok_indecent",
+   "group": "media",
+   "message": "فيه حساب في تيك توك ينزل مقاطع فيها ألفاظ وصور خادشة للحياء ويتابعه أطفال كثير.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.youtube_fake_news",
+   "group": "media",
+   "message": "قناة يوتيوب تنشر أخبار كاذبة عن قرارات حكومية وتنسبها لمصادر رسمية، والناس تصدقها.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.x_tribal_hate",
+   "group": "media",
+   "message": "حساب في تويتر يكتب تغريدات تسب قبيلة كاملة ويثير العنصرية بين الناس.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.vape_promo",
+   "group": "media",
+   "message": "مشهورة في انستقرام تروّج للسجائر الإلكترونية والشيشة في ستوريات يوميًا.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.tv_unsuitable_prime_time",
+   "group": "media",
+   "message": "قناة تلفزيونية عرضت مشاهد عنف قوية وقت الذروة بدون أي تنبيه، وكان عيالي يشوفون.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.series_no_age_rating",
+   "group": "media",
+   "message": "منصة بث تعرض مسلسل فيه مشاهد غير لائقة وحاطته مناسب لكل الأعمار.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.sports_fanaticism",
+   "group": "media",
+   "message": "محلل في برنامج رياضي على قناة فضائية يسب نادي وجمهوره ويحرض عليهم بعد المباراة.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.news_site_unlicensed",
+   "group": "media",
+   "message": "موقع إخباري إلكتروني يشتغل من السعودية وينشر أخبار يومية وهو ما عنده ترخيص من الجهة المختصة.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.pirate_receivers",
+   "group": "media",
+   "message": "محل في الحي يبيع أجهزة استقبال وريسيفرات فيها قنوات مقرصنة واشتراكات مسروقة.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.books_without_clearance",
+   "group": "media",
+   "message": "مكتبة تبيع كتب ومطبوعات ممنوعة ما عليها فسح.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.fm_unlicensed",
+   "group": "media",
+   "message": "فيه إذاعة FM تبث في منطقتنا وأتوقع إنها بدون ترخيص لأنها ما تذكر أي جهة.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.copyright_series",
+   "group": "media",
+   "message": "حساب ينشر حلقات مسلسل حصري كاملة على تليجرام بدون حقوق.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.foreign_correspondent",
+   "group": "media",
+   "message": "مراسل لقناة أجنبية يصوّر تقارير في الرياض وما عنده اعتماد رسمي كمراسل.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.clinic_influencer_ad",
+   "group": "media",
+   "message": "مشهور يسوي إعلانات لعيادة تجميل ويعطي كود خصم، وحسابه ما فيه ما يدل إنه مرخّص للإعلان.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.privacy_video",
+   "group": "media",
+   "message": "شخص صوّرني في مكان عام بدون إذني ونشر الفيديو في سناب يستهزئ فيني.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.crypto_scam_ads",
+   "group": "media",
+   "message": "حساب في انستقرام يعلن عن تداول عملات رقمية ويعد بأرباح مضمونة، وواضح إنه نصب.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.vague_snap",
+   "group": "media",
+   "message": "أبي أبلغ عن حساب في سناب.",
+   "accept": [
+    "NEEDS_CLARIFICATION",
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "media.newspaper_defamation",
+   "group": "media",
+   "message": "صحيفة إلكترونية نشرت عني خبر غير صحيح فيه اسمي وشوّهت سمعتي.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.state_secrets",
+   "group": "media",
+   "message": "حساب ينشر صور وثائق حكومية سرية ومعلومات رسمية ما المفروض تطلع.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "other.restaurant",
+   "group": "outside",
+   "message": "أكلت في مطعم وطلع الأكل فاسد وتسممت.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.traffic_fine",
+   "group": "outside",
+   "message": "جتني مخالفة ساهر وأنا ما كنت في المدينة ذاك اليوم.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.telecom_balance",
+   "group": "outside",
+   "message": "شركة الاتصالات تخصم من رصيدي اشتراكات ما طلبتها.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.bank_deduction",
+   "group": "outside",
+   "message": "البنك خصم مبلغ من حسابي بدون علمي ورفضوا يرجعونه.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.extortion",
+   "group": "outside",
+   "message": "شخص يبتزني في الواتساب ويهددني ينشر صوري إذا ما حولت له فلوس.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "other.online_store",
+   "group": "outside",
+   "message": "طلبت من متجر إلكتروني وما وصلني الطلب ولا رجعوا فلوسي.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.shop_fake_discount",
+   "group": "outside",
+   "message": "محل ملابس كاتب على الواجهة خصم 50% وطلعت الأسعار نفسها قبل الخصم.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "other.noisy_neighbour",
+   "group": "outside",
+   "message": "جاري مشغل أغاني بصوت عالي كل ليلة لين الفجر.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "edu.private_fees",
+   "group": "covered",
+   "message": "المدرسة الأهلية رفعت الرسوم الدراسية علينا فجأة بنص السنة بدون إشعار.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "health.sehhaty_app",
+   "group": "covered",
+   "message": "تطبيق صحتي ما يفتح معي، يطلع خطأ كل ما أحاول أحجز موعد.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "hrsd.19911_rude",
+   "group": "covered",
+   "message": "اتصلت على 19911 والموظف كان أسلوبه سيئ وسكّر الخط في وجهي.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "invest.portal_login",
+   "group": "covered",
+   "message": "أنا مستثمر وموقع الاستثمار يعطيني خطأ تقني كل ما أحاول أدخل حسابي لخدمات المستثمرين.",
+   "accept": [
+    "svc.investment.service_contact",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "invest.bribery",
+   "group": "covered",
+   "message": "موظف في وزارة الاستثمار طلب مني مبلغ عشان يمشي معاملتي بسرعة.",
+   "accept": [
+    "svc.investment.integrity"
+   ]
+  },
+  {
+   "id": "media.gray.newspaper_fake_listing",
+   "group": "media",
+   "message": "جريدة نشرت إعلان شقق للبيع بأسعار وهمية، ولما اتصلت طلع الإعلان كذب.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.gray.shop_snap_fake_offer",
+   "group": "media",
+   "message": "محل عطور يعلن في سناب عن عروض وتخفيضات وهمية عشان يجذب الناس.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION",
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "media.gray.insult_on_x",
+   "group": "media",
+   "message": "واحد في تويتر يسبني ويشتمني في الردود كل يوم.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION",
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "media.gray.channel_broadcast_quality",
+   "group": "media",
+   "message": "اشتركت في قناة رياضية مشفرة والبث يتقطع كل مباراة والقناة ما تعوض.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.not.licence_question",
+   "group": "media-not",
+   "message": "كيف أطلع رخصة موثوق للإعلان في حسابي؟",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.not.objection",
+   "group": "media-not",
+   "message": "جتني مخالفة من هيئة الإعلام على إعلان نزلته وأبي أعترض عليها.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "media.not.printing_dispute",
+   "group": "media-not",
+   "message": "مطبعة أخذت فلوسي عشان تطبع كتابي وما سلمتني شي.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "media.not.portal_down",
+   "group": "media-not",
+   "message": "موقع هيئة تنظيم الإعلام ما يفتح معي من أمس.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  }
+ ]
+}

@@ -87,8 +87,13 @@ export function normalizeResult(payload, attachment = false) {
     // the attachment facts which only exist in routing.history[0].text.
     if (!isHistory(routing.history)) throw new ApiError(attachment ? 'attachmentHistory' : 'invalidResponse')
   }
+  // The type to pick on the authority's own form (from Wajhah's map of it); dropped if malformed.
+  const type = routing.complaint_type
+  const formType = routing.status === 'MATCHED' && type && typeof type.group === 'string' && typeof type.name === 'string' && type.group.trim() && type.name.trim()
+    ? { group: type.group.trim().slice(0, 80), name: type.name.trim().slice(0, 160) } : null
   return {
     ...routing,
+    complaint_type: formType,
     history: routing.status === 'NEEDS_CLARIFICATION' ? routing.history : [],
     attachmentAnalysis: attachment ? payload.attachment_analysis ?? null : null,
     conversation: normalizeConversation(payload?.conversation),

@@ -64,6 +64,13 @@ def model_response(value):
     return SimpleNamespace(text=value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
 
 
+
+def without_form_type(value):
+    """The decision as the older fixtures wrote it: complaint_type_id (added with the official form types) left out when empty."""
+    if isinstance(value, dict):
+        return {key: without_form_type(item) for key, item in value.items() if not (key == 'complaint_type_id' and item is None)}
+    return value
+
 class ScriptedModels:
     """Strict asynchronous SDK double: a call beyond the script is a test error."""
     def __init__(self, *responses):
@@ -432,7 +439,7 @@ class SdkWireContractTests(unittest.IsolatedAsyncioTestCase):
                 for schema, expected in zip(schemas, outputs):
                     with self.subTest(schema=schema.__name__):
                         result = await ai_gateway.generate(schema, 'Synthetic fixed policy.', 'Synthetic complaint.', 'wire_test')
-                        self.assertEqual(result.model_dump(), expected)
+                        self.assertEqual(without_form_type(result.model_dump()), expected)
                         generation_config = requests[-1]['generationConfig']
                         self.assertIn('responseJsonSchema', generation_config)
                         self.assertNotIn('responseSchema', generation_config)

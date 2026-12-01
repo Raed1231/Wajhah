@@ -40,14 +40,21 @@ def routing_schema(schema):
     return schema['$defs']['RoutingDecision'] if '$defs' in schema and 'RoutingDecision' in schema['$defs'] else schema
 
 
+
+def without_form_type(value):
+    """The decision as the older fixtures wrote it: complaint_type_id (added with the official form types) left out when empty."""
+    if isinstance(value, dict):
+        return {key: without_form_type(item) for key, item in value.items() if not (key == 'complaint_type_id' and item is None)}
+    return value
+
 class EvidenceProviderSchemaTests(unittest.IsolatedAsyncioTestCase):
     def assert_source_enum(self, schema):
         routing = routing_schema(schema)
         items = routing['properties']['evidence_ids']['items']
         self.assertEqual(items['enum'], sorted(kb.KNOWN_EVIDENCE_IDS))
-        self.assertEqual(len(items['enum']), 21)
+        self.assertEqual(len(items['enum']), 21 + len(kb.OFFICIAL_TYPES))
         self.assertTrue(set(items['enum']).isdisjoint(kb.SERVICES))
-        self.assertTrue(all(identifier.startswith(('scn.', 'rr.')) for identifier in items['enum']))
+        self.assertTrue(all(identifier.startswith(('scn.', 'rr.', 'otype.')) for identifier in items['enum']))
         self.assertEqual(items['type'], 'string')
         self.assertEqual(items['maxLength'], 128)
         self.assertEqual(routing['properties']['evidence_ids']['maxItems'], 8)
@@ -79,7 +86,7 @@ class EvidenceProviderSchemaTests(unittest.IsolatedAsyncioTestCase):
                 for model, expected in zip((RoutingDecision, AttachmentDecision), outputs):
                     with self.subTest(schema=model.__name__):
                         result = await ai_gateway.generate(model, 'Synthetic fixed policy.', 'Synthetic complaint.', 'offline_enum_wire')
-                        self.assertEqual(result.model_dump(), expected)
+                        self.assertEqual(without_form_type(result.model_dump()), expected)
             self.assertEqual(len(requests), 2)
         finally:
             await sdk.aio.aclose()
@@ -88,7 +95,7 @@ class EvidenceProviderSchemaTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_provider_enum_does_not_sanitize_or_replace_independent_local_guard(self):
         decision = RoutingDecision.model_validate(deepcopy(CAPTURED_L10_DECISION))
-        self.assertEqual(decision.model_dump(), CAPTURED_L10_DECISION)
+        self.assertEqual(without_form_type(decision.model_dump()), CAPTURED_L10_DECISION)
         self.assertNotIn(decision.evidence_ids[0], kb.KNOWN_EVIDENCE_IDS)
 
 

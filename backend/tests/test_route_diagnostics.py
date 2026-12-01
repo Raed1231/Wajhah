@@ -104,7 +104,7 @@ class KnowledgeRouteDiagnosticTests(unittest.TestCase):
 
     def test_known_evidence_is_immutable_exact_source_union(self):
         self.assertIsInstance(kb.KNOWN_EVIDENCE_IDS, frozenset)
-        self.assertEqual(kb.KNOWN_EVIDENCE_IDS, frozenset(kb._SCENARIOS) | frozenset(kb._RULES))
+        self.assertEqual(kb.KNOWN_EVIDENCE_IDS, frozenset(kb._SCENARIOS) | frozenset(kb._RULES) | frozenset(kb.OFFICIAL_TYPES))
         self.assertNotIn(PRIVATE, kb.KNOWN_EVIDENCE_IDS)
 
     def test_success_returns_identical_source_objects_and_preserves_knowledge(self):
@@ -198,7 +198,7 @@ class RouteDiagnosticIntegrationTests(unittest.TestCase):
         reference = ConversationRef.model_validate(payload.pop('conversation'))
         self.assertEqual(reference.turn_count, 0)
         self.assertTrue(reference.token)
-        self.assertEqual(payload, {'status': 'MATCHED', 'service_id': SERVICE, 'service_name': service['name_ar'], 'authority': authority['name_ar'], 'official_url': channel['url'], 'link_verification': channel.get('verification_state'), 'reason': MATCH['reason']})
+        self.assertEqual(payload, {'status': 'MATCHED', 'service_id': SERVICE, 'service_name': service['name_ar'], 'authority': authority['name_ar'], 'official_url': channel['url'], 'link_verification': channel.get('verification_state'), 'reason': MATCH['reason'], 'complaint_type': None})
         event = self.event(logs, 'route_validated')
         self.assertEqual(event['request_id'], response.headers['x-request-id'])
         for private in (PRIVATE, SERVICE, MATCH['reason'], *MATCH['evidence_ids']):
@@ -207,3 +207,43 @@ class RouteDiagnosticIntegrationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class OfficialFormTypeTests(RouteDiagnosticIntegrationTests):
+    """The media authority's own form types (authority_maps/svc.media.report.json) as routing evidence."""
+    MEDIA = 'svc.media.report'
+    FANATICISM = next(type_id for type_id, item in kb.OFFICIAL_TYPES.items() if item['name'] == 'التعصب الرياضي')
+
+    def test_every_type_on_the_form_is_evidence_for_its_own_service_only(self):
+        media = [type_id for type_id, item in kb.OFFICIAL_TYPES.items() if item['service_id'] == self.MEDIA]
+        self.assertEqual(len(media), 36)
+        self.assertTrue(set(media) <= set(kb.evidence_ids_for(self.MEDIA)))
+        self.assertTrue(set(media).isdisjoint(kb.evidence_ids_for(SERVICE)))
+        groups = {group['name'] for entry in kb.PROMPT_KNOWLEDGE['official_complaint_types'] if entry['service_id'] == self.MEDIA for group in entry['groups']}
+        self.assertEqual(groups, {'المحتوى', 'التراخيص', 'البث', 'العاملون في قطاع الإعلام'})
+
+    def test_a_match_on_a_form_type_names_the_type_to_pick(self):
+        self.output = {**MATCH, 'service_id': self.MEDIA, 'evidence_ids': [self.FANATICISM], 'complaint_type_id': self.FANATICISM}
+        payload = self.call().json()
+        self.assertEqual(payload['service_id'], self.MEDIA)
+        self.assertEqual(payload['complaint_type'], {'group': 'المحتوى', 'name': 'التعصب الرياضي'})
+
+    def test_a_form_type_never_stands_for_another_service(self):
+        # Evidence from the media form cannot route to the education service.
+        self.output = {**MATCH, 'evidence_ids': [self.FANATICISM]}
+        self.assertEqual(self.call().status_code, 502)
+        # A media type named on an education route is dropped; the route stands on its own evidence.
+        self.output = {**MATCH, 'complaint_type_id': self.FANATICISM}
+        payload = self.call().json()
+        self.assertEqual(payload['service_id'], SERVICE)
+        self.assertIsNone(payload['complaint_type'])
+
+    def test_only_a_match_names_a_form_type(self):
+        # Live (1 Dec): the model named a type on a non-match and the user got an error; the type is dropped instead.
+        from contracts import RoutingDecision
+        decision = RoutingDecision.model_validate({'status': 'NOT_SUPPORTED', 'reason': 'x', 'complaint_type_id': self.FANATICISM})
+        self.assertIsNone(decision.complaint_type_id)
+        self.output = {'status': 'NOT_SUPPORTED', 'reason': 'x', 'complaint_type_id': self.FANATICISM}
+        response = self.call()
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('complaint_type', response.json())
