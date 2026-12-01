@@ -63,3 +63,6 @@ html[dir='ltr'] { font-family: 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, Ar
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+:root { --brand: #0B5D57; --on-brand: #FFFFFF; --accent: #F2C14E; --on-accent: #15171A; }
+:root[data-theme='dark'] { --brand: #123B37; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --brand: #123B37; } }

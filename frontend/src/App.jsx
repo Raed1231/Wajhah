@@ -97,6 +97,14 @@ function BrandMark() {
   return <svg className="brand-mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--primary)" /><path d="M12 27 L20 11 L28 27 L20 22.5 Z" fill="var(--on-primary)" /></svg>
 }
 
+// Pages by address: #/ (home and the complaint journey), #/authority/<service>, #/extension.
+function readRoute() {
+  const [name, id] = (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#\/?/, '').split('/')
+  if (name === 'authority' && id) return { name: 'authority', id: decodeURIComponent(id) }
+  if (name === 'extension') return { name: 'extension' }
+  return { name: 'home' }
+}
+
 const THEMES = ['', 'light', 'dark']
 function initialTheme() {
   try { const saved = localStorage.getItem('wajhah-theme') || ''; return THEMES.includes(saved) ? saved : '' } catch { return '' }
@@ -109,6 +117,8 @@ function initialLanguage() {
 function App() {
   const [language, setLanguage] = useState(initialLanguage)
   const [theme, setTheme] = useState(initialTheme)
+  const [route, setRoute] = useState(readRoute)
+  const [resultTab, setResultTab] = useState('prepare')
   const [draftText, setDraftText] = useState('')
   const [languageRevision, setLanguageRevision] = useState(0)
   const [message, setMessage] = useState('')
@@ -149,7 +159,6 @@ function App() {
   const t = translations[language]
   const isFollowup = result?.status === 'NEEDS_CLARIFICATION'
   const finished = Boolean(result && !isFollowup)
-  const currentStep = result ? result.status === 'MATCHED' ? 2 : 1 : 0
   const currentFileError = errors.file || fileError(file)
   const canRetry = errorRetryable || noticeCode === 'timeout'
   const busy = pending || followupPending || draftPending
@@ -161,6 +170,12 @@ function App() {
     document.title = `${t.brand} | ${t.brandNote}`
     try { localStorage.setItem('wajhah-language', language) } catch { /* Storage may be disabled. */ }
   }, [language, t.brand, t.brandNote])
+
+  useEffect(() => {
+    const follow = () => { setRoute(readRoute()); window.scrollTo(0, 0) }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
 
   useEffect(() => {
     // Day, night, or the device's setting (the default).
@@ -365,51 +380,100 @@ function App() {
     </section>
   const historyPanel = transcript.length > 0 && <details className="history-panel"><summary>{t.history}<span>{transcript.length / 2}</span></summary><ol>{transcript.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong>{entry.text && <p dir="auto">{entry.text}</p>}{entry.status && entry.status !== 'NEEDS_CLARIFICATION' && <span className="transcript-status">{statusText[entry.status]}</span>}{entry.filename && <small>{t.fileAttached}: <bdi>{entry.filename}</bdi></small>}</li>)}</ol></details>
   const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} draftText={draftText} />
+  const followupCard = result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
+    <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>
+    {followupTrimmed && <p className="small-copy muted">{t.recentMessages}</p>}
+    {followupMessages.length > 0 && <ol ref={followupLogRef} className="followup-messages" aria-label={t.history} tabIndex={0}>{followupMessages.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong><p dir="auto">{entry.text}</p></li>)}</ol>}
+    <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{followupPending ? t[progressPhase] : followupMessages.at(-1)?.text}</div>
+    <form onSubmit={submitFollowup} noValidate aria-busy={followupPending}>
+      <label htmlFor="followup-message" className="field-label">{t.conversationLabel}</label>
+      <textarea id="followup-message" ref={followupRef} value={followupDraft} onChange={(event) => { setFollowupDraft(event.target.value); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice('') }} dir="auto" rows={3} maxLength={MAX_MESSAGE_LENGTH} placeholder={t.conversationPlaceholder} disabled={busy} required aria-invalid={Boolean(followupError)} aria-describedby={`followup-help followup-privacy${followupError ? ' followup-error' : ''}`} />
+      {followupError && <p className="field-error" id="followup-error" role="alert">{t[followupError] || t.requestFailed}</p>}
+      {followupNotice && <p className="notice" role="status">{t[followupNotice]}</p>}
+      {followupPending && <p className="followup-wait" aria-hidden="true">{t[progressPhase]}</p>}
+      <div className="followup-actions"><button className="button primary" type="submit" disabled={busy}>{followupPending ? <><span className="spinner" />{t.conversationLoading}</> : followupRetryable || followupNotice === 'timeout' ? t.retrySubmission : t.conversationSend}</button>{followupPending ? <button type="button" className="text-button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button> : <button type="button" className="text-button" onClick={reset} disabled={busy}>{t.startNew}</button>}</div>
+      <p className="followup-privacy" id="followup-privacy">{t.conversationPrivacy}</p>
+    </form>
+  </section>
+  const analysisPanel = analysis && <details className="analysis-panel"><summary>{t.analysis}</summary>{[['summary', t.summary], ['extracted_facts', t.facts], ['missing_information', t.missing], ['unreadable_content', t.unreadable]].map(([key, label]) => analysis[key] ? <div className="analysis-item" key={key}><h3>{label}</h3><AnalysisValue value={analysis[key]} /></div> : null)}</details>
+  const connectionBar = health === 'offline' && <div className="connection-bar"><p><span className="connection-dot offline" /><span role="status">{t.healthOffline}</span><button className="text-button" type="button" onClick={() => { setHealth('checking'); setHealthAttempt((value) => value + 1) }}>{t.retry}</button></p><p className="connection-help">{t.offlineHelp}</p></div>
+  const authorityIds = Object.keys(t.authorities)
+  const onBrand = !accountOpen && route.name === 'home' && (!result || finished)
+  const goHome = () => { if (route.name !== 'home') window.location.hash = '#/'; setAccountOpen(false) }
+
+  let page
+  if (accountOpen) {
+    page = <div className="page-width"><Account language={language} t={t} session={session} onSession={updateSession} onClose={() => setAccountOpen(false)} /></div>
+  } else if (route.name === 'authority') {
+    const [name, covers] = t.authorities[route.id] || []
+    page = <div className="page-width narrow page-pad">{name ? <>
+      <a className="text-button" href="#/">{t.home}</a>
+      <h1 className="display page-title">{name}</h1>
+      <p className="lead-copy">{covers}</p>
+      <a className="button primary" href="#/" onClick={() => requestAnimationFrame(() => inputRef.current?.focus())}>{t.authorityStart}</a>
+      <ServiceGuidance serviceId={route.id} language={language} revision={0} t={t} />
+      <p className="quiet-note">{t.authorityNote}</p>
+    </> : <p className="lead-copy">{t.notFound}</p>}</div>
+  } else if (route.name === 'extension') {
+    page = <div className="page-width narrow page-pad">
+      <h1 className="display page-title">{t.extTitle}</h1>
+      <p className="lead-copy">{t.extLead}</p>
+      <ol className="ext-steps">{t.extSteps.map((step) => <li key={step}>{step}</li>)}</ol>
+      <div className="do-dont"><div className="do"><h2>{t.doTitle}</h2><p>{t.doList}</p></div><div className="dont"><h2>{t.dontTitle}</h2><p>{t.dontList}</p></div></div>
+      <p className="quiet-note">{t.extRequests}</p>
+    </div>
+  } else if (!result) {
+    // Home: the action first (the complaint box is in the hero), then what happens next, honesty, coverage.
+    page = <>
+      <section className="hero"><div className="page-width hero-inner">
+        <div className="hero-copy"><h1 id="page-title" className="display hero-title">{t.heroTitle[0]}<br />{t.heroTitle[1]}<br /><span className="accent">{t.heroTitle[2]}</span></h1><p className="hero-lead">{t.heroLead}</p></div>
+        <div className="hero-card">{formCard}
+          {!pending && <div className="examples"><span>{t.examplesLabel}</span><div className="example-chips">{t.examples.map((example) => <button key={example.label} type="button" className="chip" onClick={() => { setMessage(example.text); setErrors((previous) => ({ ...previous, message: '' })); requestAnimationFrame(() => inputRef.current?.focus()) }}>{example.label}</button>)}</div></div>}
+          {pending && resultCard}
+        </div>
+      </div></section>
+      {!pending && <>
+        <section className="page-width product"><div className="product-copy"><h2 className="display">{t.productTitle[0]}<br />{t.productTitle[1]}</h2>
+          <ol className="product-steps">{t.productSteps.map(([bold, rest], index) => <li key={bold}><span className="display how-number">{(index + 1).toLocaleString(language)}</span><span><strong>{bold}</strong> {rest}</span></li>)}</ol>
+          <a className="button secondary" href="#/extension">{t.aboutExtension}</a></div>
+          <div className="product-shot" aria-hidden="true"><div className="shot-site"><span className="shot-label">{language === 'ar' ? 'موقع الجهة' : 'Authority site'}</span><span className="shot-line" /><div className="shot-card"><strong>{language === 'ar' ? 'بلاغ إعلامي' : 'Media report'}</strong><span className="shot-button">{language === 'ar' ? 'تقديم طلب' : 'Apply'}</span></div><span className="shot-line short" /></div>
+            <div className="shot-panel"><strong className="shot-brand">{t.brand}</strong><div className="shot-now"><span>{language === 'ar' ? 'الحين' : 'Now'}</span><strong>{language === 'ar' ? 'اضغط «تقديم طلب» في «بلاغ إعلامي»' : 'Press «Apply» on «Media report»'}</strong></div></div></div>
+        </section>
+        <section className="page-width do-dont"><div className="do"><h2 className="display">{t.doTitle}</h2><p>{t.doList}</p></div><div className="dont"><h2 className="display">{t.dontTitle}</h2><p>{t.dontList}</p></div></section>
+        <section className="page-width covered-block"><h2 className="display">{t.coveredTitle}</h2><div className="example-chips">{authorityIds.map((id) => <a key={id} className="chip big" href={`#/authority/${encodeURIComponent(id)}`}>{t.authorities[id][0]}</a>)}</div><p className="muted small-copy">{t.coveredHint}</p></section>
+        {historyPanel && <div className="page-width">{historyPanel}</div>}
+      </>}
+    </>
+  } else if (isFollowup) {
+    // One question, on a screen of its own.
+    page = <div className="page-width narrow page-pad journey">
+      <p className="kicker">{t.clarifyKicker} · {t.stepOf(2, 3)}</p>
+      {formCard}
+      {historyPanel}
+      {connectionBar}
+    </div>
+  } else {
+    // The destination leads; what to prepare, the tidied text and questions are tabs, all kept mounted.
+    const tabs = matchedServiceId ? [['prepare', t.tabPrepare], ['draft', t.tabDraft], ['ask', t.tabAsk]] : [['draft', t.tabDraft], ['ask', t.tabAsk]]
+    const activeTab = tabs.some(([key]) => key === resultTab) ? resultTab : tabs[0][0]
+    page = <>
+      <section className="result-hero"><div className="page-width">{resultCard}</div></section>
+      <div className="page-width result-body">
+        {conversation && <div className="result-tabs" role="tablist">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={activeTab === key} aria-controls={`panel-${key}`} className={activeTab === key ? 'on' : ''} onClick={() => setResultTab(key)}>{label}</button>)}</div>}
+        {matchedServiceId && <div role="tabpanel" id="panel-prepare" aria-labelledby="tab-prepare" hidden={activeTab !== 'prepare'}><ServiceGuidance serviceId={matchedServiceId} language={language} revision={serviceRevision} t={t} /></div>}
+        {conversation && <div role="tabpanel" id="panel-draft" aria-labelledby="tab-draft" hidden={activeTab !== 'draft'}><ComplaintDraft onDraftChange={setDraftText} serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} /></div>}
+        <div role="tabpanel" id="panel-ask" aria-labelledby="tab-ask" hidden={Boolean(conversation) && activeTab !== 'ask'} className="ask-panel">{formCard}{followupCard}{historyPanel}{analysisPanel}</div>
+        {connectionBar}
+        {language === 'en' && <p className="original-language">{t.originalLanguage}</p>}
+      </div>
+    </>
+  }
+
   return <div className="app-shell">
     <a className="skip-link" href="#complaint">{t.skip}</a>
-    <header className="site-header"><div className="page-width header-inner"><a className="brand" href="#" aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span><span className="brand-note">{t.brandNote}</span></a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button theme-button" type="button" onClick={() => setTheme((current) => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length])} aria-label={`${t.themeLabel}: ${theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}`}><Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'contrast'} size={16} /><span>{theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}</span></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
-    <main className="page-width">
-      {accountOpen ? <Account language={language} t={t} session={session} onSession={updateSession} onClose={() => setAccountOpen(false)} /> : <>
-      <section className={`intro ${result ? 'is-compact' : ''}`} aria-labelledby="page-title"><h1 id="page-title">{t.title}</h1>{!result && <p className="intro-copy"><strong>{t.titleAccent}</strong> {t.intro}</p>}</section>
-      {result && <ol className="steps" aria-label={language === 'ar' ? 'خطوات التوجيه' : 'Routing steps'}>{t.steps.map((step, index) => <li key={index} className={index < currentStep ? 'done' : currentStep === index ? 'active' : ''} aria-current={currentStep === index ? 'step' : undefined}><span className="step-number">{index + 1}</span><span>{step}</span></li>)}</ol>}
-      <div className={`workspace ${finished ? 'is-finished' : ''} ${!result ? 'is-start' : ''}`}>
-        <div className="main-column">
-          {!finished && formCard}
-          {!result && !pending && <div className="examples"><span>{t.examplesLabel}</span><div className="example-chips">{t.examples.map((example) => <button key={example.label} type="button" className="chip" onClick={() => { setMessage(example.text); setErrors((previous) => ({ ...previous, message: '' })); requestAnimationFrame(() => inputRef.current?.focus()) }}>{example.label}</button>)}</div></div>}
-          {!result && pending && resultCard}
-          {!result && !pending && <section className="how" aria-labelledby="how-heading"><h2 id="how-heading">{t.howTitle}</h2><ol>{t.howSteps.map((step, index) => <li key={index}><span className="how-number">{(index + 1).toLocaleString(language)}</span><span>{step}</span></li>)}</ol>
-            <h2>{t.coveredTitle}</h2><p className="covered">{t.coveredList}</p></section>}
-          {!finished && historyPanel}
-          {finished && resultCard}
-          {result && conversation && <ComplaintDraft onDraftChange={setDraftText} serviceId={matchedServiceId || null} serviceName={result.service_name || t.draftNoDestination} language={language} languageRevision={languageRevision} revision={serviceRevision} busy={busy} pending={draftPending} processingMessage={t[progressPhase]} onGenerate={createDraft} t={t} />}
-          {matchedServiceId && <ServiceGuidance serviceId={matchedServiceId} language={language} revision={serviceRevision} t={t} />}
-        </div>
-        <aside className="side-column">
-          {!finished && result && resultCard}
-          {finished && formCard}
-          {result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
-            <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>
-            {followupTrimmed && <p className="small-copy muted">{t.recentMessages}</p>}
-            {followupMessages.length > 0 && <ol ref={followupLogRef} className="followup-messages" aria-label={t.history} tabIndex={0}>{followupMessages.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong><p dir="auto">{entry.text}</p></li>)}</ol>}
-            <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{followupPending ? t[progressPhase] : followupMessages.at(-1)?.text}</div>
-            <form onSubmit={submitFollowup} noValidate aria-busy={followupPending}>
-              <label htmlFor="followup-message" className="field-label">{t.conversationLabel}</label>
-              <textarea id="followup-message" ref={followupRef} value={followupDraft} onChange={(event) => { setFollowupDraft(event.target.value); setFollowupError(''); setFollowupRetryable(false); setFollowupNotice('') }} dir="auto" rows={3} maxLength={MAX_MESSAGE_LENGTH} placeholder={t.conversationPlaceholder} disabled={busy} required aria-invalid={Boolean(followupError)} aria-describedby={`followup-help followup-privacy${followupError ? ' followup-error' : ''}`} />
-              {followupError && <p className="field-error" id="followup-error" role="alert">{t[followupError] || t.requestFailed}</p>}
-              {followupNotice && <p className="notice" role="status">{t[followupNotice]}</p>}
-              {followupPending && <p className="followup-wait" aria-hidden="true">{t[progressPhase]}</p>}
-              <div className="followup-actions"><button className="button primary" type="submit" disabled={busy}>{followupPending ? <><span className="spinner" />{t.conversationLoading}</> : followupRetryable || followupNotice === 'timeout' ? t.retrySubmission : t.conversationSend}</button>{followupPending ? <button type="button" className="text-button" onClick={() => controllerRef.current?.abort('user')}>{t.cancel}</button> : <button type="button" className="text-button" onClick={reset} disabled={busy}>{t.startNew}</button>}</div>
-              <p className="followup-privacy" id="followup-privacy">{t.conversationPrivacy}</p>
-            </form>
-          </section>}
-          {finished && historyPanel}
-          {analysis && <details className="analysis-panel"><summary>{t.analysis}</summary>{[['summary', t.summary], ['extracted_facts', t.facts], ['missing_information', t.missing], ['unreadable_content', t.unreadable]].map(([key, label]) => analysis[key] ? <div className="analysis-item" key={key}><h3>{label}</h3><AnalysisValue value={analysis[key]} /></div> : null)}</details>}
-          {health === 'offline' && <div className="connection-bar"><p><span className="connection-dot offline" /><span role="status">{t.healthOffline}</span><button className="text-button" type="button" onClick={() => { setHealth('checking'); setHealthAttempt((value) => value + 1) }}>{t.retry}</button></p><p className="connection-help">{t.offlineHelp}</p></div>}
-          {result && language === 'en' && <p className="original-language">{t.originalLanguage}</p>}
-        </aside>
-      </div>
-      </>}
-    </main><footer className="site-footer"><div className="page-width footer-inner"><span>{t.footer}</span><span>{t.footerNote}</span>{transcript.length > 0 && !finished && <button className="text-button" type="button" onClick={reset} disabled={busy}>{t.newComplaint}</button>}</div></footer>
+    <header className={`site-header ${onBrand ? 'is-brand' : ''}`}><div className="page-width header-inner"><a className="brand" href="#/" onClick={goHome} aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span>{result && !finished && <span className="brand-note">{t.stepOf(2, 3)}</span>}</a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button theme-button" type="button" onClick={() => setTheme((current) => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length])} aria-label={`${t.themeLabel}: ${theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}`}><Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'contrast'} size={16} /><span>{theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}</span></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
+    <main>{page}</main>
+    <footer className="site-footer"><div className="page-width footer-inner"><span>{t.footer}</span><a href="#/extension">{t.extTitle}</a>{transcript.length > 0 && <button className="text-button" type="button" onClick={() => { reset(); goHome() }} disabled={busy}>{t.newComplaint}</button>}</div></footer>
   </div>
 }
 
