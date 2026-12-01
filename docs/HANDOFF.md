@@ -417,3 +417,17 @@ check above (code) → the user submits by hand (the extension never submits).
   number can be kept on the device («طلباتك», deletable).
 - Not done from the canvas: Readex Pro for headings (not bundled; Plex 600 is used), a reminder notification for
   requests (would need the notifications/alarms permissions).
+
+### The new structure (branch `redesign`, 1 Dec)
+
+The owner asked for a structural change, not colours. Designs on the canvas page «الهيكل الجديد».
+- **Panel:** a brand header (service, authority, «طلباتي», settings, three steps) and three tabs. «الحين» shows one thing:
+  the next press, a sign-in, a wrong form, or on the form (1) what Wajhah can fill, listed with values and untickable,
+  filled in one press with «تراجع» (`wajhah:clear` in content.js: text fields and lists with an empty first choice
+  only), (2) the user's own required fields one at a time, moving on when the user types (`wajhah:typed`: no values,
+  local re-read, no AI; a refresh overtaken by a newer reading is dropped), (3) the review: what Wajhah wrote, what is
+  left, «التقديم بيدك», the request number. «الخانات» lists every field; «اسأل» keeps the conversation.
+- Fill memory is per page signature (sections of one address each start fresh); a fresh reading always wins over it.
+- **Site:** pages by hash: home (hero with the complaint box, what happens next, do / never do, authorities), the
+  clarifying question on its own, the result in a brand band with tabs (prepare · tidied text · ask; all kept mounted),
+  `#/authority/<service>` (uses the service guidance) and `#/extension`.

@@ -762,6 +762,9 @@ def main():
             first = json.loads(tab_requests[0].post_data)['page']
             check('tabbed form: the open tab is marked as the current section', any(t['text'] == 'بيانات أولية — القسم الحالي' for t in first['targets']), str([t['text'] for t in first['targets']]))
             check('tabbed form: the next step names the next tab', 'التصنيف' in tab_guide.inner_text('.next'), tab_guide.inner_text('.next'))
+            if tab_guide.query_selector('#reviewButton'):
+                tab_guide.click('#reviewButton')  # the first section ends on its review
+                tab_guide.wait_for_selector('#review', timeout=5000)
             tabs_page.click('a[href="#classification"]')
             for _ in range(100):
                 if len(tab_requests) >= 2 and 'تفاصيل البلاغ' in tab_guide.inner_text('#result'):
@@ -771,6 +774,8 @@ def main():
             check('tabbed form: switching a tab (classes only) is noticed and re-read on its own', len(tab_requests) == 2, str(len(tab_requests)))
             check('tabbed form: the new tab\'s fields are read, the hidden ones are not', [f['label'] for f in second['fields']] == ['التصنيف الرئيسي'], str([f['label'] for f in second['fields']]))
             check('tabbed form: then the guide moves on to the following tab', 'تفاصيل البلاغ' in tab_guide.inner_text('.next'), tab_guide.inner_text('.next') if tab_guide.query_selector('.next') else '')
+            check('tabbed form: the next section starts with its own list to fill, not the last section\'s review',
+                  tab_guide.query_selector('.fill-all') is not None and tab_guide.query_selector('#review') is None, tab_guide.inner_text('#result')[:300])
             # Form.io upload boxes have no <input type=file> until "تصفح" is pressed; they are still fields.
             tabs_page.click('a[href="#files"]')
             files_page = None

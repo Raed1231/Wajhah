@@ -454,8 +454,10 @@ function signInCard(text) {
 // What the panel remembers about filling this page: what Wajhah filled (for «تراجع»), what the user unticked or
 // skipped, and whether the review is open. Forgotten when the page changes.
 let fillMemory = { url: '', filledByUs: new Set(), undo: [], dismissed: new Set(), skipped: new Set(), autoDone: false, reviewing: false };
-function rememberFor(url) {
-  if (fillMemory.url !== url) fillMemory = { url, filledByUs: new Set(), undo: [], dismissed: new Set(), skipped: new Set(), autoDone: false, reviewing: false };
+// Kept per page *and* set of fields: a form split into tabs keeps one address (e.gmedia.gov.sa has five sections),
+// and each section starts with its own list to fill, not with the review the last section ended on.
+function rememberFor(key) {
+  if (fillMemory.url !== key) fillMemory = { url: key, filledByUs: new Set(), undo: [], dismissed: new Set(), skipped: new Set(), autoDone: false, reviewing: false };
 }
 
 // A fresh reading wins: a field Wajhah filled that the page now shows empty (the user cleared it, or the page was
@@ -476,7 +478,8 @@ function isFilledNow(snapshot, ref) {
 function reviewSection(snapshot, advice) {
   const box = el('section', { id: 'review', class: 'review' });
   const fields = new Map(snapshot.fields.map((f) => [f.ref, f]));
-  box.append(el('h2', {}, 'قبل ما تقدّم'));
+  box.append(el('h2', {}, 'قبل ما تقدّم'),
+    el('button', { type: 'button', class: 'link', id: 'backToFill', onclick: () => { fillMemory.reviewing = false; fillMemory.skipped.clear(); renderNow(lastData, lastSnapshot); } }, 'ارجع للتعبئة'));
   const ours = advice.filter((item) => fillMemory.filledByUs.has(item.ref) && item.suggested_value);
   if (ours.length) {
     const list = el('ul', { class: 'answers' });
@@ -752,7 +755,7 @@ async function showHeader() {
 
 function render(data, snapshot, question) {
   lastData = data;
-  rememberFor(snapshot.url);
+  rememberFor(signature(snapshot));
   reconcile(snapshot);
   if (question && data.answer) appendChat(question, data.answer);
   renderNow(data, snapshot);
