@@ -442,7 +442,11 @@ def target_service(service_id: str | None, form_type=None) -> dict:
     if place:
         # A routed type inside a wide service (HRSD): name the service on the page and the type under it.
         return {'name': place[-1], 'where': f"ضمن الشكاوى > {' > '.join(place[:-1])}: {form_type.name}"[:400]}
-    return {'name': service.get('name_ar') or '', 'where': (service.get('scope_description') or '')[:400]}
+    found = {'name': service.get('name_ar') or '', 'where': (service.get('scope_description') or '')[:400]}
+    if form_type is not None and getattr(form_type, 'name', ''):
+        # The type to pick on this service's own form (media: «المحتوى»: «عرض محتوى مخالف …»).
+        found['type'] = f'{form_type.group}: {form_type.name}'[:300] if form_type.group else form_type.name[:300]
+    return found
 
 
 def service_path(service_id: str | None, form_type=None) -> list[str]:
@@ -584,6 +588,38 @@ def check_destination(result: dict, snapshot: PageSnapshot, service_id: str | No
             'next_step': f'ارجع واتبع الطريق إلى «{name}».', 'warnings': [note, *result.get('warnings', [])][:4]}
 
 
+CHOICE_KINDS = frozenset({'select', 'radio', 'other'})
+ROUTED_TYPE_NOTE = {'ar': 'هذا نوع الشكوى اللي حددته وجهة لشكواك، بنفس اسمه في النموذج. غيّره إذا شفت غيره أنسب.',
+                    'en': 'This is the complaint type Wajhah routed your complaint to, as the form names it. Change it if another fits better.'}
+
+
+def pick_routed_type(result: dict, snapshot: PageSnapshot, form_type, language: str = 'ar') -> dict:
+    """On the routed form, a list that holds the routed type (or its group) word for word gets that choice, decided
+    here from Wajhah's own routing rather than left to the model. Only an empty list, never one about the person, and
+    only a choice the page itself offers; the user still presses «عبّئ» and can change it."""
+    if form_type is None or result.get('page_type') != 'TARGET_FORM':
+        return result
+    # The type itself, or its group as a category list (media: «المحتوى»). HRSD's «sector ← service» group is the
+    # way to the form (pressed on earlier pages), so its parts are never matched against a list here.
+    group = form_type.group if form_type.group and '←' not in form_type.group else ''
+    wanted = [name for name in dict.fromkeys([_normalise(form_type.name), _normalise(group)]) if name]
+    picks = {}
+    for field in snapshot.fields:
+        if field.kind not in CHOICE_KINDS or field.filled or not field.options or PERSONAL_LABEL.search(field.label):
+            continue
+        options = {_normalise(option): option for option in field.options if not PLACEHOLDER_OPTION.match(option)}
+        match = next((options[name] for name in wanted if name in options), None)
+        if match:
+            picks[field.ref] = match
+    if not picks:
+        return result
+    note = ROUTED_TYPE_NOTE.get(language, ROUTED_TYPE_NOTE['ar'])
+    advice = [item for item in result.get('advice', []) if item['ref'] not in picks]
+    advice += [{'ref': ref, 'action': 'CHOOSE', 'suggested_value': value, 'note': note} for ref, value in picks.items()]
+    order = {field.ref: index for index, field in enumerate(snapshot.fields)}
+    return {**result, 'advice': sorted(advice, key=lambda item: order.get(item['ref'], len(order)))}
+
+
 @router.post('/page-guide')
 async def page_guide(request: GuideRequest):
     answer = await generate(GuideAnswer, INSTRUCTIONS, _model_payload(request), 'ai_page_guide')
@@ -592,6 +628,7 @@ async def page_guide(request: GuideRequest):
                       language=request.language)
     result = follow_known_route(result, request.page, observations.presses_here(request.page.url, request.service_id or ''))
     result = point_at_service(result, request.page, request.service_id, request.form_type)
+    result = pick_routed_type(result, request.page, request.form_type, request.language)
     result = check_destination(result, request.page, request.service_id, request.form_type)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None

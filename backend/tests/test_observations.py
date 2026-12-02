@@ -271,7 +271,7 @@ class Endpoints(Store):
                     yield from texts(item, f'{path}.{key}')
 
         # Lengths the site keeps (frontend/src/api.js formGuide); longer text would be cut on the page.
-        limits = {'form_title': 120, 'source': 300, 'note': 500, 'way': 120, 'label': 160, 'help': 300, 'name': 80,
+        limits = {'form_title': 120, 'source': 300, 'note': 500, 'way': 120, 'label': 160, 'help': 300, 'name': 160,
                   'items': 160, 'choices': 80, 'when': 160, 'adds': 300}
         maps = sorted(path.stem for path in (Path(__file__).resolve().parent.parent / 'authority_maps').glob('svc.*.json'))
         self.assertIn('svc.education.complaint', maps)

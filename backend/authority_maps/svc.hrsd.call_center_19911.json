@@ -15,47 +15,47 @@
     "label": "القطاع ← الخدمة ← نوع الشكوى",
     "label_en": "Sector → service → complaint type",
     "help": "افتح القطاع ثم الخدمة، وتحتها أنواع الشكاوى؛ لكل نوع زر «طلب جديد». أسماء الأنواع كما تظهر في الصفحة.",
-    "help_en": "Open the sector, then the service; the complaint types are under it, each with its own «طلب جديد» button. Type names are as the page shows them, in Arabic.",
+    "help_en": "Open the sector, then the service; the complaint types are under it, each with its own «طلب جديد» button. Each name is in English with the page's own Arabic in brackets, to match it on the page.",
     "groups": [
       {
         "name": "العمل ← تأمينات",
-        "name_en": "Labour → «تأمينات»",
+        "name_en": "Labour → GOSI (social insurance) (تأمينات)",
         "items": [
           "تحديث بيانات وافد في التأمينات",
           "ارسال بيانات المنشأة الى التأمينات"
         ],
         "items_en": [
-          "«تحديث بيانات وافد في التأمينات»",
-          "«ارسال بيانات المنشأة الى التأمينات»"
+          "Updating an expatriate's details with GOSI (تحديث بيانات وافد في التأمينات)",
+          "Sending the establishment's details to GOSI (ارسال بيانات المنشأة الى التأمينات)"
         ]
       },
       {
         "name": "العمل ← الاستقدام",
-        "name_en": "Labour → «الاستقدام»",
+        "name_en": "Labour → Recruitment (الاستقدام)",
         "items": [
           "طلب تأشيرات بناء على وجود تأييد حكومي"
         ],
         "items_en": [
-          "«طلب تأشيرات بناء على وجود تأييد حكومي»"
+          "Visa request based on government support (طلب تأشيرات بناء على وجود تأييد حكومي)"
         ]
       },
       {
         "name": "العمل ← الرقم الوطني الموحد",
-        "name_en": "Labour → «الرقم الوطني الموحد»",
+        "name_en": "Labour → Unified national number (الرقم الوطني الموحد)",
         "items": [
           "عدم وجود رقم وطني موحد للسجل التجاري",
           "تكرار الرقم الوطني الموحد للمنشآة الواحدة",
           "نشاط لايتطلب سجل تجاري ولايوجد لديها رقم وطني موحد"
         ],
         "items_en": [
-          "«عدم وجود رقم وطني موحد للسجل التجاري»",
-          "«تكرار الرقم الوطني الموحد للمنشآة الواحدة»",
-          "«نشاط لايتطلب سجل تجاري ولايوجد لديها رقم وطني موحد»"
+          "No unified national number for the commercial registration (عدم وجود رقم وطني موحد للسجل التجاري)",
+          "Duplicate unified national number for one establishment (تكرار الرقم الوطني الموحد للمنشآة الواحدة)",
+          "Activity needing no commercial registration and without a unified national number (نشاط لايتطلب سجل تجاري ولايوجد لديها رقم وطني موحد)"
         ]
       },
       {
         "name": "العمل ← الفاتورة المجمعة",
-        "name_en": "Labour → «الفاتورة المجمعة»",
+        "name_en": "Labour → Consolidated invoice (الفاتورة المجمعة)",
         "items": [
           "عدم القدرة على تقديم الطلب",
           "لم يتم دراسة حالة الأيبان",
@@ -64,62 +64,62 @@
           "عدم القدرة على حفظ بيانات الايبان"
         ],
         "items_en": [
-          "«عدم القدرة على تقديم الطلب»",
-          "«لم يتم دراسة حالة الأيبان»",
-          "«رقم سداد للفاتورة المجمعة»",
-          "«تم فشل التحقق من الايبان من قبل ساما»",
-          "«عدم القدرة على حفظ بيانات الايبان»"
+          "Unable to submit the request (عدم القدرة على تقديم الطلب)",
+          "IBAN case not reviewed (لم يتم دراسة حالة الأيبان)",
+          "Payment number for the consolidated invoice (رقم سداد للفاتورة المجمعة)",
+          "IBAN verification failed at SAMA (تم فشل التحقق من الايبان من قبل ساما)",
+          "Unable to save the IBAN details (عدم القدرة على حفظ بيانات الايبان)"
         ]
       },
       {
         "name": "العمل ← بيانات صاحب المنشأة",
-        "name_en": "Labour → «بيانات صاحب المنشأة»",
+        "name_en": "Labour → Establishment owner's details (بيانات صاحب المنشأة)",
         "items": [
           "تعديل اسم صاحب المنشأة",
           "تحديث بيانات صاحب المنشأة"
         ],
         "items_en": [
-          "«تعديل اسم صاحب المنشأة»",
-          "«تحديث بيانات صاحب المنشأة»"
+          "Changing the establishment owner's name (تعديل اسم صاحب المنشأة)",
+          "Updating the establishment owner's details (تحديث بيانات صاحب المنشأة)"
         ]
       },
       {
         "name": "العمل ← تحديث تراخيص منشأة",
-        "name_en": "Labour → «تحديث تراخيص منشأة»",
+        "name_en": "Labour → Updating establishment licences (تحديث تراخيص منشأة)",
         "items": [
           "عدم إمكانية تحديث السجل التجاري",
           "طلب حذف رخصة البلدية"
         ],
         "items_en": [
-          "«عدم إمكانية تحديث السجل التجاري»",
-          "«طلب حذف رخصة البلدية»"
+          "Unable to update the commercial registration (عدم إمكانية تحديث السجل التجاري)",
+          "Request to delete the municipal licence (طلب حذف رخصة البلدية)"
         ]
       },
       {
         "name": "العمل ← تسجيل المنشأة",
-        "name_en": "Labour → «تسجيل المنشأة»",
+        "name_en": "Labour → Establishment registration (تسجيل المنشأة)",
         "items": [
           "تحديث بيانات رخص المنشأة",
           "الغاء ملاحظة مسجلة على منشأة تحت الاجراء"
         ],
         "items_en": [
-          "«تحديث بيانات رخص المنشأة»",
-          "«الغاء ملاحظة مسجلة على منشأة تحت الاجراء»"
+          "Updating the establishment's licence details (تحديث بيانات رخص المنشأة)",
+          "Removing a note recorded on an establishment under procedure (الغاء ملاحظة مسجلة على منشأة تحت الاجراء)"
         ]
       },
       {
         "name": "العمل ← تغيير نشاط المنشأة",
-        "name_en": "Labour → «تغيير نشاط المنشأة»",
+        "name_en": "Labour → Changing the establishment's activity (تغيير نشاط المنشأة)",
         "items": [
           "تغيير النشاط التجاري للمنشأة"
         ],
         "items_en": [
-          "«تغيير النشاط التجاري للمنشأة»"
+          "Changing the establishment's business activity (تغيير النشاط التجاري للمنشأة)"
         ]
       },
       {
         "name": "العمل ← حساب الخدمات الإلكترونية",
-        "name_en": "Labour → «حساب الخدمات الإلكترونية»",
+        "name_en": "Labour → E-services account (حساب الخدمات الإلكترونية)",
         "items": [
           "التحقق من هوية المستخدم",
           "استعادة كلمة المرور",
@@ -128,16 +128,16 @@
           "تعطل بوابة الخدمات الالكترونية"
         ],
         "items_en": [
-          "«التحقق من هوية المستخدم»",
-          "«استعادة كلمة المرور»",
-          "«عدم إمكانية التسجيل في الخدمات الالكترونية»",
-          "«طلب تغيير البريد الألكترونى»",
-          "«تعطل بوابة الخدمات الالكترونية»"
+          "Verifying the user's identity (التحقق من هوية المستخدم)",
+          "Password recovery (استعادة كلمة المرور)",
+          "Unable to register for e-services (عدم إمكانية التسجيل في الخدمات الالكترونية)",
+          "Request to change the email address (طلب تغيير البريد الألكترونى)",
+          "E-services portal down (تعطل بوابة الخدمات الالكترونية)"
         ]
       },
       {
         "name": "العمل ← رخص العمل",
-        "name_en": "Labour → «رخص العمل»",
+        "name_en": "Labour → Work permits (رخص العمل)",
         "items": [
           "طلب الغاء رخصة عمل بغرض الخروج النهائي لم يستفد منها",
           "إلغاء رخص الخروج النهائي",
@@ -147,215 +147,215 @@
           "عدم وصول الرخصة لدى الجوازات"
         ],
         "items_en": [
-          "«طلب الغاء رخصة عمل بغرض الخروج النهائي لم يستفد منها»",
-          "«إلغاء رخص الخروج النهائي»",
-          "«تعديل رسوم تابع تم نقله على منشأة (المقابل المالى)»",
-          "«تحديث رخصة العمل مع الجوازات»",
-          "«رخصة عمل للمستثمر»",
-          "«عدم وصول الرخصة لدى الجوازات»"
+          "Cancelling an unused work permit for final exit (طلب الغاء رخصة عمل بغرض الخروج النهائي لم يستفد منها)",
+          "Cancelling final-exit permits (إلغاء رخص الخروج النهائي)",
+          "Correcting fees for a dependant transferred to an establishment (expat levy) (تعديل رسوم تابع تم نقله على منشأة (المقابل المالى))",
+          "Updating the work permit with Passports (Jawazat) (تحديث رخصة العمل مع الجوازات)",
+          "Work permit for an investor (رخصة عمل للمستثمر)",
+          "Permit not received by Passports (Jawazat) (عدم وصول الرخصة لدى الجوازات)"
         ]
       },
       {
         "name": "العمل ← نظام حماية الأجور",
-        "name_en": "Labour → «نظام حماية الأجور»",
+        "name_en": "Labour → Wage Protection System (نظام حماية الأجور)",
         "items": [
           "رفع ملاحظة عدم الالتزام بحماية الأجور (مدد)",
           "طلب اصدار شهادة الالتزام بحماية الأجور"
         ],
         "items_en": [
-          "«رفع ملاحظة عدم الالتزام بحماية الأجور (مدد)»",
-          "«طلب اصدار شهادة الالتزام بحماية الأجور»"
+          "Lifting a wage-protection non-compliance note (Mudad) (رفع ملاحظة عدم الالتزام بحماية الأجور (مدد))",
+          "Request for a wage-protection compliance certificate (طلب اصدار شهادة الالتزام بحماية الأجور)"
         ]
       },
       {
         "name": "العمل ← نقل خدمات عمالة وافدة",
-        "name_en": "Labour → «نقل خدمات عمالة وافدة»",
+        "name_en": "Labour → Transferring expatriate workers' services (نقل خدمات عمالة وافدة)",
         "items": [
           "اضافة و استبعاد وافد"
         ],
         "items_en": [
-          "«اضافة و استبعاد وافد»"
+          "Adding or removing an expatriate (اضافة و استبعاد وافد)"
         ]
       },
       {
         "name": "العمل ← تصحيح الأنشطة الزراعية والرعوية",
-        "name_en": "Labour → «تصحيح الأنشطة الزراعية والرعوية»",
+        "name_en": "Labour → Correcting agricultural and pastoral activities (تصحيح الأنشطة الزراعية والرعوية)",
         "items": [
           "تصحيح وضع المنشأة الى نشاط 1/5"
         ],
         "items_en": [
-          "«تصحيح وضع المنشأة الى نشاط 1/5»"
+          "Correcting the establishment's status to activity 1/5 (تصحيح وضع المنشأة الى نشاط 1/5)"
         ]
       },
       {
         "name": "العمل ← شكاوى على مكاتب الاستقدام الأهلية",
-        "name_en": "Labour → «شكاوى على مكاتب الاستقدام الأهلية»",
+        "name_en": "Labour → Complaints about private recruitment offices (شكاوى على مكاتب الاستقدام الأهلية)",
         "items": [
           "استعادة رسوم نقل الخدمة",
           "استعادة رسوم التاشيرات"
         ],
         "items_en": [
-          "«استعادة رسوم نقل الخدمة»",
-          "«استعادة رسوم التاشيرات»"
+          "Refund of service-transfer fees (استعادة رسوم نقل الخدمة)",
+          "Refund of visa fees (استعادة رسوم التاشيرات)"
         ]
       },
       {
         "name": "العمل ← شكوى على شركات تأجير الموارد البشرية والاستقدام",
-        "name_en": "Labour → «شكوى على شركات تأجير الموارد البشرية والاستقدام»",
+        "name_en": "Labour → Complaint about manpower rental and recruitment companies (شكوى على شركات تأجير الموارد البشرية والاستقدام)",
         "items": [
           "المطالبات المالية",
           "عدم التزام الشركة بالعقد المتفق عليه"
         ],
         "items_en": [
-          "«المطالبات المالية»",
-          "«عدم التزام الشركة بالعقد المتفق عليه»"
+          "Financial claims (المطالبات المالية)",
+          "Company not keeping to the agreed contract (عدم التزام الشركة بالعقد المتفق عليه)"
         ]
       },
       {
         "name": "العمل ← خدمة الرخص المهنية للذهب والمجوهرات",
-        "name_en": "Labour → «خدمة الرخص المهنية للذهب والمجوهرات»",
+        "name_en": "Labour → Professional licences for gold and jewellery (خدمة الرخص المهنية للذهب والمجوهرات)",
         "items": [
           "اصدار رخصة مهنية للذهب والمجوهرات"
         ],
         "items_en": [
-          "«اصدار رخصة مهنية للذهب والمجوهرات»"
+          "Issuing a professional licence for gold and jewellery (اصدار رخصة مهنية للذهب والمجوهرات)"
         ]
       },
       {
         "name": "العمل ← خدمة اعتماد لوائح تنظيم العمل",
-        "name_en": "Labour → «خدمة اعتماد لوائح تنظيم العمل»",
+        "name_en": "Labour → Approval of work regulations (خدمة اعتماد لوائح تنظيم العمل)",
         "items": [
           "طلب اعتماد لائحة تنظيم عمل",
           "طلب اعتماد مكتب المحاماة"
         ],
         "items_en": [
-          "«طلب اعتماد لائحة تنظيم عمل»",
-          "«طلب اعتماد مكتب المحاماة»"
+          "Request to approve work regulations (طلب اعتماد لائحة تنظيم عمل)",
+          "Request to approve a law firm (طلب اعتماد مكتب المحاماة)"
         ]
       },
       {
         "name": "العمل ← شكاوى على موظفي مراكز الاتصال 19911",
-        "name_en": "Labour → «شكاوى على موظفي مراكز الاتصال 19911»",
+        "name_en": "Labour → Complaints about 19911 call-centre staff (شكاوى على موظفي مراكز الاتصال 19911)",
         "items": [
           "سوء تعامل موظف",
           "تقصير في أداء موظف"
         ],
         "items_en": [
-          "«سوء تعامل موظف»",
-          "«تقصير في أداء موظف»"
+          "Rude treatment by a staff member (سوء تعامل موظف)",
+          "Poor performance by a staff member (تقصير في أداء موظف)"
         ]
       },
       {
         "name": "العمل ← مديونيات رخص العمل",
-        "name_en": "Labour → «مديونيات رخص العمل»",
+        "name_en": "Labour → Work-permit debts (مديونيات رخص العمل)",
         "items": [
           "الاعتراض على المبلغ في نشاط 1/5"
         ],
         "items_en": [
-          "«الاعتراض على المبلغ في نشاط 1/5»"
+          "Objecting to the amount in activity 1/5 (الاعتراض على المبلغ في نشاط 1/5)"
         ]
       },
       {
         "name": "العمل ← تعديل مسمى منشأة",
-        "name_en": "Labour → «تعديل مسمى منشأة»",
+        "name_en": "Labour → Changing an establishment's name (تعديل مسمى منشأة)",
         "items": [
           "تعديل مسمى الجمعيات الخيرية او التعاونية",
           "تعديل مسمى منشأة تحمل سجل تجاري",
           "تعديل مسمى المنشآت الهندسية ومكاتب المحاماة"
         ],
         "items_en": [
-          "«تعديل مسمى الجمعيات الخيرية او التعاونية»",
-          "«تعديل مسمى منشأة تحمل سجل تجاري»",
-          "«تعديل مسمى المنشآت الهندسية ومكاتب المحاماة»"
+          "Changing the name of charitable or cooperative societies (تعديل مسمى الجمعيات الخيرية او التعاونية)",
+          "Changing the name of an establishment with a commercial registration (تعديل مسمى منشأة تحمل سجل تجاري)",
+          "Changing the name of engineering firms and law firms (تعديل مسمى المنشآت الهندسية ومكاتب المحاماة)"
         ]
       },
       {
         "name": "العمل ← تعديل حالة المنشأة",
-        "name_en": "Labour → «تعديل حالة المنشأة»",
+        "name_en": "Labour → Changing an establishment's status (تعديل حالة المنشأة)",
         "items": [
           "اغلاق منشأة حالتها تحت الاجراء ولا يوجد عليها عمالة"
         ],
         "items_en": [
-          "«اغلاق منشأة حالتها تحت الاجراء ولا يوجد عليها عمالة»"
+          "Closing an establishment under procedure with no workers (اغلاق منشأة حالتها تحت الاجراء ولا يوجد عليها عمالة)"
         ]
       },
       {
         "name": "العمل ← شكاوى على فريق التواصل الاجتماعي - العمل",
-        "name_en": "Labour → «شكاوى على فريق التواصل الاجتماعي - العمل»",
+        "name_en": "Labour → Complaints about the social media team (labour) (شكاوى على فريق التواصل الاجتماعي - العمل)",
         "items": [
           "تقصير في أداء موظف",
           "سوء تعامل موظف"
         ],
         "items_en": [
-          "«تقصير في أداء موظف»",
-          "«سوء تعامل موظف»"
+          "Poor performance by a staff member (تقصير في أداء موظف)",
+          "Rude treatment by a staff member (سوء تعامل موظف)"
         ]
       },
       {
         "name": "العمل ← خدمات خاصة للوافدين",
-        "name_en": "Labour → «خدمات خاصة للوافدين»",
+        "name_en": "Labour → Special services for expatriates (خدمات خاصة للوافدين)",
         "items": [
           "تعديل فرع الوافد في الداخلية"
         ],
         "items_en": [
-          "«تعديل فرع الوافد في الداخلية»"
+          "Changing an expatriate's branch with the Ministry of Interior (تعديل فرع الوافد في الداخلية)"
         ]
       },
       {
         "name": "العمل ← تعديل مهنة عاملة منزلية",
-        "name_en": "Labour → «تعديل مهنة عاملة منزلية»",
+        "name_en": "Labour → Changing a domestic worker's occupation (تعديل مهنة عاملة منزلية)",
         "items": [
           "مهنة عامل نظافة"
         ],
         "items_en": [
-          "«مهنة عامل نظافة»"
+          "Cleaner occupation (مهنة عامل نظافة)"
         ]
       },
       {
         "name": "العمل ← الاعتراضات الخاصة بصاحب المنشاة",
-        "name_en": "Labour → «الاعتراضات الخاصة بصاحب المنشاة»",
+        "name_en": "Labour → Objections by the establishment owner (الاعتراضات الخاصة بصاحب المنشاة)",
         "items": [
           "عدم الغاء المخالفة بعد قبول الاعتراض أو السداد",
           "عدم ارسال المخالفة او رقم السداد في النظام",
           "طلب إعادة فتح اعتراض بعد انتهاء المدة النظامية لعدم التبليغ"
         ],
         "items_en": [
-          "«عدم الغاء المخالفة بعد قبول الاعتراض أو السداد»",
-          "«عدم ارسال المخالفة او رقم السداد في النظام»",
-          "«طلب إعادة فتح اعتراض بعد انتهاء المدة النظامية لعدم التبليغ»"
+          "Violation not cancelled after the objection was accepted or paid (عدم الغاء المخالفة بعد قبول الاعتراض أو السداد)",
+          "Violation or payment number not sent in the system (عدم ارسال المخالفة او رقم السداد في النظام)",
+          "Reopening an objection after the deadline because of no notification (طلب إعادة فتح اعتراض بعد انتهاء المدة النظامية لعدم التبليغ)"
         ]
       },
       {
         "name": "العمل ← التسوية الخاصة بصاحب المنشأة",
-        "name_en": "Labour → «التسوية الخاصة بصاحب المنشأة»",
+        "name_en": "Labour → Settlement for the establishment owner (التسوية الخاصة بصاحب المنشأة)",
         "items": [
           "عدم الغاء المخالفة بعد قبول التسوية أو السداد",
           "طلب تبديل موظفين خلال فترة التسوية",
           "طلب فتح التسوية بعد انتهاء المدة النظامية لعدم التبليغ"
         ],
         "items_en": [
-          "«عدم الغاء المخالفة بعد قبول التسوية أو السداد»",
-          "«طلب تبديل موظفين خلال فترة التسوية»",
-          "«طلب فتح التسوية بعد انتهاء المدة النظامية لعدم التبليغ»"
+          "Violation not cancelled after the settlement was accepted or paid (عدم الغاء المخالفة بعد قبول التسوية أو السداد)",
+          "Request to replace employees during the settlement period (طلب تبديل موظفين خلال فترة التسوية)",
+          "Opening a settlement after the deadline because of no notification (طلب فتح التسوية بعد انتهاء المدة النظامية لعدم التبليغ)"
         ]
       },
       {
         "name": "العمل ← تطبيق وزارة الموارد البشرية والتنمية الإجتماعية للأفراد",
-        "name_en": "Labour → «تطبيق وزارة الموارد البشرية والتنمية الإجتماعية للأفراد»",
+        "name_en": "Labour → The ministry's app for individuals (تطبيق وزارة الموارد البشرية والتنمية الإجتماعية للأفراد)",
         "items": [
           "تحديث بيانات المستفيد في التطبيق",
           "عدم المقدرة على تسجيل الدخول على التطبيق",
           "أخرى"
         ],
         "items_en": [
-          "«تحديث بيانات المستفيد في التطبيق»",
-          "«عدم المقدرة على تسجيل الدخول على التطبيق»",
-          "«أخرى»"
+          "Updating the beneficiary's details in the app (تحديث بيانات المستفيد في التطبيق)",
+          "Unable to sign in to the app (عدم المقدرة على تسجيل الدخول على التطبيق)",
+          "Other (أخرى)"
         ]
       },
       {
         "name": "العمل ← تسوية الخلافات العمالية -العمالة المهنية",
-        "name_en": "Labour → «تسوية الخلافات العمالية -العمالة المهنية»",
+        "name_en": "Labour → Settling labour disputes (professional workers) (تسوية الخلافات العمالية -العمالة المهنية)",
         "items": [
           "تأخر في المواعيد بما يتعدى 10 أيام عمل",
           "تعديل بيانات أطراف الدعوى في المحضر",
@@ -377,29 +377,29 @@
           "عدم دقة بنود المحضر"
         ],
         "items_en": [
-          "«تأخر في المواعيد بما يتعدى 10 أيام عمل»",
-          "«تعديل بيانات أطراف الدعوى في المحضر»",
-          "«إضافة جهة حكومية في صفة المدعي عليه في نظام ودي»",
-          "«عدم حضور مصلح للجلسة»",
-          "«عدم سماح المصلح للعميل من الدخول للجلسة»",
-          "«عدم القدرة على ارفاق المستندات»",
-          "«عدم التبليغ بموعد الجلسة»",
-          "«إشكاليات في سلوك المصلح و مهنيته»",
-          "«عدم وصول رموز التحقق والرسائل»",
-          "«عدم وجود بيانات للدعوى في حساب العميل ( بوابة الافراد )»",
-          "«عدم عمل الرابط الخاص بالجلسة»",
-          "«عدم وضوح مبررات رفض الدعوى»",
-          "«عدم القدرة على إعادة فتح الدعوى»",
-          "«عدم القدرة على طباعة المحضر»",
-          "«عدم القدرة على رفع دعوى من خلال نظام ودي»",
-          "«عدم صحة الإجراء المتخذة لإنهاء للدعوى»",
-          "«عدم عمل الرابط الخاص بالمحضر»",
-          "«عدم دقة بنود المحضر»"
+          "Appointment delays of more than 10 working days (تأخر في المواعيد بما يتعدى 10 أيام عمل)",
+          "Correcting the parties' details in the record (تعديل بيانات أطراف الدعوى في المحضر)",
+          "Adding a government body as defendant in the Wedy system (إضافة جهة حكومية في صفة المدعي عليه في نظام ودي)",
+          "Mediator did not attend the session (عدم حضور مصلح للجلسة)",
+          "Mediator did not let the client into the session (عدم سماح المصلح للعميل من الدخول للجلسة)",
+          "Unable to attach documents (عدم القدرة على ارفاق المستندات)",
+          "Not notified of the session date (عدم التبليغ بموعد الجلسة)",
+          "Problems with the mediator's conduct and professionalism (إشكاليات في سلوك المصلح و مهنيته)",
+          "Verification codes and messages not received (عدم وصول رموز التحقق والرسائل)",
+          "No case details in the client's account (individuals portal) (عدم وجود بيانات للدعوى في حساب العميل ( بوابة الافراد ))",
+          "Session link not working (عدم عمل الرابط الخاص بالجلسة)",
+          "Reasons for rejecting the case are unclear (عدم وضوح مبررات رفض الدعوى)",
+          "Unable to reopen the case (عدم القدرة على إعادة فتح الدعوى)",
+          "Unable to print the record (عدم القدرة على طباعة المحضر)",
+          "Unable to file a case through the Wedy system (عدم القدرة على رفع دعوى من خلال نظام ودي)",
+          "Wrong action taken to close the case (عدم صحة الإجراء المتخذة لإنهاء للدعوى)",
+          "Record link not working (عدم عمل الرابط الخاص بالمحضر)",
+          "Record items are inaccurate (عدم دقة بنود المحضر)"
         ]
       },
       {
         "name": "العمل ← تسوية الخلافات العمالية - العمالة المنزلية",
-        "name_en": "Labour → «تسوية الخلافات العمالية - العمالة المنزلية»",
+        "name_en": "Labour → Settling labour disputes (domestic workers) (تسوية الخلافات العمالية - العمالة المنزلية)",
         "items": [
           "عدم القدرة على ارفاق المستندات",
           "عدم صحة الإجراء المتخذة لإنهاء للدعوى",
@@ -415,23 +415,23 @@
           "سلوك المصلح و مهنيته"
         ],
         "items_en": [
-          "«عدم القدرة على ارفاق المستندات»",
-          "«عدم صحة الإجراء المتخذة لإنهاء للدعوى»",
-          "«عدم حضور المصلح للجلسة»",
-          "«عدم التبليغ بموعد الجلسة»",
-          "«عدم دقة في بنود المحضر»",
-          "«عدم عمل الرابط الخاص بالجلسة»",
-          "«عدم وجود بيانات للدعوى في حساب العميل\" بوابة الافراد\"»",
-          "«عدم القدرة على طباعة المحضر»",
-          "«عدم وضوح أسباب الرفض»",
-          "«عدم القدرة على رفع دعوى من خلال النظام»",
-          "«تأخر في المواعيد»",
-          "«سلوك المصلح و مهنيته»"
+          "Unable to attach documents (عدم القدرة على ارفاق المستندات)",
+          "Wrong action taken to close the case (عدم صحة الإجراء المتخذة لإنهاء للدعوى)",
+          "Mediator did not attend the session (عدم حضور المصلح للجلسة)",
+          "Not notified of the session date (عدم التبليغ بموعد الجلسة)",
+          "Inaccuracy in the record items (عدم دقة في بنود المحضر)",
+          "Session link not working (عدم عمل الرابط الخاص بالجلسة)",
+          "No case details in the client's account (individuals portal) (عدم وجود بيانات للدعوى في حساب العميل\" بوابة الافراد\")",
+          "Unable to print the record (عدم القدرة على طباعة المحضر)",
+          "Reasons for rejection are unclear (عدم وضوح أسباب الرفض)",
+          "Unable to file a case through the system (عدم القدرة على رفع دعوى من خلال النظام)",
+          "Appointment delays (تأخر في المواعيد)",
+          "Mediator's conduct and professionalism (سلوك المصلح و مهنيته)"
         ]
       },
       {
         "name": "العمل ← مسرعة المهارات",
-        "name_en": "Labour → «مسرعة المهارات»",
+        "name_en": "Labour → Skills Accelerator (مسرعة المهارات)",
         "items": [
           "نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي",
           "التقييم المهاري",
@@ -445,21 +445,21 @@
           "اسناد الدورات التدريبية وفقا لنتائج التقييم المهاري"
         ],
         "items_en": [
-          "«نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي»",
-          "«التقييم المهاري»",
-          "«رفع البرامج التدريبية على المنصة»",
-          "«تقديم برامج افتراضية وعن بعد من خلال المنصة»",
-          "«التسجيل على بوابة المهارات»",
-          "«التدريب الالزامي»",
-          "«تسجيل الدخول»",
-          "«بناء الملف الشخصي»",
-          "«استخراج وتصدير الشهادات»",
-          "«اسناد الدورات التدريبية وفقا لنتائج التقييم المهاري»"
+          "Trainees' completion rates for training programmes on the profile (نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي)",
+          "Skills assessment (التقييم المهاري)",
+          "Uploading training programmes to the platform (رفع البرامج التدريبية على المنصة)",
+          "Offering virtual and remote programmes through the platform (تقديم برامج افتراضية وعن بعد من خلال المنصة)",
+          "Registering on the skills portal (التسجيل على بوابة المهارات)",
+          "Mandatory training (التدريب الالزامي)",
+          "Sign-in (تسجيل الدخول)",
+          "Building the profile (بناء الملف الشخصي)",
+          "Issuing and exporting certificates (استخراج وتصدير الشهادات)",
+          "Assigning training courses based on skills assessment results (اسناد الدورات التدريبية وفقا لنتائج التقييم المهاري)"
         ]
       },
       {
         "name": "العمل ← وعد",
-        "name_en": "Labour → «وعد»",
+        "name_en": "Labour → Waad (وعد)",
         "items": [
           "نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي",
           "رفع البرامج التدريبية على المنصة",
@@ -472,42 +472,42 @@
           "رفع التقارير"
         ],
         "items_en": [
-          "«نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي»",
-          "«رفع البرامج التدريبية على المنصة»",
-          "«بناء الملف الشخصي»",
-          "«تسجيل الدخول»",
-          "«التسجيل على بوابة المهارات»",
-          "«تخصيص البرامج الافتراضية وعن بعد من خلال المنصة»",
-          "«استخراج وتصدير الشهادات»",
-          "«اسناد الدورات التدريبية وفقا لنتائج التقييم المهاري»",
-          "«رفع التقارير»"
+          "Trainees' completion rates for training programmes on the profile (نسب الانجاز والاكتمال للبرامج التدريبية للمتدربين على الملف الشخصي)",
+          "Uploading training programmes to the platform (رفع البرامج التدريبية على المنصة)",
+          "Building the profile (بناء الملف الشخصي)",
+          "Sign-in (تسجيل الدخول)",
+          "Registering on the skills portal (التسجيل على بوابة المهارات)",
+          "Assigning virtual and remote programmes through the platform (تخصيص البرامج الافتراضية وعن بعد من خلال المنصة)",
+          "Issuing and exporting certificates (استخراج وتصدير الشهادات)",
+          "Assigning training courses based on skills assessment results (اسناد الدورات التدريبية وفقا لنتائج التقييم المهاري)",
+          "Uploading reports (رفع التقارير)"
         ]
       },
       {
         "name": "العمل ← شكاوى مكاتب استقدام ضد أصحاب العمل",
-        "name_en": "Labour → «شكاوى مكاتب استقدام ضد أصحاب العمل»",
+        "name_en": "Labour → Recruitment offices' complaints against employers (شكاوى مكاتب استقدام ضد أصحاب العمل)",
         "items": [
           "شكاوى مكاتب نقل خدمات العاملة المنزلية لصاحب عمل جديد",
           "شكاوى السفارات ضد أصحاب العمل"
         ],
         "items_en": [
-          "«شكاوى مكاتب نقل خدمات العاملة المنزلية لصاحب عمل جديد»",
-          "«شكاوى السفارات ضد أصحاب العمل»"
+          "Complaints from offices transferring domestic workers to a new employer (شكاوى مكاتب نقل خدمات العاملة المنزلية لصاحب عمل جديد)",
+          "Embassies' complaints against employers (شكاوى السفارات ضد أصحاب العمل)"
         ]
       },
       {
         "name": "العمل ← برنامج توطين",
-        "name_en": "Labour → «برنامج توطين»",
+        "name_en": "Labour → Localisation (Tawteen) programme (برنامج توطين)",
         "items": [
           "شكوى تتعلق بحافز استدامة الأفراد"
         ],
         "items_en": [
-          "«شكوى تتعلق بحافز استدامة الأفراد»"
+          "Complaint about the individuals' sustainability incentive (شكوى تتعلق بحافز استدامة الأفراد)"
         ]
       },
       {
         "name": "قطاع التنمية ← التأهيل الاجتماعي لذوي الإعاقة",
-        "name_en": "Social development → «التأهيل الاجتماعي لذوي الإعاقة»",
+        "name_en": "Social development → Social rehabilitation for people with disabilities (التأهيل الاجتماعي لذوي الإعاقة)",
         "items": [
           "خدمة التأهيل الاجتماعي في مراكز التأهيل الشامل",
           "خدمة طلب بطاقة التسهيلات المرورية",
@@ -525,59 +525,59 @@
           "خدمة طلب تقييم الإعاقة"
         ],
         "items_en": [
-          "«خدمة التأهيل الاجتماعي في مراكز التأهيل الشامل»",
-          "«خدمة طلب بطاقة التسهيلات المرورية»",
-          "«خدمة التسجيل في مراكز التأهيل الشامل»",
-          "«خدمة طلب الإعانة المالية للأجهزة الطبية المعينة»",
-          "«خدمة طلب تصنيف الإعاقة للطلبة الجامعيين وفئة الاعانة»",
-          "«الاعتراض على ايقاف الاعانة المالية لذوي الإعاقة»",
-          "«خدمة اصدار مشهد اعاقة»",
-          "«خدمة تقديم طلب منح اعفاء من رسوم التأشيرة»",
-          "«خدمة إلغاء التسجيل في مراكز التأهيل الشامل»",
-          "«خدمة الرعاية الطبية في مراكز التأهيل الشامل»",
-          "«خدمة طلب الإعانات المالية للأشخاص ذوي الاعاقة»",
-          "«خدمة إصدار بطاقة اضطراب التوحد»",
-          "«خدمة طلب بطاقات تخفيض أجور الاركاب»",
-          "«خدمة طلب تقييم الإعاقة»"
+          "Social rehabilitation service in comprehensive rehabilitation centres (خدمة التأهيل الاجتماعي في مراكز التأهيل الشامل)",
+          "Request for a traffic facilitation card (خدمة طلب بطاقة التسهيلات المرورية)",
+          "Registering in comprehensive rehabilitation centres (خدمة التسجيل في مراكز التأهيل الشامل)",
+          "Request for financial aid for assistive medical devices (خدمة طلب الإعانة المالية للأجهزة الطبية المعينة)",
+          "Disability classification for university students and the allowance category (خدمة طلب تصنيف الإعاقة للطلبة الجامعيين وفئة الاعانة)",
+          "Objecting to the suspension of the disability allowance (الاعتراض على ايقاف الاعانة المالية لذوي الإعاقة)",
+          "Issuing a disability certificate (خدمة اصدار مشهد اعاقة)",
+          "Request for a visa fee exemption (خدمة تقديم طلب منح اعفاء من رسوم التأشيرة)",
+          "Cancelling registration in comprehensive rehabilitation centres (خدمة إلغاء التسجيل في مراكز التأهيل الشامل)",
+          "Medical care in comprehensive rehabilitation centres (خدمة الرعاية الطبية في مراكز التأهيل الشامل)",
+          "Request for financial allowances for people with disabilities (خدمة طلب الإعانات المالية للأشخاص ذوي الاعاقة)",
+          "Issuing an autism disorder card (خدمة إصدار بطاقة اضطراب التوحد)",
+          "Request for fare-discount cards (خدمة طلب بطاقات تخفيض أجور الاركاب)",
+          "Request for a disability assessment (خدمة طلب تقييم الإعاقة)"
         ]
       },
       {
         "name": "قطاع التنمية ← ذوي الإعاقة",
-        "name_en": "Social development → «ذوي الإعاقة»",
+        "name_en": "Social development → People with disabilities (ذوي الإعاقة)",
         "items": [
           "طلب موعد لتقييم الاعاقة (الخدمات المساندة)"
         ],
         "items_en": [
-          "«طلب موعد لتقييم الاعاقة (الخدمات المساندة)»"
+          "Booking a disability assessment appointment (support services) (طلب موعد لتقييم الاعاقة (الخدمات المساندة))"
         ]
       },
       {
         "name": "قطاع التنمية ← التسجيل في المنصة",
-        "name_en": "Social development → «التسجيل في المنصة»",
+        "name_en": "Social development → Registering on the platform (التسجيل في المنصة)",
         "items": [
           "عدم القدرة على انشاء حساب جديد",
           "الدخول على البوابة الالكتروني غير متاح"
         ],
         "items_en": [
-          "«عدم القدرة على انشاء حساب جديد»",
-          "«الدخول على البوابة الالكتروني غير متاح»"
+          "Unable to create a new account (عدم القدرة على انشاء حساب جديد)",
+          "E-portal access unavailable (الدخول على البوابة الالكتروني غير متاح)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى على موظفي مراكز الاتصال 19911 التنمية",
-        "name_en": "Social development → «شكاوى على موظفي مراكز الاتصال 19911 التنمية»",
+        "name_en": "Social development → Complaints about 19911 call-centre staff (شكاوى على موظفي مراكز الاتصال 19911 التنمية)",
         "items": [
           "تقصير في أداء موظف",
           "سوء تعامل موظف"
         ],
         "items_en": [
-          "«تقصير في أداء موظف»",
-          "«سوء تعامل موظف»"
+          "Poor performance by a staff member (تقصير في أداء موظف)",
+          "Rude treatment by a staff member (سوء تعامل موظف)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى الحماية من العنف الاسري وحماية الطفل",
-        "name_en": "Social development → «شكاوى الحماية من العنف الاسري وحماية الطفل»",
+        "name_en": "Social development → Complaints on domestic violence and child protection (شكاوى الحماية من العنف الاسري وحماية الطفل)",
         "items": [
           "شكوى على الإجراءات الخاصة بالحماية الاسرية",
           "شكوى على موظف مركز بلاغات العنف الاسري 1919",
@@ -585,37 +585,37 @@
           "شكوى على خدمة دار ايواء الحماية الاسرية"
         ],
         "items_en": [
-          "«شكوى على الإجراءات الخاصة بالحماية الاسرية»",
-          "«شكوى على موظف مركز بلاغات العنف الاسري 1919»",
-          "«شكوى على موظف مراكز الحماية الأسرية»",
-          "«شكوى على خدمة دار ايواء الحماية الاسرية»"
+          "Complaint about family protection procedures (شكوى على الإجراءات الخاصة بالحماية الاسرية)",
+          "Complaint about a staff member of the 1919 domestic violence reporting centre (شكوى على موظف مركز بلاغات العنف الاسري 1919)",
+          "Complaint about a staff member of family protection centres (شكوى على موظف مراكز الحماية الأسرية)",
+          "Complaint about the family protection shelter service (شكوى على خدمة دار ايواء الحماية الاسرية)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى على فريق التواصل الاجتماعي - قطاع التنمية",
-        "name_en": "Social development → «شكاوى على فريق التواصل الاجتماعي - قطاع التنمية»",
+        "name_en": "Social development → Complaints about the social media team (social development) (شكاوى على فريق التواصل الاجتماعي - قطاع التنمية)",
         "items": [
           "تقصير في أداء موظف"
         ],
         "items_en": [
-          "«تقصير في أداء موظف»"
+          "Poor performance by a staff member (تقصير في أداء موظف)"
         ]
       },
       {
         "name": "قطاع التنمية ← التسجيل في مراكز الرعاية النهارية",
-        "name_en": "Social development → «التسجيل في مراكز الرعاية النهارية»",
+        "name_en": "Social development → Registering in day-care centres (التسجيل في مراكز الرعاية النهارية)",
         "items": [
           "خدمة التسجيل في مراكز الرعاية النهارية",
           "قبول المستفيدين في مراكز الرعاية النهارية الغير حكومية"
         ],
         "items_en": [
-          "«خدمة التسجيل في مراكز الرعاية النهارية»",
-          "«قبول المستفيدين في مراكز الرعاية النهارية الغير حكومية»"
+          "Registering in day-care centres (خدمة التسجيل في مراكز الرعاية النهارية)",
+          "Admission to non-government day-care centres (قبول المستفيدين في مراكز الرعاية النهارية الغير حكومية)"
         ]
       },
       {
         "name": "قطاع التنمية ← مواعيد خدمة تقييم الاعاقة",
-        "name_en": "Social development → «مواعيد خدمة تقييم الاعاقة»",
+        "name_en": "Social development → Disability assessment appointments (مواعيد خدمة تقييم الاعاقة)",
         "items": [
           "عدم القدرة على تعديل موعد قائم",
           "عدم القدرة على حجز موعد جديد",
@@ -623,15 +623,15 @@
           "خطأ في بيانات موعد التقييم"
         ],
         "items_en": [
-          "«عدم القدرة على تعديل موعد قائم»",
-          "«عدم القدرة على حجز موعد جديد»",
-          "«عدم ظهور بيانات موعد قائم في النظام»",
-          "«خطأ في بيانات موعد التقييم»"
+          "Unable to change an existing appointment (عدم القدرة على تعديل موعد قائم)",
+          "Unable to book a new appointment (عدم القدرة على حجز موعد جديد)",
+          "Existing appointment details not shown in the system (عدم ظهور بيانات موعد قائم في النظام)",
+          "Error in the assessment appointment details (خطأ في بيانات موعد التقييم)"
         ]
       },
       {
         "name": "قطاع التنمية ← الخدمات الإلكترونية للرعاية والتأهيل",
-        "name_en": "Social development → «الخدمات الإلكترونية للرعاية والتأهيل»",
+        "name_en": "Social development → Care and rehabilitation e-services (الخدمات الإلكترونية للرعاية والتأهيل)",
         "items": [
           "تغيير رقم الجوال",
           "ظهور خطأ في الاتصال",
@@ -649,25 +649,25 @@
           "عدم القدرة على فتح المنصة من خلال المتصفح"
         ],
         "items_en": [
-          "«تغيير رقم الجوال»",
-          "«ظهور خطأ في الاتصال»",
-          "«لم يتم اكمال الطلب بسبب حدوث خطأ تقني»",
-          "«ظهور صفحة بيضاء»",
-          "«عدم القدرة على الانتقال للصفحة التالية»",
-          "«الخدمات الإلكترونية للرعاية والتأهيل»",
-          "«تسجيل بيانات بشكل خطأ وعدم القدرة على تعديلها»",
-          "«عدم القدرة على حفظ البيانات»",
-          "«نسيان كلمة المرور وعدم القدرة على استعادتها»",
-          "«الإعفاء من رسوم التأشيرات»",
-          "«مشكلة في ملف المستفيد»",
-          "«عدم وصول رمز التحقق لجوال المستفيد»",
-          "«عدم القدرة على تحميل المرفق»",
-          "«عدم القدرة على فتح المنصة من خلال المتصفح»"
+          "Changing the mobile number (تغيير رقم الجوال)",
+          "Connection error shown (ظهور خطأ في الاتصال)",
+          "Request not completed because of a technical error (لم يتم اكمال الطلب بسبب حدوث خطأ تقني)",
+          "Blank white page shown (ظهور صفحة بيضاء)",
+          "Unable to go to the next page (عدم القدرة على الانتقال للصفحة التالية)",
+          "Care and rehabilitation e-services (الخدمات الإلكترونية للرعاية والتأهيل)",
+          "Details entered wrongly and cannot be corrected (تسجيل بيانات بشكل خطأ وعدم القدرة على تعديلها)",
+          "Unable to save the details (عدم القدرة على حفظ البيانات)",
+          "Forgot the password and cannot recover it (نسيان كلمة المرور وعدم القدرة على استعادتها)",
+          "Visa fee exemption (الإعفاء من رسوم التأشيرات)",
+          "Problem with the beneficiary's file (مشكلة في ملف المستفيد)",
+          "Verification code not received on the beneficiary's mobile (عدم وصول رمز التحقق لجوال المستفيد)",
+          "Unable to upload the attachment (عدم القدرة على تحميل المرفق)",
+          "Unable to open the platform in the browser (عدم القدرة على فتح المنصة من خلال المتصفح)"
         ]
       },
       {
         "name": "قطاع التنمية ← إدارة الطلبات للقطاع العام - المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «إدارة الطلبات للقطاع العام - المنصة الوطنية للمسؤولية ال…»",
+        "name_en": "Social development → Social Responsibility Platform: public-sector requests (إدارة الطلبات للقطاع العام - المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "لا يقبل تحميل الوثائق الداعمة",
           "لا يمكن رفع فرصة",
@@ -678,18 +678,18 @@
           "تعذر تعيين الشركة المتبنية للفرصة"
         ],
         "items_en": [
-          "«لا يقبل تحميل الوثائق الداعمة»",
-          "«لا يمكن رفع فرصة»",
-          "«عدم تفعيل زر ارسال الطلب»",
-          "«تأخر اعتماد الفرصة»",
-          "«بقاء الطلب كمسودة وعدم نشره»",
-          "«فقدان المبادرات والفرص بعد تغيير المفوض»",
-          "«تعذر تعيين الشركة المتبنية للفرصة»"
+          "Supporting documents not accepted (لا يقبل تحميل الوثائق الداعمة)",
+          "Unable to post an opportunity (لا يمكن رفع فرصة)",
+          "Send-request button not enabled (عدم تفعيل زر ارسال الطلب)",
+          "Delay in approving the opportunity (تأخر اعتماد الفرصة)",
+          "Request stays as a draft and is not published (بقاء الطلب كمسودة وعدم نشره)",
+          "Initiatives and opportunities lost after changing the authorised representative (فقدان المبادرات والفرص بعد تغيير المفوض)",
+          "Unable to assign the company adopting the opportunity (تعذر تعيين الشركة المتبنية للفرصة)"
         ]
       },
       {
         "name": "قطاع التنمية ← إدارة الطلبات للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «إدارة الطلبات للقطاع الخاص - المنصة الوطنية للمسؤولية ال…»",
+        "name_en": "Social development → Social Responsibility Platform: private-sector requests (إدارة الطلبات للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "لا يمكن رفع مبادرة",
           "بقاء الطلب كمسودة وعدم نشره",
@@ -700,18 +700,18 @@
           "عدم تفعيل زر ارسال الطلب"
         ],
         "items_en": [
-          "«لا يمكن رفع مبادرة»",
-          "«بقاء الطلب كمسودة وعدم نشره»",
-          "«فقدان المبادرات والفرص بعد تغيير المفوض»",
-          "«تأخر اعتماد مبادرة»",
-          "«لا يقبل الوثائق الداعمة»",
-          "«لا يمكن التقديم على الفرصة»",
-          "«عدم تفعيل زر ارسال الطلب»"
+          "Unable to post an initiative (لا يمكن رفع مبادرة)",
+          "Request stays as a draft and is not published (بقاء الطلب كمسودة وعدم نشره)",
+          "Initiatives and opportunities lost after changing the authorised representative (فقدان المبادرات والفرص بعد تغيير المفوض)",
+          "Delay in approving an initiative (تأخر اعتماد مبادرة)",
+          "Supporting documents not accepted (لا يقبل الوثائق الداعمة)",
+          "Unable to apply for the opportunity (لا يمكن التقديم على الفرصة)",
+          "Send-request button not enabled (عدم تفعيل زر ارسال الطلب)"
         ]
       },
       {
         "name": "قطاع التنمية ← تسجيل الدخول للقطاع العام- المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «تسجيل الدخول للقطاع العام- المنصة الوطنية للمسؤولية الاج…»",
+        "name_en": "Social development → Social Responsibility Platform: public-sector sign-in (تسجيل الدخول للقطاع العام- المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول",
           "تعذر تسجيل الدخول عبر خدمة نفاذ",
@@ -719,15 +719,15 @@
           "ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور"
         ],
         "items_en": [
-          "«عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول»",
-          "«تعذر تسجيل الدخول عبر خدمة نفاذ»",
-          "«عدم وصول ايميل التسجيل الاولي»",
-          "«ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور»"
+          "Verification code (OTP) not received on the mobile (عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول)",
+          "Unable to sign in through Nafath (تعذر تسجيل الدخول عبر خدمة نفاذ)",
+          "Initial registration email not received (عدم وصول ايميل التسجيل الاولي)",
+          "Message saying the username or password is wrong (ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور)"
         ]
       },
       {
         "name": "قطاع التنمية ← الاشراف على مراكز الرعاية اليومية",
-        "name_en": "Social development → «الاشراف على مراكز الرعاية اليومية»",
+        "name_en": "Social development → Supervision of day-care centres (الاشراف على مراكز الرعاية اليومية)",
         "items": [
           "رقم السجل التجاري غير مرتبط برخصة بلدي",
           "تقصير او اهمال في الخدمات المقدمة",
@@ -738,50 +738,50 @@
           "وقوع إصابة داخل مركز ضيافة أطفال اهلي"
         ],
         "items_en": [
-          "«رقم السجل التجاري غير مرتبط برخصة بلدي»",
-          "«تقصير او اهمال في الخدمات المقدمة»",
-          "«شكاوي من طرف خارجي ( ليس مركز او ولي امر)»",
-          "«أخرى»",
-          "«بلاغ عن مركز غير مرخص»",
-          "«خلاف بين ولي الامر والمركز حول المبالغ المالية او الية التسجيل في (العلاقة التعاقدية )»",
-          "«وقوع إصابة داخل مركز ضيافة أطفال اهلي»"
+          "Commercial registration number not linked to a Balady licence (رقم السجل التجاري غير مرتبط برخصة بلدي)",
+          "Shortcomings or negligence in the services provided (تقصير او اهمال في الخدمات المقدمة)",
+          "Complaints from an outside party (not a centre or a parent) (شكاوي من طرف خارجي ( ليس مركز او ولي امر))",
+          "Other (أخرى)",
+          "Report of an unlicensed centre (بلاغ عن مركز غير مرخص)",
+          "Dispute between a parent and the centre over fees or registration (the contract)",
+          "Injury inside a private childcare centre (وقوع إصابة داخل مركز ضيافة أطفال اهلي)"
         ]
       },
       {
         "name": "قطاع التنمية ← إنشاء حساب جديد على البوابة الالكترونية",
-        "name_en": "Social development → «إنشاء حساب جديد على البوابة الالكترونية»",
+        "name_en": "Social development → Creating a new account on the e-portal (إنشاء حساب جديد على البوابة الالكترونية)",
         "items": [
           "المستفيد مسجل مسبقاً",
           "عدم القدرة على التسجيل - انشاء حساب"
         ],
         "items_en": [
-          "«المستفيد مسجل مسبقاً»",
-          "«عدم القدرة على التسجيل - انشاء حساب»"
+          "Beneficiary already registered (المستفيد مسجل مسبقاً)",
+          "Unable to register (create an account) (عدم القدرة على التسجيل - انشاء حساب)"
         ]
       },
       {
         "name": "قطاع التنمية ← تعديل بيانات لحساب جديد على البوابة الالكترونية",
-        "name_en": "Social development → «تعديل بيانات لحساب جديد على البوابة الالكترونية»",
+        "name_en": "Social development → Editing a new account's details on the e-portal (تعديل بيانات لحساب جديد على البوابة الالكترونية)",
         "items": [
           "خطأ في بيانات عملية إنشاء الحسابات"
         ],
         "items_en": [
-          "«خطأ في بيانات عملية إنشاء الحسابات»"
+          "Error in account-creation details (خطأ في بيانات عملية إنشاء الحسابات)"
         ]
       },
       {
         "name": "قطاع التنمية ← تغيير رقم الجوال على البوابة الالكترونية",
-        "name_en": "Social development → «تغيير رقم الجوال على البوابة الالكترونية»",
+        "name_en": "Social development → Changing the mobile number on the e-portal (تغيير رقم الجوال على البوابة الالكترونية)",
         "items": [
           "عدم القدرة على تغيير رقم الجوال"
         ],
         "items_en": [
-          "«عدم القدرة على تغيير رقم الجوال»"
+          "Unable to change the mobile number (عدم القدرة على تغيير رقم الجوال)"
         ]
       },
       {
         "name": "قطاع التنمية ← مشاكل تسجيل الدخول على البوابة الالكترونية",
-        "name_en": "Social development → «مشاكل تسجيل الدخول على البوابة الالكترونية»",
+        "name_en": "Social development → Sign-in problems on the e-portal (مشاكل تسجيل الدخول على البوابة الالكترونية)",
         "items": [
           "خاصية(نسيت كلمة المرور) لاتعمل",
           "الدخول على البوابة غير متاح",
@@ -789,25 +789,25 @@
           "الدخول على حسابي غير متاح"
         ],
         "items_en": [
-          "«خاصية(نسيت كلمة المرور) لاتعمل»",
-          "«الدخول على البوابة غير متاح»",
-          "«لم يتم استلام كلمة المرور»",
-          "«الدخول على حسابي غير متاح»"
+          "\"Forgot password\" not working (خاصية(نسيت كلمة المرور) لاتعمل)",
+          "Portal access unavailable (الدخول على البوابة غير متاح)",
+          "Password not received (لم يتم استلام كلمة المرور)",
+          "\"My account\" access unavailable (الدخول على حسابي غير متاح)"
         ]
       },
       {
         "name": "قطاع التنمية ← مشاكل البوابة الالكترونية",
-        "name_en": "Social development → «مشاكل البوابة الالكترونية»",
+        "name_en": "Social development → E-portal problems (مشاكل البوابة الالكترونية)",
         "items": [
           "بطء في الموقع الخاص بالبوابة الالكترونية"
         ],
         "items_en": [
-          "«بطء في الموقع الخاص بالبوابة الالكترونية»"
+          "E-portal website slow (بطء في الموقع الخاص بالبوابة الالكترونية)"
         ]
       },
       {
         "name": "قطاع التنمية ← منصة الإرشاد الأسري ( منصة مالك مركز الارشاد)",
-        "name_en": "Social development → «منصة الإرشاد الأسري ( منصة مالك مركز الارشاد)»",
+        "name_en": "Social development → Family counselling platform (centre owner) (منصة الإرشاد الأسري ( منصة مالك مركز الارشاد))",
         "items": [
           "بلاغ متعلق بالمواعيد في منصة مالك المركز",
           "بلاغ متعلق بإضافة وتفعيل وألغاء المرشدين في منصة مالك المركز",
@@ -824,24 +824,24 @@
           "تعذر الدخول لمنصة مالك المركز"
         ],
         "items_en": [
-          "«بلاغ متعلق بالمواعيد في منصة مالك المركز»",
-          "«بلاغ متعلق بإضافة وتفعيل وألغاء المرشدين في منصة مالك المركز»",
-          "«بلاغ متعلق بالجلسات المجانية في منصة مالك المركز»",
-          "«تعذر اكمال البيانات في منصة مالك المركز»",
-          "«بلاغ متعلق بالعروض في منصة مالك المركز»",
-          "«أخرى في منصة مالك المركز»",
-          "«بلاغ متعلق بإضافة وتفعيل وألغاء المشرفين في منصة مالك المركز»",
-          "«عدم تفعيل ايقونه اكمال البيانات بسبب حقل رقم جوال المالك»",
-          "«بلاغ متعلق بتنبيهاتي في منصة مالك المركز»",
-          "«بلاغ متعلق بالمدفوعات في منصة مالك المركز»",
-          "«بلاغ متعلق بالصفحه الرئيسية في منصة مالك المركز»",
-          "«تعذر استقبال رمز التحقق من نفاذ في منصة مالك المركز»",
-          "«تعذر الدخول لمنصة مالك المركز»"
+          "Report about appointments on the centre-owner platform (بلاغ متعلق بالمواعيد في منصة مالك المركز)",
+          "Report about adding, activating or removing counsellors on the centre-owner platform (بلاغ متعلق بإضافة وتفعيل وألغاء المرشدين في منصة مالك المركز)",
+          "Report about free sessions on the centre-owner platform (بلاغ متعلق بالجلسات المجانية في منصة مالك المركز)",
+          "Unable to complete details on the centre-owner platform (تعذر اكمال البيانات في منصة مالك المركز)",
+          "Report about offers on the centre-owner platform (بلاغ متعلق بالعروض في منصة مالك المركز)",
+          "Other (centre-owner platform) (أخرى في منصة مالك المركز)",
+          "Report about adding, activating or removing supervisors on the centre-owner platform (بلاغ متعلق بإضافة وتفعيل وألغاء المشرفين في منصة مالك المركز)",
+          "Complete-details button not enabled because of the owner's mobile field (عدم تفعيل ايقونه اكمال البيانات بسبب حقل رقم جوال المالك)",
+          "Report about \"my notifications\" on the centre-owner platform (بلاغ متعلق بتنبيهاتي في منصة مالك المركز)",
+          "Report about payments on the centre-owner platform (بلاغ متعلق بالمدفوعات في منصة مالك المركز)",
+          "Report about the home page on the centre-owner platform (بلاغ متعلق بالصفحه الرئيسية في منصة مالك المركز)",
+          "Nafath verification code not received on the centre-owner platform (تعذر استقبال رمز التحقق من نفاذ في منصة مالك المركز)",
+          "Unable to sign in to the centre-owner platform (تعذر الدخول لمنصة مالك المركز)"
         ]
       },
       {
         "name": "قطاع التنمية ← منصة الإرشاد الأسري ( منصة المرشد)",
-        "name_en": "Social development → «منصة الإرشاد الأسري ( منصة المرشد)»",
+        "name_en": "Social development → Family counselling platform (counsellor) (منصة الإرشاد الأسري ( منصة المرشد))",
         "items": [
           "تعذر الدخول لمنصة المرشد الأسري",
           "بلاغ متعلق بالمدفوعات في منصة المرشد",
@@ -856,22 +856,22 @@
           "بلاغ متعلق بالمواعيد في منصة المرشد"
         ],
         "items_en": [
-          "«تعذر الدخول لمنصة المرشد الأسري»",
-          "«بلاغ متعلق بالمدفوعات في منصة المرشد»",
-          "«بلاغ في استعراض بيانات المسترشد في منصة المرشد»",
-          "«تعذر استعراض الملفات»",
-          "«بلاغ متعلق بالخطة الارشادية في منصة المرشد»",
-          "«بلاغ متعلق بالصفحه الشخصية في منصة المرشد»",
-          "«بلاغ متعلق بتنبيهاتي في منصة المرشد»",
-          "«أخرى في منصة المرشد»",
-          "«بلاغات تطبيق teems في منصة المرشد»",
-          "«تعذر استقبال رمز التحقق من نفاذ في منصة المرشد»",
-          "«بلاغ متعلق بالمواعيد في منصة المرشد»"
+          "Unable to sign in to the family counsellor platform (تعذر الدخول لمنصة المرشد الأسري)",
+          "Report about payments on the counsellor platform (بلاغ متعلق بالمدفوعات في منصة المرشد)",
+          "Report about viewing a client's details on the counsellor platform (بلاغ في استعراض بيانات المسترشد في منصة المرشد)",
+          "Unable to view files (تعذر استعراض الملفات)",
+          "Report about the counselling plan on the counsellor platform (بلاغ متعلق بالخطة الارشادية في منصة المرشد)",
+          "Report about the profile page on the counsellor platform (بلاغ متعلق بالصفحه الشخصية في منصة المرشد)",
+          "Report about \"my notifications\" on the counsellor platform (بلاغ متعلق بتنبيهاتي في منصة المرشد)",
+          "Other (counsellor platform) (أخرى في منصة المرشد)",
+          "Teams app reports on the counsellor platform (بلاغات تطبيق teems في منصة المرشد)",
+          "Nafath verification code not received on the counsellor platform (تعذر استقبال رمز التحقق من نفاذ في منصة المرشد)",
+          "Report about appointments on the counsellor platform (بلاغ متعلق بالمواعيد في منصة المرشد)"
         ]
       },
       {
         "name": "قطاع التنمية ← منصة الإرشاد الأسري ( منصة المسترشد)",
-        "name_en": "Social development → «منصة الإرشاد الأسري ( منصة المسترشد)»",
+        "name_en": "Social development → Family counselling platform (client) (منصة الإرشاد الأسري ( منصة المسترشد))",
         "items": [
           "بلاغ متعلق بتنبيهاتي في منصة المسترشد",
           "أخرى في منصة المسترشد",
@@ -885,21 +885,21 @@
           "بلاغ متعلق بالخطة الارشادية في منصة المسترشد"
         ],
         "items_en": [
-          "«بلاغ متعلق بتنبيهاتي في منصة المسترشد»",
-          "«أخرى في منصة المسترشد»",
-          "«بلاغ متعلق بالصفحه الشخصية في منصة المسترشد»",
-          "«بلاغ متعلق بالمدفوعات في منصة المسترشد»",
-          "«تعذر استقبال رمز التحقق من نفاذ في منصة المسترشد»",
-          "«بلاغات تطبيق teems في منصة المسترشد»",
-          "«تعذر الدخول لمنصة المسترشد»",
-          "«بلاغ متعلق بالمواعيد في منصة المسترشد»",
-          "«تعذر فتح الملفات في منصة المسترشد»",
-          "«بلاغ متعلق بالخطة الارشادية في منصة المسترشد»"
+          "Report about \"my notifications\" on the client platform (بلاغ متعلق بتنبيهاتي في منصة المسترشد)",
+          "Other (client platform) (أخرى في منصة المسترشد)",
+          "Report about the profile page on the client platform (بلاغ متعلق بالصفحه الشخصية في منصة المسترشد)",
+          "Report about payments on the client platform (بلاغ متعلق بالمدفوعات في منصة المسترشد)",
+          "Nafath verification code not received on the client platform (تعذر استقبال رمز التحقق من نفاذ في منصة المسترشد)",
+          "Teams app reports on the client platform (بلاغات تطبيق teems في منصة المسترشد)",
+          "Unable to sign in to the client platform (تعذر الدخول لمنصة المسترشد)",
+          "Report about appointments on the client platform (بلاغ متعلق بالمواعيد في منصة المسترشد)",
+          "Unable to open files on the client platform (تعذر فتح الملفات في منصة المسترشد)",
+          "Report about the counselling plan on the client platform (بلاغ متعلق بالخطة الارشادية في منصة المسترشد)"
         ]
       },
       {
         "name": "قطاع التنمية ← منصة الإرشاد الأسري ( منصة مدير النظام)",
-        "name_en": "Social development → «منصة الإرشاد الأسري ( منصة مدير النظام)»",
+        "name_en": "Social development → Family counselling platform (system administrator) (منصة الإرشاد الأسري ( منصة مدير النظام))",
         "items": [
           "بلاغ متعلق بالعملاء في منصة مدير النظام",
           "تعذر تفعيل مركز إرشاد أسري",
@@ -920,42 +920,42 @@
           "بلاغ متعلق بالتقارير في منصة مدير النظام"
         ],
         "items_en": [
-          "«بلاغ متعلق بالعملاء في منصة مدير النظام»",
-          "«تعذر تفعيل مركز إرشاد أسري»",
-          "«بلاغ متعلق بالتخصصات في مدير النظام»",
-          "«بلاغ متعلق بالتقارير في منصة مدير النظام»",
-          "«بلاغ متعلق بالتشخيصات في منصة مدير النظام»",
-          "«بلاغ متعلق بالخدمات في منصة مدير النظام»",
-          "«بلاغ متعلق بالمدفوعات في منصة مدير النظام»",
-          "«أخرى في منصة مدير النظام»",
-          "«بلاغ متعلق بالمراكز في منصة مدير النظام»",
-          "«بلاغ متعلق بايقونة المرشدين في منصة مدير النظام»",
-          "«تعذر الدخول إلى منصة مدير النظام»",
-          "«بلاغ متعلق بالقوائم في منصة مدير النظام»",
-          "«بلاغ متعلق بالاستبيانات في منصة مدير النظام»",
-          "«بلاغ متعلق بالتعليقات في منصة مدير النظام»",
-          "«تعذر استعراض ملفات المرشد الأسري»",
-          "«بلاغ متعلق بالمواعيد في منصة مدير النظام»",
-          "«بلاغ متعلق بالتقارير في منصة مدير النظام»"
+          "Report about clients on the system-administrator platform (بلاغ متعلق بالعملاء في منصة مدير النظام)",
+          "Unable to activate a family counselling centre (تعذر تفعيل مركز إرشاد أسري)",
+          "Report about specialisations (system administrator) (بلاغ متعلق بالتخصصات في مدير النظام)",
+          "Report about reports on the system-administrator platform (بلاغ متعلق بالتقارير في منصة مدير النظام)",
+          "Report about diagnoses on the system-administrator platform (بلاغ متعلق بالتشخيصات في منصة مدير النظام)",
+          "Report about services on the system-administrator platform (بلاغ متعلق بالخدمات في منصة مدير النظام)",
+          "Report about payments on the system-administrator platform (بلاغ متعلق بالمدفوعات في منصة مدير النظام)",
+          "Other (system-administrator platform) (أخرى في منصة مدير النظام)",
+          "Report about centres on the system-administrator platform (بلاغ متعلق بالمراكز في منصة مدير النظام)",
+          "Report about the counsellors button on the system-administrator platform (بلاغ متعلق بايقونة المرشدين في منصة مدير النظام)",
+          "Unable to sign in to the system-administrator platform (تعذر الدخول إلى منصة مدير النظام)",
+          "Report about lists on the system-administrator platform (بلاغ متعلق بالقوائم في منصة مدير النظام)",
+          "Report about surveys on the system-administrator platform (بلاغ متعلق بالاستبيانات في منصة مدير النظام)",
+          "Report about comments on the system-administrator platform (بلاغ متعلق بالتعليقات في منصة مدير النظام)",
+          "Unable to view the family counsellor's files (تعذر استعراض ملفات المرشد الأسري)",
+          "Report about appointments on the system-administrator platform (بلاغ متعلق بالمواعيد في منصة مدير النظام)",
+          "Report about reports on the system-administrator platform (بلاغ متعلق بالتقارير في منصة مدير النظام)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى إدارة الإرشاد الأسري",
-        "name_en": "Social development → «شكاوى إدارة الإرشاد الأسري»",
+        "name_en": "Social development → Complaints about family counselling administration (شكاوى إدارة الإرشاد الأسري)",
         "items": [
           "السياسات واللوائح",
           "خدمات الإرشاد الأسري",
           "منصة الإرشاد الاسري"
         ],
         "items_en": [
-          "«السياسات واللوائح»",
-          "«خدمات الإرشاد الأسري»",
-          "«منصة الإرشاد الاسري»"
+          "Policies and regulations (السياسات واللوائح)",
+          "Family counselling services (خدمات الإرشاد الأسري)",
+          "Family counselling platform (منصة الإرشاد الاسري)"
         ]
       },
       {
         "name": "قطاع التنمية ← عطل في الخدمة الالكترونية للتعاونيات",
-        "name_en": "Social development → «عطل في الخدمة الالكترونية للتعاونيات»",
+        "name_en": "Social development → Fault in the cooperatives e-service (عطل في الخدمة الالكترونية للتعاونيات)",
         "items": [
           "وجود خطاء في اسم المستخدم و كلمة المرور",
           "عدم القدرة على ارفاق مستندات لخدمة تأسيس تعاونية",
@@ -973,85 +973,85 @@
           "تعذر رفع القوائم المالية"
         ],
         "items_en": [
-          "«وجود خطاء في اسم المستخدم و كلمة المرور»",
-          "«عدم القدرة على ارفاق مستندات لخدمة تأسيس تعاونية»",
-          "«عدم القدرة على ارفاق مستندات لخدمات الحوكمة»",
-          "«عدم القدرة على ارفاق مستندات لخدمات الدعم»",
-          "«مشكلة في اعتماد القوائم المالية»",
-          "«بقاء الطلب في حساب الجمعية بعد اعادته للتعديل»",
-          "«تعذر تحديث بيانات الجمعية التعاونية»",
-          "«ظهور خطاء في السجل المدني عند التقديم لاعانة المدير»",
-          "«عدم القدرة على رفع الطلب»",
-          "«عطل في خدمة تأسيس تعاونية»",
-          "«تعذر تسجيل الدخول الى منصة التنمية الاجتماعية»",
-          "«تعذر تعيين أو تحديث المفوض»",
-          "«عدم ظهور ايقونة الدعم او بيانات الجمعية في الشاشة الرئيسية»",
-          "«تعذر رفع القوائم المالية»"
+          "Error in the username and password (وجود خطاء في اسم المستخدم و كلمة المرور)",
+          "Unable to attach documents for the cooperative-founding service (عدم القدرة على ارفاق مستندات لخدمة تأسيس تعاونية)",
+          "Unable to attach documents for governance services (عدم القدرة على ارفاق مستندات لخدمات الحوكمة)",
+          "Unable to attach documents for support services (عدم القدرة على ارفاق مستندات لخدمات الدعم)",
+          "Problem approving the financial statements (مشكلة في اعتماد القوائم المالية)",
+          "Request stays in the society's account after being returned for changes (بقاء الطلب في حساب الجمعية بعد اعادته للتعديل)",
+          "Unable to update the cooperative society's details (تعذر تحديث بيانات الجمعية التعاونية)",
+          "Civil registry error when applying for the manager's grant (ظهور خطاء في السجل المدني عند التقديم لاعانة المدير)",
+          "Unable to submit the request (عدم القدرة على رفع الطلب)",
+          "Fault in the cooperative-founding service (عطل في خدمة تأسيس تعاونية)",
+          "Unable to sign in to the social development platform (تعذر تسجيل الدخول الى منصة التنمية الاجتماعية)",
+          "Unable to assign or update the authorised representative (تعذر تعيين أو تحديث المفوض)",
+          "Support button or society details not shown on the main screen (عدم ظهور ايقونة الدعم او بيانات الجمعية في الشاشة الرئيسية)",
+          "Unable to upload the financial statements (تعذر رفع القوائم المالية)"
         ]
       },
       {
         "name": "قطاع التنمية ← تعذر وصول الاشعارات الى التعاونية",
-        "name_en": "Social development → «تعذر وصول الاشعارات الى التعاونية»",
+        "name_en": "Social development → Notifications not reaching the cooperative (تعذر وصول الاشعارات الى التعاونية)",
         "items": [
           "عدم وصول اشعارات الى مفوض التعاونية او الأعضاء"
         ],
         "items_en": [
-          "«عدم وصول اشعارات الى مفوض التعاونية او الأعضاء»"
+          "Notifications not reaching the cooperative's representative or members (عدم وصول اشعارات الى مفوض التعاونية او الأعضاء)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على جمعية تعاونية",
-        "name_en": "Social development → «شكوى على جمعية تعاونية»",
+        "name_en": "Social development → Complaint about a cooperative society (شكوى على جمعية تعاونية)",
         "items": [
           "شكوى على أعضاء مجلس الإدارة",
           "شكوى على تعاونية أخرى",
           "شكوى على أعضاء الجمعية العمومية"
         ],
         "items_en": [
-          "«شكوى على أعضاء مجلس الإدارة»",
-          "«شكوى على تعاونية أخرى»",
-          "«شكوى على أعضاء الجمعية العمومية»"
+          "Complaint about board members (شكوى على أعضاء مجلس الإدارة)",
+          "Complaint about another cooperative (شكوى على تعاونية أخرى)",
+          "Complaint about general assembly members (شكوى على أعضاء الجمعية العمومية)"
         ]
       },
       {
         "name": "قطاع التنمية ← الرقم الوطني الموحد للتعاونيات",
-        "name_en": "Social development → «الرقم الوطني الموحد للتعاونيات»",
+        "name_en": "Social development → Cooperatives' unified national number (الرقم الوطني الموحد للتعاونيات)",
         "items": [
           "وجود اكثر من رقم وطني موحد",
           "عدم القدرة على تفعيل الرقم الوطني الموحد"
         ],
         "items_en": [
-          "«وجود اكثر من رقم وطني موحد»",
-          "«عدم القدرة على تفعيل الرقم الوطني الموحد»"
+          "More than one unified national number (وجود اكثر من رقم وطني موحد)",
+          "Unable to activate the unified national number (عدم القدرة على تفعيل الرقم الوطني الموحد)"
         ]
       },
       {
         "name": "قطاع التنمية ← زيارات الحوكمة للتعاونيات",
-        "name_en": "Social development → «زيارات الحوكمة للتعاونيات»",
+        "name_en": "Social development → Governance visits to cooperatives (زيارات الحوكمة للتعاونيات)",
         "items": [
           "شكوى على مقيم الحوكمة",
           "اعتراض على درجة الحوكمة"
         ],
         "items_en": [
-          "«شكوى على مقيم الحوكمة»",
-          "«اعتراض على درجة الحوكمة»"
+          "Complaint about the governance assessor (شكوى على مقيم الحوكمة)",
+          "Objecting to the governance score (اعتراض على درجة الحوكمة)"
         ]
       },
       {
         "name": "قطاع التنمية ← المكتب المحاسبي للتعاونيات",
-        "name_en": "Social development → «المكتب المحاسبي للتعاونيات»",
+        "name_en": "Social development → Cooperatives' accounting office (المكتب المحاسبي للتعاونيات)",
         "items": [
           "شكوى على المراجع الخارجي",
           "اعتراض على القوائم المالية"
         ],
         "items_en": [
-          "«شكوى على المراجع الخارجي»",
-          "«اعتراض على القوائم المالية»"
+          "Complaint about the external auditor (شكوى على المراجع الخارجي)",
+          "Objecting to the financial statements (اعتراض على القوائم المالية)"
         ]
       },
       {
         "name": "قطاع التنمية ← وحدة التخصصات الاجتماعية",
-        "name_en": "Social development → «وحدة التخصصات الاجتماعية»",
+        "name_en": "Social development → Social specialisations unit (وحدة التخصصات الاجتماعية)",
         "items": [
           "عدم ظهور بيانات الممارس بالمنصة",
           "الطلب مسودة / تحت الاجراء",
@@ -1074,30 +1074,30 @@
           "الصفحة الرئيسية لمقدم الطلب"
         ],
         "items_en": [
-          "«عدم ظهور بيانات الممارس بالمنصة»",
-          "«الطلب مسودة / تحت الاجراء»",
-          "«عدم إمكانية الدفع للطلب. (عدم انشاء فاتورة).»",
-          "«عدم إمكانية التسجيل بالمنصة»",
-          "«عدم استقبال رمز التحقق عبر الرسالة النصية للدخول للمنصة»",
-          "«متابعة بلاغ مرفوع»",
-          "«شكوى على سحب مبلغ السداد بالخطأ»",
-          "«مشاكل في تسجيل الدخول بالمنصة»",
-          "«تحديث البيانات الأساسية»",
-          "«عدم وصول رمز التحقق من تسجيل الدخول»",
-          "«اعتراض على قرار لجنة الممارسين الغير مختصين (المنقطعين عن الممارسة المهنية)»",
-          "«عدم إمكانية التعديل على الطلب»",
-          "«عدم استقبال رمز التحقق عبر البريد الالكتروني في المنصة»",
-          "«عدم ظهور اسم مقدم الطلب»",
-          "«تأخر معالجة الطلب - مشكلة إجرائية»",
-          "«اختفاء الطلبات داخل المنصة رغم السداد»",
-          "«أخطاء في شهادة التصنيف أ,و الرخصة»",
-          "«خلل تقني / تعليق الطلب بالمنصة»",
-          "«الصفحة الرئيسية لمقدم الطلب»"
+          "Practitioner's details not shown on the platform (عدم ظهور بيانات الممارس بالمنصة)",
+          "Request in draft / under procedure (الطلب مسودة / تحت الاجراء)",
+          "Unable to pay for the request (no invoice created) (عدم إمكانية الدفع للطلب. (عدم انشاء فاتورة).)",
+          "Unable to register on the platform (عدم إمكانية التسجيل بالمنصة)",
+          "Sign-in verification code not received by text message (عدم استقبال رمز التحقق عبر الرسالة النصية للدخول للمنصة)",
+          "Following up a submitted report (متابعة بلاغ مرفوع)",
+          "Complaint about a payment taken by mistake (شكوى على سحب مبلغ السداد بالخطأ)",
+          "Sign-in problems on the platform (مشاكل في تسجيل الدخول بالمنصة)",
+          "Updating the basic details (تحديث البيانات الأساسية)",
+          "Sign-in verification code not received (عدم وصول رمز التحقق من تسجيل الدخول)",
+          "Objecting to the decision of the committee for non-practising practitioners (اعتراض على قرار لجنة الممارسين الغير مختصين (المنقطعين عن الممارسة المهنية))",
+          "Unable to edit the request (عدم إمكانية التعديل على الطلب)",
+          "Verification code not received by email on the platform (عدم استقبال رمز التحقق عبر البريد الالكتروني في المنصة)",
+          "Applicant's name not shown (عدم ظهور اسم مقدم الطلب)",
+          "Request processing delayed (procedural problem) (تأخر معالجة الطلب - مشكلة إجرائية)",
+          "Requests missing on the platform despite payment (اختفاء الطلبات داخل المنصة رغم السداد)",
+          "Errors in the classification certificate or the licence (أخطاء في شهادة التصنيف أ,و الرخصة)",
+          "Technical fault / request stuck on the platform (خلل تقني / تعليق الطلب بالمنصة)",
+          "Applicant's home page (الصفحة الرئيسية لمقدم الطلب)"
         ]
       },
       {
         "name": "قطاع التنمية ← أعطال المركز",
-        "name_en": "Social development → «أعطال المركز»",
+        "name_en": "Social development → Centre faults (أعطال المركز)",
         "items": [
           "مشكلة في إسناد الأطفال لمقدمات الرعاية - مدير المركز",
           "مشكلة عدم القدرة للتعديل على (الطاقة الاستيعابية - الفترة الزمنية - الفئة العمرية - الأسعار-ساعات العمل- التواريخ-مقدمات الرعاية )",
@@ -1127,37 +1127,37 @@
           "مشكلة عدم حفظ البيانات بعد التسجيل بالمنصة"
         ],
         "items_en": [
-          "«مشكلة في إسناد الأطفال لمقدمات الرعاية - مدير المركز»",
-          "«مشكلة عدم القدرة للتعديل على (الطاقة الاستيعابية - الفترة الزمنية - الفئة العمرية - الأسعار-ساعات العمل- التواريخ-مقدمات الرعاية )»",
-          "«مشكلة في تسجيل حضور وانصراف الاطفال»",
-          "«مشكلة في تسجيل مركز ضيافة أطفال (عدم ظهور مراكز مسجلة لدى المالك )»",
-          "«مشكلةعدم الارتباط مع مركز المعلومات»",
-          "«مشكلة في إرسال الرسائل لأولياء الأمور - مدير المركز»",
-          "«مشكلة عدم استعادة البيانات (ايقونة التالي غير مفعلة )»",
-          "«مشكلة في تسجيل أنشطة الأطفال»",
-          "«مشكلة تعليق المنصه»",
-          "«مشكلة في عرض قائمة الشكاوي»",
-          "«مشكلة ظهور بيانات مركز واحد لمالك لديه اكثر من فرع»",
-          "«مشكلة عدم ظهور قائمة الأطفال»",
-          "«مشكلة في تسجيل مركز ضيافة أطفال (عدم ظهور مراكز مسجلة لدى مدير المركز )»",
-          "«مشكلة في الغاء تسجيل طفل»",
-          "«مشكلة في التسجيل عدم القدرة للدخول على المنصة(مالك- مدير-مقدمات رعاية)»",
-          "«مشكلة ظهور رسالة لدى مدير المركز ( المدير معين لدى مركز اخر )»",
-          "«مشكلة عدم مطابقة اسم المركز الذي يظهر بالمنصة لاسم المركز بالترخيص»",
-          "«مشكلة ظهور بيانات المركز غير صالحة لدى مالك المركز»",
-          "«مشكلة في عرض قائمة الزيارات»",
-          "«مشكلة في رفع طلبات الملف التعريفي - مالك المركز»",
-          "«مشكلة في عرض لوحة قيادة المركز - مالك المركز»",
-          "«مشكلة في تحديث معلومات المركز»",
-          "«مشكلة ظهور البيانات غير صحيحة عند تفويص المالك لمدير المركز»",
-          "«مشكلة في قبول ورفض المتقدمين للتسجيل»",
-          "«مشكلة عرض لوحة قيادة المركز - مدير المركز»",
-          "«مشكلة عدم حفظ البيانات بعد التسجيل بالمنصة»"
+          "Problem assigning children to caregivers (centre manager) (مشكلة في إسناد الأطفال لمقدمات الرعاية - مدير المركز)",
+          "Unable to change capacity, period, age group, prices, working hours, dates or caregivers",
+          "Problem recording children's attendance (مشكلة في تسجيل حضور وانصراف الاطفال)",
+          "Problem registering a childcare centre (owner's registered centres not shown) (مشكلة في تسجيل مركز ضيافة أطفال (عدم ظهور مراكز مسجلة لدى المالك ))",
+          "No link with the information centre (مشكلةعدم الارتباط مع مركز المعلومات)",
+          "Problem sending messages to parents (centre manager) (مشكلة في إرسال الرسائل لأولياء الأمور - مدير المركز)",
+          "Unable to restore data (\"next\" button not enabled) (مشكلة عدم استعادة البيانات (ايقونة التالي غير مفعلة ))",
+          "Problem recording children's activities (مشكلة في تسجيل أنشطة الأطفال)",
+          "Platform freezing (مشكلة تعليق المنصه)",
+          "Problem showing the complaints list (مشكلة في عرض قائمة الشكاوي)",
+          "Only one centre's details shown for an owner with several branches (مشكلة ظهور بيانات مركز واحد لمالك لديه اكثر من فرع)",
+          "Children list not shown (مشكلة عدم ظهور قائمة الأطفال)",
+          "Problem registering a childcare centre (centres not shown to the centre manager) (مشكلة في تسجيل مركز ضيافة أطفال (عدم ظهور مراكز مسجلة لدى مدير المركز ))",
+          "Problem cancelling a child's registration (مشكلة في الغاء تسجيل طفل)",
+          "Unable to sign in to the platform (owner, manager, caregivers) (مشكلة في التسجيل عدم القدرة للدخول على المنصة(مالك- مدير-مقدمات رعاية))",
+          "Message to the centre manager that they are assigned to another centre (مشكلة ظهور رسالة لدى مدير المركز ( المدير معين لدى مركز اخر ))",
+          "Centre name on the platform does not match the licence (مشكلة عدم مطابقة اسم المركز الذي يظهر بالمنصة لاسم المركز بالترخيص)",
+          "Centre details shown as invalid to the centre owner (مشكلة ظهور بيانات المركز غير صالحة لدى مالك المركز)",
+          "Problem showing the visits list (مشكلة في عرض قائمة الزيارات)",
+          "Problem submitting profile requests (centre owner) (مشكلة في رفع طلبات الملف التعريفي - مالك المركز)",
+          "Problem showing the centre dashboard (centre owner) (مشكلة في عرض لوحة قيادة المركز - مالك المركز)",
+          "Problem updating the centre's information (مشكلة في تحديث معلومات المركز)",
+          "Wrong details shown when the owner delegates to the centre manager (مشكلة ظهور البيانات غير صحيحة عند تفويص المالك لمدير المركز)",
+          "Problem accepting or rejecting applicants (مشكلة في قبول ورفض المتقدمين للتسجيل)",
+          "Problem showing the centre dashboard (centre manager) (مشكلة عرض لوحة قيادة المركز - مدير المركز)",
+          "Details not saved after registering on the platform (مشكلة عدم حفظ البيانات بعد التسجيل بالمنصة)"
         ]
       },
       {
         "name": "قطاع التنمية ← خدمة أولياء الأمور",
-        "name_en": "Social development → «خدمة أولياء الأمور»",
+        "name_en": "Social development → Parents' service (خدمة أولياء الأمور)",
         "items": [
           "مشكلة في الدفع",
           "مشكلة في الغاء تسجيل طفل",
@@ -1168,18 +1168,18 @@
           "مشكلة في تسجيل الدخول لحدوث خطأ اثناء تسجيل الدخول"
         ],
         "items_en": [
-          "«مشكلة في الدفع»",
-          "«مشكلة في الغاء تسجيل طفل»",
-          "«مشكلة في تسجيل الطفل في المركز»",
-          "«مشكلة عدم ظهور مركز ضيافة مفعل في المنصة لدى أولياء الأمور»",
-          "«مشكلة في عرض أنشطة الطفل»",
-          "«مشكلة ظهور رسالة لولي الامر ( حدث خطأ اثناء تحميل البيانات )»",
-          "«مشكلة في تسجيل الدخول لحدوث خطأ اثناء تسجيل الدخول»"
+          "Payment problem (مشكلة في الدفع)",
+          "Problem cancelling a child's registration (مشكلة في الغاء تسجيل طفل)",
+          "Problem registering the child at the centre (مشكلة في تسجيل الطفل في المركز)",
+          "Active childcare centre not shown to parents on the platform (مشكلة عدم ظهور مركز ضيافة مفعل في المنصة لدى أولياء الأمور)",
+          "Problem showing the child's activities (مشكلة في عرض أنشطة الطفل)",
+          "Message to the parent: an error occurred while loading data (مشكلة ظهور رسالة لولي الامر ( حدث خطأ اثناء تحميل البيانات ))",
+          "Sign-in problem: an error occurred while signing in (مشكلة في تسجيل الدخول لحدوث خطأ اثناء تسجيل الدخول)"
         ]
       },
       {
         "name": "قطاع التنمية ← أعطال مراكز ضيافة الأطفال بمنصة التأهيل",
-        "name_en": "Social development → «أعطال مراكز ضيافة الأطفال بمنصة التأهيل»",
+        "name_en": "Social development → Childcare centre faults on the rehabilitation platform (أعطال مراكز ضيافة الأطفال بمنصة التأهيل)",
         "items": [
           "مشكلة الربط مع وزارة التجارة",
           "مشكلة عدم ارسال رمز الأمان على البريد",
@@ -1190,18 +1190,18 @@
           "مشكلة عدم التحقق من السجل التجاري"
         ],
         "items_en": [
-          "«مشكلة الربط مع وزارة التجارة»",
-          "«مشكلة عدم ارسال رمز الأمان على البريد»",
-          "«مشكلة عدم القدرة على طباعة رخصة مركز ضيافة أطفال اهلي»",
-          "«مشكله بعد تحديث البيانات لا يمكن حفظ البيانات في منصة تأهيل»",
-          "«مشكلة عند استعادة كلمة المرور تظهر رسالة ان القيم المدخلة غير صحيحة»",
-          "«مشكلةعند طلب نقل الملكية يظهر خدمة التحقق لا تعمل الان»",
-          "«مشكلة عدم التحقق من السجل التجاري»"
+          "Problem with the link to the Ministry of Commerce (مشكلة الربط مع وزارة التجارة)",
+          "Security code not sent by email (مشكلة عدم ارسال رمز الأمان على البريد)",
+          "Unable to print a private childcare centre's licence (مشكلة عدم القدرة على طباعة رخصة مركز ضيافة أطفال اهلي)",
+          "After updating, the details cannot be saved on the Taheel platform (مشكله بعد تحديث البيانات لا يمكن حفظ البيانات في منصة تأهيل)",
+          "Password recovery says the values entered are wrong (مشكلة عند استعادة كلمة المرور تظهر رسالة ان القيم المدخلة غير صحيحة)",
+          "Ownership transfer says the verification service is not working now (مشكلةعند طلب نقل الملكية يظهر خدمة التحقق لا تعمل الان)",
+          "Commercial registration cannot be verified (مشكلة عدم التحقق من السجل التجاري)"
         ]
       },
       {
         "name": "قطاع التنمية ← ترخيص مراكز الإرشاد الاسري الأهلية",
-        "name_en": "Social development → «ترخيص مراكز الإرشاد الاسري الأهلية»",
+        "name_en": "Social development → Licensing private family counselling centres (ترخيص مراكز الإرشاد الاسري الأهلية)",
         "items": [
           "تعذر اعتماد بيانات المدير الجديد بعد استكمال المتطلبات",
           "تعذر تغيير اسم المركز",
@@ -1217,23 +1217,23 @@
           "تعذر إرفاق أكثر من مستند في تقرير المعاينة"
         ],
         "items_en": [
-          "«تعذر اعتماد بيانات المدير الجديد بعد استكمال المتطلبات»",
-          "«تعذر تغيير اسم المركز»",
-          "«تعذر استقبال رمز التحقق عبر البريد الالكتروني للدخول إلى المنصة»",
-          "«أخرى في منصة التأهيل والتوجيه الاجتماعي»",
-          "«تعذر موافقة المالك الجديد على طلب نقل الملكية»",
-          "«ظهور صفحة بيضاء عند الدخول الى المنصة»",
-          "«تعذرإكمال الطلب لعدم ظهور خيارات المنطقة والمدينة عند تحديد الموقع»",
-          "«عدم ظهور بيانات المركز بالمنصة»",
-          "«تعذر طباعة وثيقة الترخيص عبر المنصة»",
-          "«تعذر استقبال رمز التحقق عبرالرسائل النصية للدخول إلى المنصة»",
-          "«تعذر رفع طلب تصحيح المعلومات»",
-          "«تعذر إرفاق أكثر من مستند في تقرير المعاينة»"
+          "Unable to approve the new manager's details after completing the requirements (تعذر اعتماد بيانات المدير الجديد بعد استكمال المتطلبات)",
+          "Unable to change the centre's name (تعذر تغيير اسم المركز)",
+          "Sign-in verification code not received by email (تعذر استقبال رمز التحقق عبر البريد الالكتروني للدخول إلى المنصة)",
+          "Other (social rehabilitation and guidance platform) (أخرى في منصة التأهيل والتوجيه الاجتماعي)",
+          "New owner unable to approve the ownership transfer request (تعذر موافقة المالك الجديد على طلب نقل الملكية)",
+          "Blank white page when entering the platform (ظهور صفحة بيضاء عند الدخول الى المنصة)",
+          "Unable to complete the request: region and city options not shown when setting the location (تعذرإكمال الطلب لعدم ظهور خيارات المنطقة والمدينة عند تحديد الموقع)",
+          "Centre details not shown on the platform (عدم ظهور بيانات المركز بالمنصة)",
+          "Unable to print the licence document on the platform (تعذر طباعة وثيقة الترخيص عبر المنصة)",
+          "Sign-in verification code not received by text message (تعذر استقبال رمز التحقق عبرالرسائل النصية للدخول إلى المنصة)",
+          "Unable to submit a request to correct information (تعذر رفع طلب تصحيح المعلومات)",
+          "Unable to attach more than one document to the inspection report (تعذر إرفاق أكثر من مستند في تقرير المعاينة)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى الخدمات الغير مالية للمستفيد من ذوي الإعاقة",
-        "name_en": "Social development → «شكاوى الخدمات الغير مالية للمستفيد من ذوي الإعاقة»",
+        "name_en": "Social development → Non-financial services for beneficiaries with disabilities (شكاوى الخدمات الغير مالية للمستفيد من ذوي الإعاقة)",
         "items": [
           "شكوى تعذر اصدار مشهد لمكافأة الطلبة الجامعيين من ذوي الإعاقة",
           "شكوى على خدمة اصدار مشهد",
@@ -1243,17 +1243,17 @@
           "الشكوى على خدمة إصدار بطاقة التسهيلات المرورية"
         ],
         "items_en": [
-          "«شكوى تعذر اصدار مشهد لمكافأة الطلبة الجامعيين من ذوي الإعاقة»",
-          "«شكوى على خدمة اصدار مشهد»",
-          "«شكوى على خدمة الاعفاء من رسوم التأشيرات للمستفيد من لذوي الإعاقة»",
-          "«الشكوى على خدمة إصدار بطاقة اضطراب التوحد»",
-          "«الشكوى على خدمة إصدار بطاقة تخفيض أجور الاركاب»",
-          "«الشكوى على خدمة إصدار بطاقة التسهيلات المرورية»"
+          "Unable to issue a certificate for the allowance of university students with disabilities (شكوى تعذر اصدار مشهد لمكافأة الطلبة الجامعيين من ذوي الإعاقة)",
+          "Complaint about the certificate-issuing service (شكوى على خدمة اصدار مشهد)",
+          "Complaint about the visa fee exemption service for beneficiaries with disabilities (شكوى على خدمة الاعفاء من رسوم التأشيرات للمستفيد من لذوي الإعاقة)",
+          "Complaint about the autism disorder card service (الشكوى على خدمة إصدار بطاقة اضطراب التوحد)",
+          "Complaint about the fare-discount card service (الشكوى على خدمة إصدار بطاقة تخفيض أجور الاركاب)",
+          "Complaint about the traffic facilitation card service (الشكوى على خدمة إصدار بطاقة التسهيلات المرورية)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى على خدمات نظام الرعاية الاجتماعية المنزلية لذوي الإعاقة",
-        "name_en": "Social development → «شكاوى على خدمات نظام الرعاية الاجتماعية المنزلية لذوي ال…»",
+        "name_en": "Social development → Home social care services for people with disabilities (شكاوى على خدمات نظام الرعاية الاجتماعية المنزلية لذوي الإعاقة)",
         "items": [
           "شكوى على خدمة طلب حجز موعد للرعاية الاجتماعية",
           "عدم القيام بزيارة لتقييم مستفيد من الرعاية الاجتماعية المنزلية .",
@@ -1262,16 +1262,16 @@
           "شكوى على خدمة طلب الرعاية الاجتماعية المنزلية"
         ],
         "items_en": [
-          "«شكوى على خدمة طلب حجز موعد للرعاية الاجتماعية»",
-          "«عدم القيام بزيارة لتقييم مستفيد من الرعاية الاجتماعية المنزلية .»",
-          "«عدم قبول التسجيل في خدمة الرعاية الاجتماعية المنزلية .»",
-          "«شكوى على خدمة طلب إلغاء موعد للرعاية الاجتماعية»",
-          "«شكوى على خدمة طلب الرعاية الاجتماعية المنزلية»"
+          "Complaint about booking a social care appointment (شكوى على خدمة طلب حجز موعد للرعاية الاجتماعية)",
+          "No visit made to assess a home social care beneficiary (عدم القيام بزيارة لتقييم مستفيد من الرعاية الاجتماعية المنزلية .)",
+          "Registration in the home social care service not accepted (عدم قبول التسجيل في خدمة الرعاية الاجتماعية المنزلية .)",
+          "Complaint about cancelling a social care appointment (شكوى على خدمة طلب إلغاء موعد للرعاية الاجتماعية)",
+          "Complaint about the home social care request service (شكوى على خدمة طلب الرعاية الاجتماعية المنزلية)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى مراكز التأهيل الشامل لذوي الإعاقة",
-        "name_en": "Social development → «شكاوى مراكز التأهيل الشامل لذوي الإعاقة»",
+        "name_en": "Social development → Comprehensive rehabilitation centres (disabilities) (شكاوى مراكز التأهيل الشامل لذوي الإعاقة)",
         "items": [
           "شكوى على خدمة البرامج والأنشطة في مراكز التأهيل الشامل",
           "عدم قبول ايواء في مراكز التأهيل الشامل",
@@ -1280,16 +1280,16 @@
           "شكوى على خدمة طلب نقل لمراكز التأهيل الشامل"
         ],
         "items_en": [
-          "«شكوى على خدمة البرامج والأنشطة في مراكز التأهيل الشامل»",
-          "«عدم قبول ايواء في مراكز التأهيل الشامل»",
-          "«شكوى عدم القدرة على التسجيل في مراكز التأهيل الشامل»",
-          "«عدم طي قيد من مراكز التأهيل الشامل»",
-          "«شكوى على خدمة طلب نقل لمراكز التأهيل الشامل»"
+          "Complaint about programmes and activities in comprehensive rehabilitation centres (شكوى على خدمة البرامج والأنشطة في مراكز التأهيل الشامل)",
+          "Residential care not accepted in comprehensive rehabilitation centres (عدم قبول ايواء في مراكز التأهيل الشامل)",
+          "Unable to register in comprehensive rehabilitation centres (شكوى عدم القدرة على التسجيل في مراكز التأهيل الشامل)",
+          "Record not closed at comprehensive rehabilitation centres (عدم طي قيد من مراكز التأهيل الشامل)",
+          "Complaint about transfer requests to comprehensive rehabilitation centres (شكوى على خدمة طلب نقل لمراكز التأهيل الشامل)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى الخدمات المالية (الإعانات) للمستفيد من ذوي الإعاقة",
-        "name_en": "Social development → «شكاوى الخدمات المالية (الإعانات) للمستفيد من ذوي الإعاقة»",
+        "name_en": "Social development → Disability allowances (financial services) (شكاوى الخدمات المالية (الإعانات) للمستفيد من ذوي الإعاقة)",
         "items": [
           "شكوى عدم صرف الاعانة المالية بأثر رجعي لذوي الإعاقة",
           "شكوى على توقف الاعانة المالية لذوي الإعاقة",
@@ -1298,30 +1298,30 @@
           "شكوى اختلاف مبلغ الاعانة المالية لذوي الإعاقة عن السابق"
         ],
         "items_en": [
-          "«شكوى عدم صرف الاعانة المالية بأثر رجعي لذوي الإعاقة»",
-          "«شكوى على توقف الاعانة المالية لذوي الإعاقة»",
-          "«شكوى رفض طلب بيانات حاضن لمستفيد ذوي الإعاقة»",
-          "«شكوى عدم القدرة على تقديم طلب اعانة مالية»",
-          "«شكوى اختلاف مبلغ الاعانة المالية لذوي الإعاقة عن السابق»"
+          "Disability allowance not paid retroactively (شكوى عدم صرف الاعانة المالية بأثر رجعي لذوي الإعاقة)",
+          "Disability allowance stopped (شكوى على توقف الاعانة المالية لذوي الإعاقة)",
+          "Request for a carer's details rejected for a beneficiary with disabilities (شكوى رفض طلب بيانات حاضن لمستفيد ذوي الإعاقة)",
+          "Unable to apply for a financial allowance (شكوى عدم القدرة على تقديم طلب اعانة مالية)",
+          "Disability allowance amount differs from before (شكوى اختلاف مبلغ الاعانة المالية لذوي الإعاقة عن السابق)"
         ]
       },
       {
         "name": "قطاع التنمية ← اعانات الايتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «اعانات الايتام ذوي الظروف الخاصة»",
+        "name_en": "Social development → Allowances for orphans in special circumstances (اعانات الايتام ذوي الظروف الخاصة)",
         "items": [
           "إعانة زواج الايتام ذوي الظروف الخاصة",
           "المشاكل المالية للاعانة الشهرية للاسر الحاضنة",
           "مكافأة نهاية الاحتضان"
         ],
         "items_en": [
-          "«إعانة زواج الايتام ذوي الظروف الخاصة»",
-          "«المشاكل المالية للاعانة الشهرية للاسر الحاضنة»",
-          "«مكافأة نهاية الاحتضان»"
+          "Marriage grant for orphans in special circumstances (إعانة زواج الايتام ذوي الظروف الخاصة)",
+          "Financial problems with the monthly allowance for foster families (المشاكل المالية للاعانة الشهرية للاسر الحاضنة)",
+          "End-of-fostering bonus (مكافأة نهاية الاحتضان)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى خدمات مالية - للأيتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «شكوى خدمات مالية - للأيتام ذوي الظروف الخاصة»",
+        "name_en": "Social development → Financial services for orphans in special circumstances (شكوى خدمات مالية - للأيتام ذوي الظروف الخاصة)",
         "items": [
           "شكوى على عدم الحصول على الكسوة السنوية",
           "تعذر تقديم طلب مكافأة نهاية احتضان",
@@ -1332,18 +1332,18 @@
           "تأخر صرف من الحساب الاستثماري"
         ],
         "items_en": [
-          "«شكوى على عدم الحصول على الكسوة السنوية»",
-          "«تعذر تقديم طلب مكافأة نهاية احتضان»",
-          "«تعذر تقديم طلب اعانة زواج الايتام»",
-          "«تأخر صرف المستحقات التعليمية والتعويض عن ماتم سداده»",
-          "«شكوى طلب إعادة صرف الاعانة الشهرية بسبب إعاقة أو مرض مستعصي»",
-          "«تأخر إيداع الإعانات الشهرية للأسر الحاضنة والجمعيات الخيرية»",
-          "«تأخر صرف من الحساب الاستثماري»"
+          "Annual clothing allowance not received (شكوى على عدم الحصول على الكسوة السنوية)",
+          "Unable to apply for the end-of-fostering bonus (تعذر تقديم طلب مكافأة نهاية احتضان)",
+          "Unable to apply for the orphans' marriage grant (تعذر تقديم طلب اعانة زواج الايتام)",
+          "Delay in paying education entitlements and refunds (تأخر صرف المستحقات التعليمية والتعويض عن ماتم سداده)",
+          "Request to resume the monthly allowance because of disability or incurable illness (شكوى طلب إعادة صرف الاعانة الشهرية بسبب إعاقة أو مرض مستعصي)",
+          "Late monthly allowances for foster families and charities (تأخر إيداع الإعانات الشهرية للأسر الحاضنة والجمعيات الخيرية)",
+          "Late payment from the investment account (تأخر صرف من الحساب الاستثماري)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى خدمات الاحتضان والرعاية - للأيتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «شكوى خدمات الاحتضان والرعاية - للأيتام ذوي الظروف الخاصة»",
+        "name_en": "Social development → Fostering and care: orphans in special circumstances (شكوى خدمات الاحتضان والرعاية - للأيتام ذوي الظروف الخاصة)",
         "items": [
           "عدم إتمام طلب ابتعاث يتيم مع الاسر الكافلة",
           "تأخير قبول طلب تنازل عن رعاية يتيم",
@@ -1353,17 +1353,17 @@
           "تعذر الحصول على مشهد احتضان يتيم"
         ],
         "items_en": [
-          "«عدم إتمام طلب ابتعاث يتيم مع الاسر الكافلة»",
-          "«تأخير قبول طلب تنازل عن رعاية يتيم»",
-          "«رفض طلب إحتضان يتيم لأسرة كافلة أو رعاية مؤقته»",
-          "«تعذر الحصول على مشهد تعريف باليتيم»",
-          "«تعذر اصدار جواز سفر أو تصريح سفر»",
-          "«تعذر الحصول على مشهد احتضان يتيم»"
+          "Scholarship request for an orphan with a sponsoring family not completed (عدم إتمام طلب ابتعاث يتيم مع الاسر الكافلة)",
+          "Delay in accepting a request to give up an orphan's care (تأخير قبول طلب تنازل عن رعاية يتيم)",
+          "Request to foster an orphan (sponsoring family or temporary care) rejected (رفض طلب إحتضان يتيم لأسرة كافلة أو رعاية مؤقته)",
+          "Unable to get an orphan identification certificate (تعذر الحصول على مشهد تعريف باليتيم)",
+          "Unable to issue a passport or travel permit (تعذر اصدار جواز سفر أو تصريح سفر)",
+          "Unable to get an orphan fostering certificate (تعذر الحصول على مشهد احتضان يتيم)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى خدمات التعليم والتدريب والتوظيف - للأيتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «شكوى خدمات التعليم والتدريب والتوظيف - للأيتام ذوي الظرو…»",
+        "name_en": "Social development → Education, training, jobs: orphans in special circumstances (شكوى خدمات التعليم والتدريب والتوظيف - للأيتام ذوي الظروف الخاصة)",
         "items": [
           "تعذر إلتحاق بالتعليم الحكومي",
           "عدم قبول طلب التدريب",
@@ -1371,61 +1371,61 @@
           "تأخر طلب التوظيف"
         ],
         "items_en": [
-          "«تعذر إلتحاق بالتعليم الحكومي»",
-          "«عدم قبول طلب التدريب»",
-          "«شكوى على رفض طلب الابتعاث الداخلي / الخارجي»",
-          "«تأخر طلب التوظيف»"
+          "Unable to enrol in public education (تعذر إلتحاق بالتعليم الحكومي)",
+          "Training request not accepted (عدم قبول طلب التدريب)",
+          "Domestic or overseas scholarship request rejected (شكوى على رفض طلب الابتعاث الداخلي / الخارجي)",
+          "Employment request delayed (تأخر طلب التوظيف)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على خدمات السكن المستقل - للأيتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «شكوى على خدمات السكن المستقل - للأيتام ذوي الظروف الخاصة»",
+        "name_en": "Social development → Independent housing: orphans in special circumstances (شكوى على خدمات السكن المستقل - للأيتام ذوي الظروف الخاصة)",
         "items": [
           "شكوى طلب استلام منحة ارض ممنوحه مسبقاً",
           "رفض طلب الحصول على مسكن خاص"
         ],
         "items_en": [
-          "«شكوى طلب استلام منحة ارض ممنوحه مسبقاً»",
-          "«رفض طلب الحصول على مسكن خاص»"
+          "Request to receive a land grant already granted (شكوى طلب استلام منحة ارض ممنوحه مسبقاً)",
+          "Request for private housing rejected (رفض طلب الحصول على مسكن خاص)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى خدمات العلاج - للأيتام ذوي الظروف الخاصة",
-        "name_en": "Social development → «شكوى خدمات العلاج - للأيتام ذوي الظروف الخاصة»",
+        "name_en": "Social development → Treatment services for orphans in special circumstances (شكوى خدمات العلاج - للأيتام ذوي الظروف الخاصة)",
         "items": [
           "شكوى عدم الحصول على علاج مستشفى حكومي-اهلي"
         ],
         "items_en": [
-          "«شكوى عدم الحصول على علاج مستشفى حكومي-اهلي»"
+          "Unable to get treatment at a government or private hospital (شكوى عدم الحصول على علاج مستشفى حكومي-اهلي)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى خدمة الأجهزة الطبية للمستفيد من ذوي الإعاقة",
-        "name_en": "Social development → «شكاوى خدمة الأجهزة الطبية للمستفيد من ذوي الإعاقة»",
+        "name_en": "Social development → Medical devices for beneficiaries with disabilities (شكاوى خدمة الأجهزة الطبية للمستفيد من ذوي الإعاقة)",
         "items": [
           "شكوى عدم معرفة أسباب رفض طلب الأجهزة الطبية المعينة",
           "شكوى تأخر في صرف الأجهزة الطبية المستحقة",
           "شكوى على المنصة لا تقبل تسجيل طلب الأجهزة الطبية المعينة"
         ],
         "items_en": [
-          "«شكوى عدم معرفة أسباب رفض طلب الأجهزة الطبية المعينة»",
-          "«شكوى تأخر في صرف الأجهزة الطبية المستحقة»",
-          "«شكوى على المنصة لا تقبل تسجيل طلب الأجهزة الطبية المعينة»"
+          "Reasons for rejecting the assistive medical devices request not known (شكوى عدم معرفة أسباب رفض طلب الأجهزة الطبية المعينة)",
+          "Delay in providing the medical devices due (شكوى تأخر في صرف الأجهزة الطبية المستحقة)",
+          "Platform does not accept a request for assistive medical devices (شكوى على المنصة لا تقبل تسجيل طلب الأجهزة الطبية المعينة)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على خدمات التسول",
-        "name_en": "Social development → «شكوى على خدمات التسول»",
+        "name_en": "Social development → Begging-related services (شكوى على خدمات التسول)",
         "items": [
           "شكوى عامة على الخدمات المقدمة في مكاتب التسول"
         ],
         "items_en": [
-          "«شكوى عامة على الخدمات المقدمة في مكاتب التسول»"
+          "General complaint about services at begging offices (شكوى عامة على الخدمات المقدمة في مكاتب التسول)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى طلبات إلحاق كبار السن في مراكز كبار السن",
-        "name_en": "Social development → «شكاوى طلبات إلحاق كبار السن في مراكز كبار السن»",
+        "name_en": "Social development → Admitting elderly people to elderly care centres (شكاوى طلبات إلحاق كبار السن في مراكز كبار السن)",
         "items": [
           "شكوى اعتراض لعدم قبول طلب الالحاق( الايواء) بمراكز كبار السن الأهلية",
           "شكوى تأخر معاملة الحاق (الايواء) بمراكز كبار السن الأهلية",
@@ -1434,30 +1434,30 @@
           "بلاغ إهمال وعدم تقديم الرعاية الصحية للمستفيد (النزيل)"
         ],
         "items_en": [
-          "«شكوى اعتراض لعدم قبول طلب الالحاق( الايواء) بمراكز كبار السن الأهلية»",
-          "«شكوى تأخر معاملة الحاق (الايواء) بمراكز كبار السن الأهلية»",
-          "«شكوى طلب استثناء للإلحاق (الإيواء) بمراكز كبار السن الأهلية»",
-          "«شكوى خدمات بطاقة امتياز لكبار السن»",
-          "«بلاغ إهمال وعدم تقديم الرعاية الصحية للمستفيد (النزيل)»"
+          "Objection to a refused admission (residential) to private elderly care centres (شكوى اعتراض لعدم قبول طلب الالحاق( الايواء) بمراكز كبار السن الأهلية)",
+          "Delay in an admission (residential) to private elderly care centres (شكوى تأخر معاملة الحاق (الايواء) بمراكز كبار السن الأهلية)",
+          "Request for an exception for admission (residential) to private elderly care centres (شكوى طلب استثناء للإلحاق (الإيواء) بمراكز كبار السن الأهلية)",
+          "Elderly privilege card services (شكوى خدمات بطاقة امتياز لكبار السن)",
+          "Report of neglect and no health care for a resident (بلاغ إهمال وعدم تقديم الرعاية الصحية للمستفيد (النزيل))"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على دور الأحداث",
-        "name_en": "Social development → «شكوى على دور الأحداث»",
+        "name_en": "Social development → Juvenile homes (شكوى على دور الأحداث)",
         "items": [
           "شكوى على الخدمات المقدمة في دار الملاحظة الاجتماعية",
           "شكوى على الخدمات المقدمة في مؤسسة رعاية الفتيات",
           "شكوى على الخدمات المقدمة في دار التوجيه الاجتماعي"
         ],
         "items_en": [
-          "«شكوى على الخدمات المقدمة في دار الملاحظة الاجتماعية»",
-          "«شكوى على الخدمات المقدمة في مؤسسة رعاية الفتيات»",
-          "«شكوى على الخدمات المقدمة في دار التوجيه الاجتماعي»"
+          "Complaint about services at the social observation home (شكوى على الخدمات المقدمة في دار الملاحظة الاجتماعية)",
+          "Complaint about services at the girls' care institution (شكوى على الخدمات المقدمة في مؤسسة رعاية الفتيات)",
+          "Complaint about services at the social guidance home (شكوى على الخدمات المقدمة في دار التوجيه الاجتماعي)"
         ]
       },
       {
         "name": "قطاع التنمية ← الشكاوى المتعلقة بتراخيص مراكز الرعاية النهارية",
-        "name_en": "Social development → «الشكاوى المتعلقة بتراخيص مراكز الرعاية النهارية»",
+        "name_en": "Social development → Day-care centre licences (الشكاوى المتعلقة بتراخيص مراكز الرعاية النهارية)",
         "items": [
           "شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز رعاية نهارية",
           "شكوى تأخر إجراءات المراجعة واعتماد طلبات الترخيص",
@@ -1466,52 +1466,52 @@
           "شكوى متعلقة بالتراخيص المبدئية لمركز رعاية نهارية"
         ],
         "items_en": [
-          "«شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز رعاية نهارية»",
-          "«شكوى تأخر إجراءات المراجعة واعتماد طلبات الترخيص»",
-          "«شكوى تأخر إصدار الترخيص عن المدة المحددة»",
-          "«شكوى طلب تأكيد تسديد الغرامات المالية»",
-          "«شكوى متعلقة بالتراخيص المبدئية لمركز رعاية نهارية»"
+          "Day-care centre licence request not carried out (شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز رعاية نهارية)",
+          "Delay in reviewing and approving licence requests (شكوى تأخر إجراءات المراجعة واعتماد طلبات الترخيص)",
+          "Licence issued later than the set time (شكوى تأخر إصدار الترخيص عن المدة المحددة)",
+          "Request to confirm payment of fines (شكوى طلب تأكيد تسديد الغرامات المالية)",
+          "Initial licences for a day-care centre (شكوى متعلقة بالتراخيص المبدئية لمركز رعاية نهارية)"
         ]
       },
       {
         "name": "قطاع التنمية ← الشكاوى المتعلقة بتراخيص مراكز كبار السن",
-        "name_en": "Social development → «الشكاوى المتعلقة بتراخيص مراكز كبار السن»",
+        "name_en": "Social development → Elderly care centre licences (الشكاوى المتعلقة بتراخيص مراكز كبار السن)",
         "items": [
           "شكوى متعلقة بالتراخيص المبدئية لمراكز كبار السن",
           "شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز كبار السن"
         ],
         "items_en": [
-          "«شكوى متعلقة بالتراخيص المبدئية لمراكز كبار السن»",
-          "«شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز كبار السن»"
+          "Initial licences for elderly care centres (شكوى متعلقة بالتراخيص المبدئية لمراكز كبار السن)",
+          "Elderly care centre licence request not carried out (شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز كبار السن)"
         ]
       },
       {
         "name": "قطاع التنمية ← الشكاوى المتعلقة بتراخيص مراكز التأهيل الشامل ( الإيواء )",
-        "name_en": "Social development → «الشكاوى المتعلقة بتراخيص مراكز التأهيل الشامل ( الإيواء )»",
+        "name_en": "Social development → Comprehensive rehabilitation (residential) centre licences (الشكاوى المتعلقة بتراخيص مراكز التأهيل الشامل ( الإيواء ))",
         "items": [
           "شكوى متعلقة بالتراخيص المبدئية لمراكز ترخيص مركز التأهيل شامل (الايواء)",
           "شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز تأهيل شامل (الايواء)"
         ],
         "items_en": [
-          "«شكوى متعلقة بالتراخيص المبدئية لمراكز ترخيص مركز التأهيل شامل (الايواء)»",
-          "«شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز تأهيل شامل (الايواء)»"
+          "Initial licences for comprehensive rehabilitation (residential) centres (شكوى متعلقة بالتراخيص المبدئية لمراكز ترخيص مركز التأهيل شامل (الايواء))",
+          "Comprehensive rehabilitation (residential) centre licence request not carried out (شكوى متعلقة بعدم تنفيذ طلب يخص ترخيص مركز تأهيل شامل (الايواء))"
         ]
       },
       {
         "name": "قطاع التنمية ← الخدمات الطبية لذوي الإعاقة",
-        "name_en": "Social development → «الخدمات الطبية لذوي الإعاقة»",
+        "name_en": "Social development → Medical services for people with disabilities (الخدمات الطبية لذوي الإعاقة)",
         "items": [
           "شكوى خدمات الرعاية الصحية لذوي الإعاقة في دور الإيواء",
           "شكاوى برامج التأهيل المهني لذوي الإعاقة"
         ],
         "items_en": [
-          "«شكوى خدمات الرعاية الصحية لذوي الإعاقة في دور الإيواء»",
-          "«شكاوى برامج التأهيل المهني لذوي الإعاقة»"
+          "Health care for people with disabilities in residential homes (شكوى خدمات الرعاية الصحية لذوي الإعاقة في دور الإيواء)",
+          "Vocational rehabilitation programmes for people with disabilities (شكاوى برامج التأهيل المهني لذوي الإعاقة)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على مراكز الرعاية النهارية.",
-        "name_en": "Social development → «شكوى على مراكز الرعاية النهارية.»",
+        "name_en": "Social development → Day-care centres (شكوى على مراكز الرعاية النهارية.)",
         "items": [
           "شكوى تعرض الطفل لاصابة داخل مركز رعاية نهاري",
           "شكوى على مركز رعاية نهارية لاهمال مستفيد",
@@ -1520,16 +1520,16 @@
           "شكوى عدم تقديم الخدمات الإضافية في مراكز الرعاية النهارية"
         ],
         "items_en": [
-          "«شكوى تعرض الطفل لاصابة داخل مركز رعاية نهاري»",
-          "«شكوى على مركز رعاية نهارية لاهمال مستفيد»",
-          "«شكوى على خدمة الاشعار الخاص بالمستفيد»",
-          "«شكوى على نقل مستفيد لمراكز الرعاية النهارية»",
-          "«شكوى عدم تقديم الخدمات الإضافية في مراكز الرعاية النهارية»"
+          "Child injured inside a day-care centre (شكوى تعرض الطفل لاصابة داخل مركز رعاية نهاري)",
+          "Day-care centre neglecting a beneficiary (شكوى على مركز رعاية نهارية لاهمال مستفيد)",
+          "Complaint about the beneficiary notification service (شكوى على خدمة الاشعار الخاص بالمستفيد)",
+          "Complaint about transferring a beneficiary to day-care centres (شكوى على نقل مستفيد لمراكز الرعاية النهارية)",
+          "Additional services not provided at day-care centres (شكوى عدم تقديم الخدمات الإضافية في مراكز الرعاية النهارية)"
         ]
       },
       {
         "name": "قطاع التنمية ← إدارة الطلبات للقطاع غير الربحي - المنصة الوطنية للمسؤولية الاجتم",
-        "name_en": "Social development → «إدارة الطلبات للقطاع غير الربحي - المنصة الوطنية للمسؤول…»",
+        "name_en": "Social development → Social Responsibility Platform: non-profit requests (إدارة الطلبات للقطاع غير الربحي - المنصة الوطنية للمسؤولية الاجتم)",
         "items": [
           "عدم تفعيل زر ارسال الطلب",
           "لا يقبل الوثائق الداعمة",
@@ -1540,28 +1540,28 @@
           "لا يمكن رفع فرصة"
         ],
         "items_en": [
-          "«عدم تفعيل زر ارسال الطلب»",
-          "«لا يقبل الوثائق الداعمة»",
-          "«تأخر اعتماد الفرصة»",
-          "«بقاء الطلب كمسودة وعدم نشره»",
-          "«فقدان المبادرات والفرص بعد تغيير المفوض»",
-          "«تعذر تعيين الشركة المتبنية للفرصة»",
-          "«لا يمكن رفع فرصة»"
+          "Send-request button not enabled (عدم تفعيل زر ارسال الطلب)",
+          "Supporting documents not accepted (لا يقبل الوثائق الداعمة)",
+          "Delay in approving the opportunity (تأخر اعتماد الفرصة)",
+          "Request stays as a draft and is not published (بقاء الطلب كمسودة وعدم نشره)",
+          "Initiatives and opportunities lost after changing the authorised representative (فقدان المبادرات والفرص بعد تغيير المفوض)",
+          "Unable to assign the company adopting the opportunity (تعذر تعيين الشركة المتبنية للفرصة)",
+          "Unable to post an opportunity (لا يمكن رفع فرصة)"
         ]
       },
       {
         "name": "قطاع التنمية ← استبيان المساهمات للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتما",
-        "name_en": "Social development → «استبيان المساهمات للقطاع الخاص - المنصة الوطنية للمسؤولي…»",
+        "name_en": "Social development → Social Responsibility Platform: private-sector survey (استبيان المساهمات للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتما)",
         "items": [
           "عدم حفظ الإجابات واستكمالها لاحقًا"
         ],
         "items_en": [
-          "«عدم حفظ الإجابات واستكمالها لاحقًا»"
+          "Answers not saved to finish later (عدم حفظ الإجابات واستكمالها لاحقًا)"
         ]
       },
       {
         "name": "قطاع التنمية ← انشاء الحساب للقطاع الخاص- المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «انشاء الحساب للقطاع الخاص- المنصة الوطنية للمسؤولية الاج…»",
+        "name_en": "Social development → Social Responsibility Platform: private-sector account (انشاء الحساب للقطاع الخاص- المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني",
           "عدم توفر الخدمة حاليا",
@@ -1569,83 +1569,83 @@
           "وجود بيانات مسجلة مسبقًا"
         ],
         "items_en": [
-          "«عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني»",
-          "«عدم توفر الخدمة حاليا»",
-          "«عدم وصول كلمة المرور المؤقتة»",
-          "«وجود بيانات مسجلة مسبقًا»"
+          "Account activation email not received (عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني)",
+          "Service currently unavailable (عدم توفر الخدمة حاليا)",
+          "Temporary password not received (عدم وصول كلمة المرور المؤقتة)",
+          "Details already registered (وجود بيانات مسجلة مسبقًا)"
         ]
       },
       {
         "name": "قطاع التنمية ← انشاء الحساب للقطاع العام - المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «انشاء الحساب للقطاع العام - المنصة الوطنية للمسؤولية الا…»",
+        "name_en": "Social development → Social Responsibility Platform: public-sector account (انشاء الحساب للقطاع العام - المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني",
           "وجود بيانات مسجلة مسبقًا",
           "عدم وصول كلمة المرور المؤقته"
         ],
         "items_en": [
-          "«عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني»",
-          "«وجود بيانات مسجلة مسبقًا»",
-          "«عدم وصول كلمة المرور المؤقته»"
+          "Account activation email not received (عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني)",
+          "Details already registered (وجود بيانات مسجلة مسبقًا)",
+          "Temporary password not received (عدم وصول كلمة المرور المؤقته)"
         ]
       },
       {
         "name": "قطاع التنمية ← انشاء الحساب للقطاع غير الربحي- المنصة الوطنية للمسؤولية الاجتماع",
-        "name_en": "Social development → «انشاء الحساب للقطاع غير الربحي- المنصة الوطنية للمسؤولية…»",
+        "name_en": "Social development → Social Responsibility Platform: non-profit account (انشاء الحساب للقطاع غير الربحي- المنصة الوطنية للمسؤولية الاجتماع)",
         "items": [
           "عدم وصول كلمة المرور المؤقته",
           "وجود بيانات مسجلة مسبقًا",
           "عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني"
         ],
         "items_en": [
-          "«عدم وصول كلمة المرور المؤقته»",
-          "«وجود بيانات مسجلة مسبقًا»",
-          "«عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني»"
+          "Temporary password not received (عدم وصول كلمة المرور المؤقته)",
+          "Details already registered (وجود بيانات مسجلة مسبقًا)",
+          "Account activation email not received (عدم وصول رسالة تفعيل الحساب إلى البريد الإلكتروني)"
         ]
       },
       {
         "name": "قطاع التنمية ← برنامج التصنيف للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «برنامج التصنيف للقطاع الخاص - المنصة الوطنية للمسؤولية ا…»",
+        "name_en": "Social development → Social Responsibility Platform: classification (private) (برنامج التصنيف للقطاع الخاص - المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "عدم ظهور أسئلة برنامج التصنيف",
           "ظهور رسالة ISIC Code غير موجود"
         ],
         "items_en": [
-          "«عدم ظهور أسئلة برنامج التصنيف»",
-          "«ظهور رسالة ISIC Code غير موجود»"
+          "Classification programme questions not shown (عدم ظهور أسئلة برنامج التصنيف)",
+          "Message saying the ISIC code does not exist (ظهور رسالة ISIC Code غير موجود)"
         ]
       },
       {
         "name": "قطاع التنمية ← تسجيل الدخول للقطاع الخاص- المنصة الوطنية للمسؤولية الاجتماعية",
-        "name_en": "Social development → «تسجيل الدخول للقطاع الخاص- المنصة الوطنية للمسؤولية الاج…»",
+        "name_en": "Social development → Social Responsibility Platform: private-sector sign-in (تسجيل الدخول للقطاع الخاص- المنصة الوطنية للمسؤولية الاجتماعية)",
         "items": [
           "عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول",
           "تعذر تسجيل الدخول عبر خدمة نفاذ",
           "ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور"
         ],
         "items_en": [
-          "«عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول»",
-          "«تعذر تسجيل الدخول عبر خدمة نفاذ»",
-          "«ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور»"
+          "Verification code (OTP) not received on the mobile (عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول)",
+          "Unable to sign in through Nafath (تعذر تسجيل الدخول عبر خدمة نفاذ)",
+          "Message saying the username or password is wrong (ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور)"
         ]
       },
       {
         "name": "قطاع التنمية ← تسجيل الدخول للقطاع غير الربحي- المنصة الوطنية للمسؤولية الاجتماع",
-        "name_en": "Social development → «تسجيل الدخول للقطاع غير الربحي- المنصة الوطنية للمسؤولية…»",
+        "name_en": "Social development → Social Responsibility Platform: non-profit sign-in (تسجيل الدخول للقطاع غير الربحي- المنصة الوطنية للمسؤولية الاجتماع)",
         "items": [
           "تعذر تسجيل الدخول عبر خدمة نفاذ",
           "عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول",
           "ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور"
         ],
         "items_en": [
-          "«تعذر تسجيل الدخول عبر خدمة نفاذ»",
-          "«عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول»",
-          "«ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور»"
+          "Unable to sign in through Nafath (تعذر تسجيل الدخول عبر خدمة نفاذ)",
+          "Verification code (OTP) not received on the mobile (عدم وصول رمز التحقق (OTP) إلى الهاتف المحمول)",
+          "Message saying the username or password is wrong (ظهور رسالة تفيد بعدم صحة اسم المستخدم أو كلمة المرور)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى خدمات منصة التنمية الاجتماعية",
-        "name_en": "Social development → «شكاوى خدمات منصة التنمية الاجتماعية»",
+        "name_en": "Social development → Social development platform services (شكاوى خدمات منصة التنمية الاجتماعية)",
         "items": [
           "عدم القدرة على التسجيل - انشاء حساب بمنصة التنمية الاجتماعية",
           "تأخر الإعانة المالية",
@@ -1656,18 +1656,18 @@
           "مبلغ الإعانة المالية غير صحيح"
         ],
         "items_en": [
-          "«عدم القدرة على التسجيل - انشاء حساب بمنصة التنمية الاجتماعية»",
-          "«تأخر الإعانة المالية»",
-          "«عدم القدرة على استكمال الاتصال المرئي»",
-          "«الاستبعاد من استحقاق الاعانة المالية»",
-          "«الاستقطاع من مبلغ الاعانة المالية»",
-          "«شكوى على نتيجة التقييم»",
-          "«مبلغ الإعانة المالية غير صحيح»"
+          "Unable to register (create an account) on the social development platform (عدم القدرة على التسجيل - انشاء حساب بمنصة التنمية الاجتماعية)",
+          "Financial allowance delayed (تأخر الإعانة المالية)",
+          "Unable to complete the video call (عدم القدرة على استكمال الاتصال المرئي)",
+          "Excluded from the financial allowance (الاستبعاد من استحقاق الاعانة المالية)",
+          "Deduction from the financial allowance (الاستقطاع من مبلغ الاعانة المالية)",
+          "Complaint about the assessment result (شكوى على نتيجة التقييم)",
+          "Financial allowance amount is wrong (مبلغ الإعانة المالية غير صحيح)"
         ]
       },
       {
         "name": "قطاع التنمية ← الخدمات الالكترونية بمنصة التنمية الاجتماعية",
-        "name_en": "Social development → «الخدمات الالكترونية بمنصة التنمية الاجتماعية»",
+        "name_en": "Social development → Social development platform e-services (الخدمات الالكترونية بمنصة التنمية الاجتماعية)",
         "items": [
           "خطأ في بيانات موعد التقييم",
           "عدم القدرة على حجز موعد جديد",
@@ -1676,30 +1676,30 @@
           "عدم القدرة على تعديل موعد قائم"
         ],
         "items_en": [
-          "«خطأ في بيانات موعد التقييم»",
-          "«عدم القدرة على حجز موعد جديد»",
-          "«عدم ظهور بيانات موعد قائم في النظام»",
-          "«الخدمات الالكترونية للرعاية والتأهيل»",
-          "«عدم القدرة على تعديل موعد قائم»"
+          "Error in the assessment appointment details (خطأ في بيانات موعد التقييم)",
+          "Unable to book a new appointment (عدم القدرة على حجز موعد جديد)",
+          "Existing appointment details not shown in the system (عدم ظهور بيانات موعد قائم في النظام)",
+          "Care and rehabilitation e-services (الخدمات الالكترونية للرعاية والتأهيل)",
+          "Unable to change an existing appointment (عدم القدرة على تعديل موعد قائم)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكوى على خدمة تقييم إعاقة",
-        "name_en": "Social development → «شكوى على خدمة تقييم إعاقة»",
+        "name_en": "Social development → Disability assessment service (شكوى على خدمة تقييم إعاقة)",
         "items": [
           "شكوى على نتيجة تقييم إعاقة",
           "شكوى على تأخر معالجة طلب تقييم اعاقة",
           "شكوى عدم وضوح متطلبات تقرير طبي آخر"
         ],
         "items_en": [
-          "«شكوى على نتيجة تقييم إعاقة»",
-          "«شكوى على تأخر معالجة طلب تقييم اعاقة»",
-          "«شكوى عدم وضوح متطلبات تقرير طبي آخر»"
+          "Complaint about a disability assessment result (شكوى على نتيجة تقييم إعاقة)",
+          "Delay in processing a disability assessment request (شكوى على تأخر معالجة طلب تقييم اعاقة)",
+          "Requirements for another medical report are unclear (شكوى عدم وضوح متطلبات تقرير طبي آخر)"
         ]
       },
       {
         "name": "قطاع التنمية ← شكاوى برامج التأهيل المهني لذوي الإعاقة",
-        "name_en": "Social development → «شكاوى برامج التأهيل المهني لذوي الإعاقة»",
+        "name_en": "Social development → Vocational rehabilitation for people with disabilities (شكاوى برامج التأهيل المهني لذوي الإعاقة)",
         "items": [
           "شكوى عدم القدرة على إصدار شهادة التدريب المهني لذوي الإعاقة",
           "شكوى خدمة التدريب الخارجي (مهني) لذوي الإعاقة",
@@ -1712,20 +1712,20 @@
           "عدم القدرة على التسجيل في التأهيل المهني لذوي الإعاقة"
         ],
         "items_en": [
-          "«شكوى عدم القدرة على إصدار شهادة التدريب المهني لذوي الإعاقة»",
-          "«شكوى خدمة التدريب الخارجي (مهني) لذوي الإعاقة»",
-          "«شكوى خدمة طلب دعم المشاريع (مهني) لذوي الإعاقة»",
-          "«شكوى على خدمة طي قيد مستفيد من التأهيل المهني لذوي الإعاقة»",
-          "«شكوى عدم صرف مكافأة التدريب الشهرية لبرامج التأهيل المهني لذوي الإعاقة»",
-          "«عدم قبول التسجيل في خدمة التأهيل المهني لذوي الإعاقة»",
-          "«شكوى طلب إلغاء التسجيل في التأهيل المهني»",
-          "«عدم نقل مستفيد من مركز تدريب الى مركز تدريب أخر في التأهيل المهني لذوي الإعاقة»",
-          "«عدم القدرة على التسجيل في التأهيل المهني لذوي الإعاقة»"
+          "Unable to issue the vocational training certificate for people with disabilities (شكوى عدم القدرة على إصدار شهادة التدريب المهني لذوي الإعاقة)",
+          "External (vocational) training service for people with disabilities (شكوى خدمة التدريب الخارجي (مهني) لذوي الإعاقة)",
+          "Project support (vocational) request service for people with disabilities (شكوى خدمة طلب دعم المشاريع (مهني) لذوي الإعاقة)",
+          "Closing a beneficiary's record in vocational rehabilitation for people with disabilities (شكوى على خدمة طي قيد مستفيد من التأهيل المهني لذوي الإعاقة)",
+          "Monthly training bonus not paid in vocational rehabilitation for people with disabilities",
+          "Registration in vocational rehabilitation for people with disabilities not accepted (عدم قبول التسجيل في خدمة التأهيل المهني لذوي الإعاقة)",
+          "Request to cancel registration in vocational rehabilitation (شكوى طلب إلغاء التسجيل في التأهيل المهني)",
+          "Beneficiary not moved from one training centre to another (vocational rehabilitation)",
+          "Unable to register in vocational rehabilitation for people with disabilities (عدم القدرة على التسجيل في التأهيل المهني لذوي الإعاقة)"
         ]
       },
       {
         "name": "الخدمة المدنية ← التظلمات",
-        "name_en": "Civil service → «التظلمات»",
+        "name_en": "Civil service → Grievances (التظلمات)",
         "items": [
           "المستخدمين",
           "اعادة الخدمة",
@@ -1745,22 +1745,22 @@
           "انتهاء الخدمة"
         ],
         "items_en": [
-          "«المستخدمين»",
-          "«اعادة الخدمة»",
-          "«الابتعاث والايفاد والتدريب»",
-          "«الوظائف الأخرى»",
-          "«العقوبات»",
-          "«الإعارة»",
-          "«النقل»",
-          "«الحقوق والمزايا المالية»",
-          "«الترقيات»",
-          "«الأنظمة واللوائح»",
-          "«تقويم الأداء الوظيفي»",
-          "«التصنيف»",
-          "«اخلاء طرف»",
-          "«الوظائف التعليمية والصحية والإدارية»",
-          "«التثبيت»",
-          "«انتهاء الخدمة»"
+          "Users (المستخدمين)",
+          "Reinstatement (اعادة الخدمة)",
+          "Scholarships, secondment and training (الابتعاث والايفاد والتدريب)",
+          "Other jobs (الوظائف الأخرى)",
+          "Penalties (العقوبات)",
+          "Loan (secondment to another body) (الإعارة)",
+          "Transfer (النقل)",
+          "Financial rights and benefits (الحقوق والمزايا المالية)",
+          "Promotions (الترقيات)",
+          "Regulations and rules (الأنظمة واللوائح)",
+          "Job performance appraisal (تقويم الأداء الوظيفي)",
+          "Classification (التصنيف)",
+          "Clearance (اخلاء طرف)",
+          "Teaching, health and administrative jobs (الوظائف التعليمية والصحية والإدارية)",
+          "Confirmation in post (التثبيت)",
+          "End of service (انتهاء الخدمة)"
         ]
       }
     ]

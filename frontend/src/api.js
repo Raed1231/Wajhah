@@ -327,7 +327,7 @@ export function formGuide(value) {
   const types = value.types && typeof value.types === 'object' && Array.isArray(value.types.groups) ? {
     label: text(value.types.label, 120), help: text(value.types.help, 300),
     // Up to 120 groups: the HRSD Beneficiary Page has 99 services (sector ← service), each a group of its types.
-    groups: value.types.groups.filter((group) => group && text(group.name, 80)).slice(0, 120).map((group) => ({ name: text(group.name, 80), items: texts(group.items, 160, 40) })),
+    groups: value.types.groups.filter((group) => group && text(group.name, 160)).slice(0, 120).map((group) => ({ name: text(group.name, 160), items: texts(group.items, 160, 40) })),
   } : null
   return {
     form_title: text(value.form_title, 120), mapped_at: text(value.mapped_at, 20), source: text(value.source, 300), note: text(value.note, 500),

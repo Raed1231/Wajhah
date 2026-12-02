@@ -416,6 +416,59 @@ class SearchOnlyPage(unittest.TestCase):
         self.assertEqual(sanitize(self.answer(), self.page(['نتيجة البحث المطلوبة']))['page_type'], 'TARGET_FORM')
 
 
+class RoutedTypeIsPicked(unittest.TestCase):
+    """The type routing named (complaint_type) is chosen in the authority's own list, from Wajhah's data, not the model's."""
+
+    MEDIA = {'group': 'المحتوى', 'name': 'عرض محتوى مخالف للآداب العامة والاحتشام'}
+
+    def form(self, fields, url='https://e.gmedia.gov.sa/services/report'):
+        from page_guide import PageSnapshot
+        return PageSnapshot.model_validate({'url': url, 'title': 't', 'headings': [], 'messages': [], 'buttons': [], 'targets': [],
+            'fields': [{'required': True, 'filled': False, **field} for field in fields]})
+
+    def pick(self, fields, advice=(), page_type='TARGET_FORM', kind=None, language='ar'):
+        from page_guide import FormType, pick_routed_type
+        result = {'page_type': page_type, 'advice': list(advice)}
+        return pick_routed_type(result, self.form(fields), FormType.model_validate(kind or self.MEDIA), language)['advice']
+
+    def test_the_type_and_its_category_are_chosen_with_the_pages_own_spelling(self):
+        advice = self.pick([
+            {'ref': 'f0', 'label': 'تصنيف البلاغ', 'kind': 'select', 'options': ['اختر', 'الإعلانات', 'المحتوى']},
+            {'ref': 'f1', 'label': 'نوع البلاغ', 'kind': 'select', 'options': ['عرض محتوى مخالف للاداب العامة والاحتشام', 'التحريض']},
+            {'ref': 'f2', 'label': 'التفاصيل', 'kind': 'textarea'}],
+            advice=[{'ref': 'f1', 'action': 'CHOOSE', 'suggested_value': 'التحريض', 'note': ''},
+                    {'ref': 'f2', 'action': 'FILL', 'suggested_value': 'نص', 'note': ''}])
+        self.assertEqual([(item['ref'], item['action'], item['suggested_value']) for item in advice], [
+            ('f0', 'CHOOSE', 'المحتوى'),
+            ('f1', 'CHOOSE', 'عرض محتوى مخالف للاداب العامة والاحتشام'),  # the model's other pick is replaced
+            ('f2', 'FILL', 'نص')])
+        self.assertIn('وجهة', advice[0]['note'])
+        self.assertIn('Wajhah', self.pick([{'ref': 'f1', 'label': 'Type', 'kind': 'radio', 'options': ['التحريض', 'عرض محتوى مخالف للآداب العامة والاحتشام']}], language='en')[0]['note'])
+
+    def test_nothing_is_chosen_where_it_should_not_be(self):
+        lists = [{'ref': 'f1', 'label': 'نوع البلاغ', 'kind': 'select', 'options': ['عرض محتوى مخالف للآداب العامة والاحتشام']}]
+        # Not the routed form (another form, a navigation page): left alone.
+        self.assertEqual(self.pick(lists, page_type='OTHER_FORM'), [])
+        self.assertEqual(self.pick(lists, page_type='NAVIGATION'), [])
+        # A list the user already picked from, a list about the person, or no such choice on the page.
+        self.assertEqual(self.pick([{**lists[0], 'filled': True}]), [])
+        self.assertEqual(self.pick([{**lists[0], 'label': 'نوع الهوية'}]), [])
+        self.assertEqual(self.pick([{**lists[0], 'options': ['محتوى مخالف']}]), [])
+        # A text box is never "chosen", even when its label is the type.
+        self.assertEqual(self.pick([{'ref': 'f1', 'label': 'عرض محتوى مخالف للآداب العامة والاحتشام', 'kind': 'text'}]), [])
+        # HRSD's group is the way to the form («sector ← service»); its parts are not matched against lists.
+        hrsd = {'group': 'العمل ← شكاوى على موظفي مراكز الاتصال 19911', 'name': 'سوء تعامل موظف'}
+        self.assertEqual(self.pick([{'ref': 'f1', 'label': 'القطاع', 'kind': 'select', 'options': ['العمل', 'التنمية']}], kind=hrsd), [])
+        self.assertEqual(self.pick([{'ref': 'f1', 'label': 'نوع الشكوى', 'kind': 'select', 'options': ['تأخر الرد', 'سوء تعامل موظف']}], kind=hrsd)[0]['suggested_value'], 'سوء تعامل موظف')
+
+    def test_the_model_is_told_the_type_for_a_service_without_a_path(self):
+        from page_guide import GuideRequest, _model_payload
+        page = {'url': 'https://e.gmedia.gov.sa/', 'title': 't'}
+        payload = json.loads(_model_payload(GuideRequest.model_validate({'page': page, 'service_id': 'svc.media.report', 'form_type': self.MEDIA})))
+        self.assertEqual(payload['target_service']['type'], 'المحتوى: عرض محتوى مخالف للآداب العامة والاحتشام')
+        self.assertNotIn('type', json.loads(_model_payload(GuideRequest.model_validate({'page': page, 'service_id': 'svc.media.report'})))['target_service'])
+
+
 class RoutedService(unittest.TestCase):
     """selfservice.hrsd.gov.sa (28 Nov): a 19911 call-centre complaint, routed by Wajhah to «شكاوى على موظفي مراكز
     الاتصال 19911», was steered to «شكاوى سلوكية» under the general staff report. The model never got the service."""
