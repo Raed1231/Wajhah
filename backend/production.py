@@ -22,7 +22,14 @@ def problems(env=None) -> list[str]:
     """What is wrong for a public deployment. Empty means ready."""
     env = os.environ if env is None else env
     found = []
-    if not env.get('GEMINI_API_KEY', '').strip():
+    provider = env.get('WAJHAH_AI_PROVIDER', 'gemini').strip().lower() or 'gemini'
+    if provider == 'openai_compatible':
+        for name in ('WAJHAH_AI_API_KEY', 'WAJHAH_AI_MODEL'):
+            if not env.get(name, '').strip():
+                found.append(f'{name} is not set (WAJHAH_AI_PROVIDER=openai_compatible)')
+        if not env.get('WAJHAH_AI_BASE_URL', '').strip().startswith('https://'):
+            found.append('WAJHAH_AI_BASE_URL must be an https:// address')
+    elif not env.get('GEMINI_API_KEY', '').strip():
         found.append('GEMINI_API_KEY is not set')
     if env.get('WAJHAH_TEST_HOSTS', '').strip():
         found.append('WAJHAH_TEST_HOSTS must be empty: test hosts get guidance only in development')

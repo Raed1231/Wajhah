@@ -704,8 +704,10 @@
    "id": "invest.forgery",
    "group": "investment",
    "message": "اكتشفت إن موظف في الوزارة زوّر تقرير يخص منشأتي.",
+   "_why": "The complaint does not name the ministry, so asking which one is also right (2 Dec 2026).",
    "accept": [
-    "svc.investment.integrity"
+    "svc.investment.integrity",
+    "NEEDS_CLARIFICATION"
    ]
   },
   {
