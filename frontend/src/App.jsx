@@ -56,7 +56,7 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
   const useDraft = sendDraft && draftFits
   async function openWithAssistant() {
     setAssistState('pending')
-    const { ok, panel } = await sendHandoff({ complaint: useDraft ? draftText : complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl })
+    const { ok, panel } = await sendHandoff({ complaint: useDraft ? draftText : complaintText, serviceId: result.status === 'MATCHED' && typeof result.service_id === 'string' ? result.service_id : '', serviceName: result.service_name, authority: result.authority, officialUrl, formType: result.complaint_type })
     setAssistState(!ok ? 'failed' : panel ? 'done' : 'openPanel')
   }
   const statusTitle = status === 'MATCHED' ? t.matched : status === 'NEEDS_CLARIFICATION' ? t.clarification : t.unsupported

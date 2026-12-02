@@ -35,6 +35,11 @@ FIELDS = [
 ]
 
 
+def service_guidance_module():
+    import service_guidance
+    return service_guidance
+
+
 class Store(unittest.TestCase):
     def setUp(self):
         self.path = Path(tempfile.mkdtemp()) / 'obs.sqlite3'
@@ -216,14 +221,15 @@ class Endpoints(Store):
         self.assertEqual([section['name'] for section in guide['sections']], ['بيانات أولية', 'التصنيف', 'تفاصيل البلاغ', 'المرفقات', 'تعهُّد'])
         self.assertIn('فئة البلاغ = منصات', [branch['when'] for branch in guide['branches']])
         # A service without a map has none; a crafted id never reaches the file system.
-        self.assertIsNone(self.client.get('/services/svc.education.complaint/guidance').json()['form_guide'])
+        self.assertIsNone(service_guidance_module().form_guide('svc.no.map_here'))
         import service_guidance
         self.assertIsNone(service_guidance.form_guide('../../etc/passwd'))
 
     def test_hrsd_form_map_and_catalog_read_on_the_portal(self):
         # selfservice.hrsd.gov.sa as read on 1 Dec: one shared form, the region list and each region's cities.
         guide = self.client.get('/services/svc.hrsd.call_center_19911/guidance').json()['form_guide']
-        self.assertEqual(guide['types']['groups'][0]['items'], ['سوء تعامل موظف', 'تقصير في أداء موظف'])
+        call_centre = next(group for group in guide['types']['groups'] if group['name'] == 'العمل ← شكاوى على موظفي مراكز الاتصال 19911')
+        self.assertEqual(call_centre['items'], ['سوء تعامل موظف', 'تقصير في أداء موظف'])
         self.assertEqual([section['name'] for section in guide['sections']], ['معلومات التواصل', 'معلومات الموقع', 'معلومات البلاغ', 'المرفقات'])
         region = guide['sections'][1]['fields'][0]
         self.assertTrue(region['required'])
@@ -239,7 +245,7 @@ class Endpoints(Store):
         self.assertEqual(len(services), 100)
         self.assertEqual(len({(sector['name'], service['name']) for sector in catalog['sectors'] for service in sector['services']}), 100)
         call_center = next(service for service in services if service['name'] == 'شكاوى على موظفي مراكز الاتصال 19911')
-        self.assertEqual(sorted(call_center['types']), sorted(guide['types']['groups'][0]['items']))
+        self.assertEqual(sorted(call_center['types']), sorted(call_centre['items']))
         # A service with no types says why, instead of an empty list with no word.
         self.assertTrue(all(service['types'] or service.get('note') for service in services))
 
@@ -267,7 +273,9 @@ class Endpoints(Store):
         # Lengths the site keeps (frontend/src/api.js formGuide); longer text would be cut on the page.
         limits = {'form_title': 120, 'source': 300, 'note': 500, 'way': 120, 'label': 160, 'help': 300, 'name': 80,
                   'items': 160, 'choices': 80, 'when': 160, 'adds': 300}
-        for service_id in ('svc.media.report', 'svc.hrsd.call_center_19911'):
+        maps = sorted(path.stem for path in (Path(__file__).resolve().parent.parent / 'authority_maps').glob('svc.*.json'))
+        self.assertIn('svc.education.complaint', maps)
+        for service_id in maps:
             for language in ('ar', 'en'):
                 response = self.client.get(f'/services/{service_id}/guidance', params={'language': language}).json()
                 guide = response['form_guide']

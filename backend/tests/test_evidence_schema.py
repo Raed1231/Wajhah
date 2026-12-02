@@ -52,9 +52,9 @@ class EvidenceProviderSchemaTests(unittest.IsolatedAsyncioTestCase):
         routing = routing_schema(schema)
         items = routing['properties']['evidence_ids']['items']
         self.assertEqual(items['enum'], sorted(kb.KNOWN_EVIDENCE_IDS))
-        self.assertEqual(len(items['enum']), 21 + len(kb.OFFICIAL_TYPES))
+        self.assertEqual(len(items['enum']), 21 + len(kb.OFFICIAL_TYPES) + len(kb.OFFICIAL_SCOPE_IDS))
         self.assertTrue(set(items['enum']).isdisjoint(kb.SERVICES))
-        self.assertTrue(all(identifier.startswith(('scn.', 'rr.', 'otype.')) for identifier in items['enum']))
+        self.assertTrue(all(identifier.startswith(('scn.', 'rr.', 'otype.', 'oscope.')) for identifier in items['enum']))
         self.assertEqual(items['type'], 'string')
         self.assertEqual(items['maxLength'], 128)
         self.assertEqual(routing['properties']['evidence_ids']['maxItems'], 8)

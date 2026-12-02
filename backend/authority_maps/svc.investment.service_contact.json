@@ -1,0 +1,274 @@
+{
+  "service_id": "svc.investment.service_contact",
+  "form_title": "Contact Us (Invest Saudi) — شكوى",
+  "form_title_en": "Contact Us (Invest Saudi) — Complaint",
+  "mapped_at": "2026-12-02",
+  "source": "قُرئ من نموذج «Contact Us» العام في investsaudi.sa بدون تسجيل دخول. اختيرت القوائم فقط لقراءة ما تفتحه، وما كُتب شي، وما أُرسل شي.",
+  "source_en": "Read from the public «Contact Us» form on investsaudi.sa without signing in. Lists were only picked to read what they open; nothing was typed or sent.",
+  "sources": [
+    {
+      "url": "https://investsaudi.sa/contact-us",
+      "read_on": "2026-12-02",
+      "quote": "Service Quality covers complaints about MISA services or personnel."
+    },
+    {
+      "url": "https://misa.gov.sa/ar/complaints/",
+      "read_on": "2026-12-02",
+      "quote": "لأي شكاوى أو ملاحظات تتعلق بالخدمة، يرجى تقديم طلبك من خلال صفحة الشكاوى"
+    }
+  ],
+  "official_scope": "نموذج «Contact Us» في Invest Saudi هو قناة شكاوى المستثمرين الخدمية لوزارة الاستثمار (Reason For Contact = Complaint): المشاكل التقنية في منصة الاستثمار، وجودة خدمات الوزارة وموظفيها، والعوائق التنظيمية ودعم الاستثمار، وشكاوى أخرى؛ لمستثمر محلي أو أجنبي. صفحة النزاهة في misa.gov.sa تحيل كل الشكاوى الخدمية إلى هنا.",
+  "official_scope_en": "Invest Saudi's «Contact Us» form is the Ministry of Investment's channel for investors' service complaints (Reason For Contact = Complaint): technical problems on the investment platform, quality of the ministry's services and staff, regulatory obstacles and investment support, and other complaints; for local or foreign investors. The integrity page on misa.gov.sa sends every service complaint here.",
+  "not_here": [
+    "بلاغات النزاهة والفساد والرشوة على موظفي الوزارة لها صفحة النزاهة في misa.gov.sa."
+  ],
+  "not_here_en": [
+    "Integrity, corruption and bribery reports about ministry staff go to the integrity page on misa.gov.sa."
+  ],
+  "way": [
+    "افتح investsaudi.sa/contact-us",
+    "«Reason For Contact» = «Complaint»",
+    "«Select Category» ثم «Select Sub-Category»"
+  ],
+  "way_en": [
+    "Open investsaudi.sa/contact-us",
+    "«Reason For Contact» = «Complaint»",
+    "«Select Category», then «Select Sub-Category»"
+  ],
+  "note": "النموذج بالإنجليزي، وما يحتاج تسجيل دخول. فيه كمان «Inquiry» للاستفسارات (تأسيس الأعمال، الأنظمة، أخرى).",
+  "note_en": "The form is in English and needs no sign-in. It also has «Inquiry» for questions (business setup, regulations, other).",
+  "types": {
+    "label": "Category ← Sub-Category",
+    "label_en": "Category → Sub-Category",
+    "help": "اختر الفئة ثم النوع الفرعي اللي يطابق شكواك.",
+    "help_en": "Pick the category, then the sub-type that matches your complaint.",
+    "groups": [
+      {
+        "name": "Technical Issues",
+        "name_en": "Technical Issues",
+        "items": [
+          "Account/Login Problems",
+          "Application Submission Errors",
+          "Payment Processing Issues",
+          "File Upload Failures",
+          "Delete Personal Data Request",
+          "Other (Technical Issue)"
+        ],
+        "items_en": [
+          "Account/Login Problems",
+          "Application Submission Errors",
+          "Payment Processing Issues",
+          "File Upload Failures",
+          "Delete Personal Data Request",
+          "Other (Technical Issue)"
+        ],
+        "details": {
+          "Account/Login Problems": "Technical issues refer to bugs or errors encountered on the investment platform. — Unable to access account or portal",
+          "Application Submission Errors": "Technical issues refer to bugs or errors encountered on the investment platform. — Form freezes, cannot submit requests",
+          "Payment Processing Issues": "Technical issues refer to bugs or errors encountered on the investment platform. — Fees not processed or reflected",
+          "File Upload Failures": "Technical issues refer to bugs or errors encountered on the investment platform. — Documents not uploading to the system",
+          "Delete Personal Data Request": "Technical issues refer to bugs or errors encountered on the investment platform. — Request to delete personal data",
+          "Other (Technical Issue)": "Technical issues refer to bugs or errors encountered on the investment platform. — Technical problems not covered by other categories"
+        }
+      },
+      {
+        "name": "Service Quality",
+        "name_en": "Service Quality",
+        "items": [
+          "Slow Response or Delayed Service",
+          "Incomplete service delivery",
+          "Follow up on Submitted Request",
+          "Suggestion to add new service request",
+          "Other (Service/Staff Complaint)"
+        ],
+        "items_en": [
+          "Slow Response or Delayed Service",
+          "Incomplete service delivery",
+          "Follow up on Submitted Request",
+          "Suggestion to add new service request",
+          "Other (Service/Staff Complaint)"
+        ],
+        "details": {
+          "Slow Response or Delayed Service": "Service Quality covers complaints about MISA services or personnel. — Long wait times for approvals or feedback",
+          "Incomplete service delivery": "Service Quality covers complaints about MISA services or personnel.",
+          "Follow up on Submitted Request": "Service Quality covers complaints about MISA services or personnel.",
+          "Suggestion to add new service request": "Service Quality covers complaints about MISA services or personnel. — Suggestion to add any new service that MISA provides but doesn't exist in e-services",
+          "Other (Service/Staff Complaint)": "Service Quality covers complaints about MISA services or personnel. — Service issues not covered by other categories"
+        }
+      },
+      {
+        "name": "Policy & Regulatory Challenges & Investment Support",
+        "name_en": "Policy & Regulatory Challenges & Investment Support",
+        "items": [
+          "Restrictive Regulation or Requirement",
+          "Delays/Issues with Government Approvals",
+          "Inconsistent or Confusing Regulations",
+          "Unfair Penalties or Compliance Obstacles",
+          "Other (Regulatory / Policy Challenge)"
+        ],
+        "items_en": [
+          "Restrictive Regulation or Requirement",
+          "Delays/Issues with Government Approvals",
+          "Inconsistent or Confusing Regulations",
+          "Unfair Penalties or Compliance Obstacles",
+          "Other (Regulatory / Policy Challenge)"
+        ],
+        "details": {
+          "Restrictive Regulation or Requirement": "This category addresses obstacles due to laws or regulations. — Laws or rules hindering investment",
+          "Delays/Issues with Government Approvals": "This category addresses obstacles due to laws or regulations. — Holdups with permits from other agencies",
+          "Inconsistent or Confusing Regulations": "This category addresses obstacles due to laws or regulations. — Overlapping or unclear legal requirements",
+          "Unfair Penalties or Compliance Obstacles": "This category addresses obstacles due to laws or regulations. — Penalties or compliance demands seen as unjust",
+          "Other (Regulatory / Policy Challenge)": "This category addresses obstacles due to laws or regulations. — Regulatory challenges not specified above"
+        }
+      },
+      {
+        "name": "Other Complaints",
+        "name_en": "Other Complaints",
+        "items": [
+          "Other Complaints"
+        ],
+        "items_en": [
+          "Other Complaints"
+        ],
+        "details": {
+          "Other Complaints": "A general category for complaints that don't fit into the above classifications."
+        }
+      }
+    ]
+  },
+  "sections": [
+    {
+      "name": "نوع الاستثمار",
+      "name_en": "Investment type (Select Investment Type)",
+      "fields": [
+        {
+          "label": "Select Investment Type",
+          "label_en": "Select Investment Type",
+          "required": true,
+          "choices": [
+            "Local Investment",
+            "Foreign Investment"
+          ],
+          "choices_en": [
+            "Local Investment",
+            "Foreign Investment"
+          ],
+          "note": "القوائم نفسها للنوعين.",
+          "note_en": "The lists are the same for both."
+        }
+      ]
+    },
+    {
+      "name": "البيانات الشخصية",
+      "name_en": "Personal Information",
+      "fields": [
+        {
+          "label": "Subject",
+          "label_en": "Subject",
+          "required": true
+        },
+        {
+          "label": "First Name / Last Name",
+          "label_en": "First Name / Last Name",
+          "required": true,
+          "note": "بياناتك أنت، تكتبها بنفسك.",
+          "note_en": "Your own details; you type them."
+        },
+        {
+          "label": "Email Address",
+          "label_en": "Email Address",
+          "required": true
+        },
+        {
+          "label": "Mobile Number (+966)",
+          "label_en": "Mobile Number (+966)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "سبب التواصل",
+      "name_en": "Reason For Contact",
+      "fields": [
+        {
+          "label": "Reason For Contact",
+          "label_en": "Reason For Contact",
+          "required": true,
+          "choices": [
+            "Complaint",
+            "Inquiry"
+          ],
+          "choices_en": [
+            "Complaint",
+            "Inquiry"
+          ]
+        },
+        {
+          "label": "Select Category",
+          "label_en": "Select Category",
+          "required": true,
+          "choices": [
+            "Technical Issues",
+            "Service Quality",
+            "Policy & Regulatory Challenges & Investment Support",
+            "Other Complaints"
+          ],
+          "choices_en": [
+            "Technical Issues",
+            "Service Quality",
+            "Policy & Regulatory Challenges & Investment Support",
+            "Other Complaints"
+          ]
+        },
+        {
+          "label": "Select Sub-Category",
+          "label_en": "Select Sub-Category",
+          "required": true,
+          "note": "حسب الفئة؛ «Other Complaints» ما لها نوع فرعي.",
+          "note_en": "Depends on the category; «Other Complaints» has none."
+        }
+      ]
+    },
+    {
+      "name": "الرسالة والمرفق",
+      "name_en": "Message and file",
+      "fields": [
+        {
+          "label": "Your Message",
+          "label_en": "Your Message",
+          "required": true,
+          "note": "لا تكتب بيانات حساسة.",
+          "note_en": "Do not share sensitive data."
+        },
+        {
+          "label": "Upload File",
+          "label_en": "Upload File",
+          "required": false,
+          "note": "حتى 9 ميجا: JPEG، PNG، PDF، DOC، PPT، XLS.",
+          "note_en": "Up to 9 MB: JPEG, PNG, PDF, DOC, PPT, XLS."
+        },
+        {
+          "label": "I agree to Invest Saudi Term & Conditions",
+          "label_en": "I agree to Invest Saudi Term & Conditions",
+          "required": true,
+          "note": "تحدّده بنفسك. الإرسال محمي بـ reCAPTCHA.",
+          "note_en": "You tick it yourself. Sending is protected by reCAPTCHA."
+        }
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "when": "Reason For Contact = Inquiry",
+      "when_en": "Reason For Contact = Inquiry",
+      "adds": [
+        "Category: Business Setup، Laws & Regulatory Guidance، Other Inquiries"
+      ],
+      "adds_en": [
+        "Category: Business Setup, Laws & Regulatory Guidance, Other Inquiries"
+      ]
+    }
+  ],
+  "checked": "قُرئت كل فئات الشكوى وأنواعها الفرعية، وفئات الاستفسار، للاستثمار المحلي والأجنبي.",
+  "checked_en": "All complaint categories and sub-types, and the inquiry categories, were read for local and foreign investment."
+}

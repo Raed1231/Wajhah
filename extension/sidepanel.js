@@ -205,7 +205,11 @@ async function callGuide(snapshot, question, tabId) {
   const { target } = await chrome.storage.local.get('target');
   let host = '';
   try { host = new URL(snapshot.url).hostname; } catch { /* keep empty */ }
-  if (target && target.serviceId && target.host === host && Date.now() - target.at < TARGET_MAX_AGE_MS) body.service_id = target.serviceId;
+  if (target && target.serviceId && target.host === host && Date.now() - target.at < TARGET_MAX_AGE_MS) {
+    body.service_id = target.serviceId;
+    // The exact service and type on the authority's form, as routing named it (HRSD: «sector ← service»).
+    if (target.formType && target.formType.group && target.formType.name) body.form_type = { group: target.formType.group, name: target.formType.name };
+  }
   $('sent').textContent = JSON.stringify(body, null, 2);
   $('sentBox').hidden = false;
   const controller = new AbortController();
@@ -950,7 +954,7 @@ async function applyHandoff() {
     await chrome.storage.local.set({ complaint: handoff.complaint });
   }
   if (handoff.host) {
-    await chrome.storage.local.set({ target: { host: handoff.host, url: handoff.url || '', authority: handoff.authority || '', serviceId: handoff.serviceId || '', serviceName: (handoff.serviceName || '').split(' / ')[0].slice(0, 120), at: Date.now() } });
+    await chrome.storage.local.set({ target: { host: handoff.host, url: handoff.url || '', authority: handoff.authority || '', serviceId: handoff.serviceId || '', serviceName: (handoff.serviceName || '').split(' / ')[0].slice(0, 120), formType: handoff.formType || null, at: Date.now() } });
   }
   const box = $('handoff');
   box.textContent = '';

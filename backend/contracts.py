@@ -49,6 +49,10 @@ class RoutingDecision(StrictModel):
 
     @model_validator(mode='after')
     def consistent_decision(self):
+        if self.status == 'MATCHED' and not self.evidence_ids and self.complaint_type_id:
+            # Live (2 Dec): a match naming its official form type but listing no evidence. The type is evidence;
+            # the server still checks it belongs to the chosen service.
+            self.evidence_ids = [self.complaint_type_id]
         if self.status == 'MATCHED' and (not self.service_id or not self.reason.strip() or not self.evidence_ids):
             raise ValueError('A match requires a service, reason and KB evidence')
         if self.status != 'MATCHED' and self.service_id:

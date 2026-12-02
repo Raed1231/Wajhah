@@ -333,7 +333,7 @@ def main():
             fresh.goto(f'chrome-extension://{ext_id}/sidepanel.html?targetTab={new_tab}&allowAny=1')
             fresh.evaluate("async () => { await chrome.storage.local.remove(['consent', 'complaint']); }")
             fresh.reload()
-            fresh.evaluate("async () => { await chrome.storage.session.set({ handoff: { complaint: %s, serviceName: 'شكوى مدرسة خاصة', authority: 'وزارة التعليم', host: '127.0.0.1', at: Date.now() } }); }" % json.dumps(complaint, ensure_ascii=False))
+            fresh.evaluate("async () => { await chrome.storage.session.set({ handoff: { complaint: %s, serviceName: 'شكوى مدرسة خاصة', serviceId: 'svc.education.complaint', formType: { group: 'إدارة تعليم (المدارس والتعليم العام)', name: 'شكاوى الرسوم الدراسية ( تعليم خاص )' }, authority: 'وزارة التعليم', host: '127.0.0.1', at: Date.now() } }); }" % json.dumps(complaint, ensure_ascii=False))
             fresh.wait_for_timeout(500)
             check('panel shows the service from Wajhah', 'شكوى مدرسة خاصة' in fresh.inner_text('#handoff') or fresh.eval_on_selector('#handoff', 'e => e.textContent').find('شكوى مدرسة خاصة') >= 0)
             check('complaint is pre-filled from the hand-off', fresh.input_value('#complaint') == complaint)
@@ -344,6 +344,9 @@ def main():
             fresh.wait_for_selector('.card', state='attached', timeout=30000)
             check('after consent the hand-off complaint is analysed', len(fresh_requests) == 1 and 'المدرسة رفعت الرسوم' in fresh_requests[0].post_data)
             check('the id typed in the complaint text is not hidden by the extension (it is the user\'s own text)', '1234567890' in fresh_requests[0].post_data)
+            sent = json.loads(fresh_requests[0].post_data)
+            check('the routed service and the type to pick on its form reach the guide', sent.get('service_id') == 'svc.education.complaint'
+                  and sent.get('form_type', {}).get('name') == 'شكاوى الرسوم الدراسية ( تعليم خاص )', str({k: sent.get(k) for k in ('service_id', 'form_type')}))
             # A question about this complaint, then a new complaint from Wajhah: the old questions do not carry over.
             fresh.click('#tabbar [data-pane="Ask"]')
             fresh.fill('#question', 'هل لازم أعبي البريد الإلكتروني؟')

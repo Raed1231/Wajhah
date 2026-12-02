@@ -1,0 +1,153 @@
+{
+  "service_id": "svc.investment.integrity",
+  "form_title": "هل لديك أي بلاغ؟ (بلاغات النزاهة)",
+  "form_title_en": "Integrity report (هل لديك أي بلاغ؟)",
+  "mapped_at": "2026-12-02",
+  "source": "قُرئ من صفحة الشكاوى العامة في misa.gov.sa بدون تسجيل دخول. ما كُتب شي، وما أُرسل شي.",
+  "source_en": "Read from the public complaints page on misa.gov.sa without signing in. Nothing was typed or sent.",
+  "sources": [
+    {
+      "url": "https://misa.gov.sa/ar/complaints/",
+      "read_on": "2026-12-02",
+      "quote": "هذه الصفحة مخصصة حصريًا للتقارير المتعلقة بالنزاهة والانتهاكات"
+    }
+  ],
+  "official_scope": "صفحة وزارة الاستثمار «مخصصة حصريًا للتقارير المتعلقة بالنزاهة والانتهاكات» من موظفي الوزارة أو في أعمالها: مخالفة الأنظمة، والتزوير، والرشوة، والمحسوبية، والاحتيال والاختلاس والفساد، وانتهاك السرية، والتستر، وتعريض حياة الناس للخطر. الشكاوى والملاحظات الخدمية تُقدَّم عبر Invest Saudi «Contact Us».",
+  "official_scope_en": "The Ministry of Investment page is «exclusively for reports on integrity and violations» by the ministry's staff or in its work: breaking rules, forgery, bribery, favouritism, fraud, embezzlement and corruption, breach of confidentiality, covering up, and endangering lives. Service complaints and notes go through Invest Saudi «Contact Us».",
+  "not_here": [
+    "الشكاوى الخدمية (تأخير، جودة خدمة، مشاكل المنصة) تروح لـ Invest Saudi «Contact Us»."
+  ],
+  "not_here_en": [
+    "Service complaints (delays, service quality, platform problems) go to Invest Saudi «Contact Us»."
+  ],
+  "way": [
+    "افتح misa.gov.sa/ar/complaints"
+  ],
+  "way_en": [
+    "Open misa.gov.sa/ar/complaints"
+  ],
+  "note": "الوزارة تقول إنها تلتزم بعدم الكشف عن معلومات مقدم البلاغ.",
+  "note_en": "The ministry says it keeps the reporter's details confidential.",
+  "types": {
+    "label": "نوع الشكوى",
+    "label_en": "Report type (نوع الشكوى)",
+    "help": "تقدر تختار أكثر من نوع.",
+    "help_en": "You can tick more than one type.",
+    "groups": [
+      {
+        "name": "بلاغات النزاهة",
+        "name_en": "Integrity reports",
+        "items": [
+          "مخالفة الأنظمة واللوائح المنظمة لعمل الوزارة، سواء كانت أمور إدارية أو تعاقدية أو تقديم الخدمات للمستثمرين.",
+          "مخالفة الانظمة و اللوائح الداخلية والقواعد والتعليمات والأدلة المنظمة لعمل الوزارة واللوائح الإدارية للموارد البشرية ومدونة السلوك المهني.",
+          "تزوير أو محاولة تزوير السجلات والتقارير.",
+          "إساءة استخدام معدات وممتلكات الوزارة بما يخالف الأغراض المخصصة لها، بما في ذلك لائحة استخدام الحاسب الآلي بالوزارة.",
+          "انتهاك اتفاقية السرية وعدم الإفشاء (معلومات العقد، الاتفاقيات السرية، العروض والمسابقات، معلومات الموظفين، وغيرها).",
+          "المحسوبية وإساءة استخدام النفوذ لمنفعة شخصية أو لخدمة الآخرين بشكل غير نظامي.",
+          "الاحتيال، الاختلاس، الفساد، والسلوك المؤدي إليه.",
+          "تعريض حياة الأفراد وأمنهم للخطر.",
+          "التستر على المخالفين.",
+          "السرقة، الاحتيال، الرشوة، خيانة الأمانة، التزوير.",
+          "أخرى…"
+        ],
+        "items_en": [
+          "Breaking the laws and rules governing the ministry's work",
+          "Breaking internal rules, HR regulations or the code of conduct",
+          "Forging or attempting to forge records and reports (تزوير أو محاولة تزوير السجلات والتقارير.)",
+          "Misusing ministry equipment and property (إساءة استخدام معدات وممتلكات الوزارة بما يخالف الأغراض المخصصة لها، بما في ذلك لائحة استخدام الحاسب الآلي بالوزارة.)",
+          "Breaching confidentiality and non-disclosure",
+          "Favouritism and abuse of influence (المحسوبية وإساءة استخدام النفوذ لمنفعة شخصية أو لخدمة الآخرين بشكل غير نظامي.)",
+          "Fraud, embezzlement, corruption (الاحتيال، الاختلاس، الفساد، والسلوك المؤدي إليه.)",
+          "Endangering people's lives and safety (تعريض حياة الأفراد وأمنهم للخطر.)",
+          "Covering up for violators (التستر على المخالفين.)",
+          "Theft, fraud, bribery, breach of trust, forgery (السرقة، الاحتيال، الرشوة، خيانة الأمانة، التزوير.)",
+          "Other (أخرى…)"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "name": "المعلومات المطلوبة",
+      "name_en": "Required information",
+      "fields": [
+        {
+          "label": "الاسم الكامل",
+          "label_en": "Full name (الاسم الكامل)",
+          "required": true,
+          "note": "بياناتك أنت، تكتبها بنفسك.",
+          "note_en": "Your own details; you type them."
+        },
+        {
+          "label": "البريد الإلكتروني",
+          "label_en": "Email (البريد الإلكتروني)",
+          "required": false
+        },
+        {
+          "label": "الهاتف",
+          "label_en": "Phone (الهاتف)",
+          "required": true
+        },
+        {
+          "label": "رقم الهوية الوطنية/الإقامة",
+          "label_en": "National ID / residency number",
+          "required": true,
+          "note": "10 أرقام بالضبط.",
+          "note_en": "Exactly 10 digits."
+        },
+        {
+          "label": "العنوان",
+          "label_en": "Address (العنوان)",
+          "required": true
+        },
+        {
+          "label": "معلومات عن صاحب العمل",
+          "label_en": "Employer information (معلومات عن صاحب العمل)",
+          "required": true
+        },
+        {
+          "label": "اسم الكيان",
+          "label_en": "Entity name (اسم الكيان)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "البلاغ",
+      "name_en": "The report",
+      "fields": [
+        {
+          "label": "نوع الشكوى",
+          "label_en": "Report type (نوع الشكوى)",
+          "required": true,
+          "note": "مربعات اختيار، تقدر تختار أكثر من وحدة (شوف الأنواع فوق).",
+          "note_en": "Checkboxes; you can tick more than one (see the types above)."
+        },
+        {
+          "label": "تفاصيل الشكوى",
+          "label_en": "Report details (تفاصيل الشكوى)",
+          "required": true,
+          "note": "اكتب وش صار ومتى ومن، بكلامك.",
+          "note_en": "Write what happened, when and who, in your own words."
+        },
+        {
+          "label": "المستندات الداعمة",
+          "label_en": "Supporting documents (المستندات الداعمة)",
+          "required": false,
+          "note": "حتى 8 ميجا.",
+          "note_en": "Up to 8 MB."
+        },
+        {
+          "label": "الموافقة",
+          "label_en": "Consent (الموافقة)",
+          "required": true,
+          "note": "إقرار بصحة البيان، تحدّده بنفسك.",
+          "note_en": "Confirming the statement is true; you tick it yourself."
+        }
+      ]
+    }
+  ],
+  "branches": [],
+  "checked": "قُرئت كل الخانات وأنواع البلاغ الـ11؛ «أخرى» ما تفتح خانة إضافية.",
+  "checked_en": "All fields and the 11 report types were read; «Other» opens no extra field."
+}

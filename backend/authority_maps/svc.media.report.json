@@ -359,5 +359,22 @@
     "Sign in with Nafath"
   ],
   "note_en": "The service page says a media report covers: the help centre (questions), filing a media report, and objecting to a violation. «افاداتي» (My statements) under the same filter lists your earlier statements; it is not a report form.",
-  "checked_en": "We checked all the form rules: show conditions, the (empty) logic rules, and input rules."
+  "checked_en": "We checked all the form rules: show conditions, the (empty) logic rules, and input rules.",
+  "official_scope": "صفحة الخدمة في e.gmedia.gov.sa: البلاغ الإعلامي يشمل تقديم بلاغ إعلامي عن مخالفة في المحتوى أو التراخيص أو البث أو العاملين في قطاع الإعلام، بالتصنيفات المذكورة في نموذج البلاغ (قُرئت 1 ديسمبر 2026). الاعتراض على مخالفة والاستفسار خدمتان أخريان في نفس الفلتر، وليستا هذا النموذج.",
+  "official_scope_en": "The service page on e.gmedia.gov.sa: a media report covers reporting a violation in content, licensing, broadcasting or media workers, with the categories on the report form (read 1 Dec 2026). Objecting to a violation and inquiries are other services under the same filter, not this form.",
+  "sources": [
+    {
+      "url": "https://e.gmedia.gov.sa",
+      "read_on": "2026-12-01",
+      "quote": "بلاغ إعلامي"
+    }
+  ],
+  "not_here": [
+    "الاعتراض على مخالفة صادرة من الهيئة، والاستفسار، خدمتان أخريان وليستا نموذج البلاغ.",
+    "إعلان أو عرض محل تجاري عن أسعاره ليس بلاغًا إعلاميًا ما لم يكن محتوى أو إعلانًا منشورًا في وسيلة إعلام أو حساب."
+  ],
+  "not_here_en": [
+    "Objecting to a fine from the authority, and inquiries, are other services, not the report form.",
+    "A shop's own offer or price notice is not a media report unless it is content or an advert published in a media outlet or account."
+  ]
 }

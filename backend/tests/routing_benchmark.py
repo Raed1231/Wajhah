@@ -28,14 +28,16 @@ def main():
     parser.add_argument('--samples', type=int, choices=(1, 2, 3), default=1)
     parser.add_argument('--label', default='current')
     parser.add_argument('--only', default='', help='Run only case ids starting with this')
-    parser.add_argument('--pause', type=float, default=4.5, help="Seconds between requests (the model provider's per-minute limit)")
+    parser.add_argument('--hidden', action='store_true', help='Use the hidden set (final check only, never for tuning)')
+    parser.add_argument('--pause', type=float, default=6, help="Seconds between requests (the model provider's per-minute limit)")
     args = parser.parse_args()
     if not args.run_live:
         parser.error('No requests sent. Pass --run-live to permit real provider usage.')
     url = urlsplit(args.base_url)
     if url.scheme != 'http' or url.hostname not in {'127.0.0.1', 'localhost', '::1'} or url.username or url.password:
         parser.error('Use a local HTTP API URL without credentials.')
-    cases = [case for case in json.loads(CASES.read_text(encoding='utf-8'))['cases'] if case['id'].startswith(args.only)]
+    source = CASES.with_name('routing_cases_hidden.json') if args.hidden else CASES
+    cases = [case for case in json.loads(source.read_text(encoding='utf-8'))['cases'] if case['id'].startswith(args.only)]
     output = Path(__file__).parent / 'reports' / f'routing-{args.label}.json'
     output.parent.mkdir(parents=True, exist_ok=True)
     rows = []

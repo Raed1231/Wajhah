@@ -374,6 +374,11 @@ def form_guide(service_id: str, language: str = 'ar') -> dict | None:
         return None
     if not isinstance(data, dict) or data.get('service_id') != service_id or not isinstance(data.get('sections'), list):
         return None
+    # The authority's own type descriptions are routing evidence (official_types.py), not page text.
+    data = {**data, 'types': {**data['types'], 'groups': [{key: item for key, item in group.items() if key != 'details'}
+                                                         for group in data['types'].get('groups', [])]}} if isinstance(data.get('types'), dict) else data
+    # Sources and boundaries are for routing and audits (official_types.py, kb_routing.py), not page text.
+    data = {key: item for key, item in data.items() if key not in ('sources',)}
     if language == 'en':
         return _english(data)
     return _arabic(data)

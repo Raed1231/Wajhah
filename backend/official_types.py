@@ -26,27 +26,51 @@ def load(maps_dir=MAPS_DIR):
             items = group.get('items')
             if not isinstance(name, str) or not name.strip() or not isinstance(items, list):
                 raise ValueError(f'{path.name}: a type group without a name or items')
+            details = group.get('details') or {}
+            if not isinstance(details, dict):
+                raise ValueError(f'{path.name}: type details must map a type to its description')
             for item in items:
                 if not isinstance(item, str) or not item.strip():
                     raise ValueError(f'{path.name}: an empty complaint type')
                 number += 1
+                about = details.get(item)
                 types[f'otype.{service_id}.{number:03d}'] = {
                     'service_id': service_id, 'group': name.strip(), 'name': item.strip(),
+                    # The authority's own description of the type, shown on its form (when it has one).
+                    'about': ' '.join(about.split())[:400] if isinstance(about, str) and about.strip() else '',
                     'mapped_at': data.get('mapped_at') or '',
                 }
     return types
 
 
-def for_prompt(types, service_ids):
-    """The model's view: per service, its groups with each type's id and name (nothing else)."""
+def scopes(maps_dir=MAPS_DIR):
+    """{service_id: the authority's own statement of what the channel takes, read on its official site}."""
+    found = {}
+    for path in sorted(maps_dir.glob('svc.*.json')):
+        data = json.loads(path.read_text(encoding='utf-8'))
+        scope = data.get('official_scope')
+        if isinstance(scope, str) and scope.strip():
+            found[data['service_id']] = ' '.join(scope.split())[:800]
+    return found
+
+
+def for_prompt(types, service_ids, official_scopes=None):
+    """The model's view: per service, the official scope statement and its form's groups (type id, name, description)."""
+    official_scopes = official_scopes or {}
     out = []
     for service_id in service_ids:
         groups = {}
         for type_id, item in types.items():
             if item['service_id'] == service_id:
-                groups.setdefault(item['group'], []).append({'id': type_id, 'name': item['name']})
+                entry = {'id': type_id, 'name': item['name']}
+                if item['about']:
+                    entry['about'] = item['about']
+                groups.setdefault(item['group'], []).append(entry)
         if groups:
             mapped = next(item['mapped_at'] for item in types.values() if item['service_id'] == service_id)
-            out.append({'service_id': service_id, 'read_on_official_form': mapped,
-                        'groups': [{'name': name, 'types': items} for name, items in groups.items()]})
+            entry = {'service_id': service_id, 'read_on_official_form': mapped}
+            if service_id in official_scopes:
+                entry['official_scope'] = official_scopes[service_id]
+            entry['groups'] = [{'name': name, 'types': items} for name, items in groups.items()]
+            out.append(entry)
     return out

@@ -425,31 +425,47 @@ class RoutedService(unittest.TestCase):
         return PageSnapshot.model_validate({'url': 'https://selfservice.hrsd.gov.sa/complaints', 'title': 't', 'headings': [], 'messages': [],
             'fields': [], 'buttons': [{'ref': f'b{i}', 'text': text} for i, text in enumerate(buttons)], 'targets': []})
 
+    # Since 2 Dec the HRSD service covers every complaint on the page; routing names the service and type inside it.
+    TYPE = {'group': 'العمل ← شكاوى على موظفي مراكز الاتصال 19911', 'name': 'سوء تعامل موظف'}
+
     def test_the_model_is_told_the_service_and_where_it_is(self):
-        from page_guide import GuideRequest, _model_payload
+        from page_guide import FormType, GuideRequest, _model_payload
         page = {'url': 'https://selfservice.hrsd.gov.sa/caministryStaff', 'title': 't', 'headings': [], 'fields': [], 'buttons': [], 'targets': [], 'messages': []}
-        payload = json.loads(_model_payload(GuideRequest.model_validate({'page': page, 'service_id': 'svc.hrsd.call_center_19911'})))
+        payload = json.loads(_model_payload(GuideRequest.model_validate({'page': page, 'service_id': 'svc.hrsd.call_center_19911', 'form_type': self.TYPE})))
         self.assertEqual(payload['target_service']['name'], 'شكاوى على موظفي مراكز الاتصال 19911')
         self.assertIn('الشكاوى > العمل', payload['target_service']['where'])
+        self.assertIn('سوء تعامل موظف', payload['target_service']['where'])
         self.assertNotIn('target_service', json.loads(_model_payload(GuideRequest.model_validate({'page': page}))))
 
     def test_the_service_named_on_the_page_is_pointed_at(self):
         from page_guide import point_at_service
         page = self.snapshot(['شكاوى سلوكية', 'شكاوى على موظفي مراكز الاتصال 19911', 'نظام حماية الأجور'])
-        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': 'اختر «شكاوى سلوكية».'}, page, 'svc.hrsd.call_center_19911')
+        from page_guide import FormType
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': 'اختر «شكاوى سلوكية».'}, page, 'svc.hrsd.call_center_19911', FormType.model_validate(self.TYPE))
         self.assertEqual(result['highlight_ref'], 'b1')
         self.assertIn('شكاوى على موظفي مراكز الاتصال 19911', result['next_step'])
 
     def test_the_deepest_step_of_its_place_is_pointed_at(self):
         from page_guide import point_at_service
         # The general staff report page: back to «الشكاوى».
+        from page_guide import FormType
+        kind = FormType.model_validate(self.TYPE)
         result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
-                                  self.snapshot(['شكاوى سلوكية', 'تقديم البلاغ', 'الشكاوى']), 'svc.hrsd.call_center_19911')
+                                  self.snapshot(['شكاوى سلوكية', 'تقديم البلاغ', 'الشكاوى']), 'svc.hrsd.call_center_19911', kind)
         self.assertEqual(result['highlight_ref'], 'b2')
         self.assertIn('الشكاوى ← العمل ← شكاوى على موظفي مراكز الاتصال 19911', result['next_step'])
         # The sector list: «العمل», not the search box nor «الشكاوى» (the page the user is on).
         result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
-                                  self.snapshot(['تقديم البلاغ', 'الشكاوى — المختار', 'العمل', 'قطاع التنمية']), 'svc.hrsd.call_center_19911')
+                                  self.snapshot(['تقديم البلاغ', 'الشكاوى — المختار', 'العمل', 'قطاع التنمية']), 'svc.hrsd.call_center_19911', kind)
+        self.assertEqual(result['highlight_ref'], 'b2')
+        # Another type routes to its own sector and service.
+        other = FormType.model_validate({'group': 'قطاع التنمية ← شكاوى الخدمات المالية (الإعانات) للمستفيد من ذوي الإعاقة', 'name': 'شكوى على توقف الاعانة المالية لذوي الإعاقة'})
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
+                                  self.snapshot(['تقديم البلاغ', 'الشكاوى — المختار', 'العمل', 'قطاع التنمية']), 'svc.hrsd.call_center_19911', other)
+        self.assertEqual(result['highlight_ref'], 'b3')
+        # Without a type, only «الشكاوى» is known.
+        result = point_at_service({'page_type': 'NAVIGATION', 'highlight_ref': 'b0', 'next_step': ''},
+                                  self.snapshot(['شكاوى سلوكية', 'تقديم البلاغ', 'الشكاوى']), 'svc.hrsd.call_center_19911')
         self.assertEqual(result['highlight_ref'], 'b2')
 
     def test_nothing_changes_inside_the_service_or_on_a_form(self):

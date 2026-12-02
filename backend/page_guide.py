@@ -118,6 +118,11 @@ class FormMap(StrictModel):
     branches: list[MapBranch] = Field(default_factory=list, max_length=80)
 
 
+class FormType(StrictModel):
+    group: Annotated[Text, Field(max_length=200)]
+    name: Annotated[Text, Field(max_length=300)]
+
+
 class GuideRequest(StrictModel):
     page: PageSnapshot
     complaint_text: Annotated[Text, Field(max_length=MAX_MESSAGE)] | None = None
@@ -132,6 +137,8 @@ class GuideRequest(StrictModel):
     form_map: FormMap | None = None  # only kept with share (observations.record_map); not sent to the model
     # The Wajhah service this journey started from (sent by the extension after a hand-off).
     service_id: Annotated[str, Field(pattern=r'^[A-Za-z0-9_.-]{1,100}$')] | None = None
+    # The type to pick on the authority's form, as routing named it (group «sector ← service», and the type).
+    form_type: FormType | None = None
 
     @field_validator('service_id')
     @classmethod
@@ -287,7 +294,7 @@ def _model_payload(request: GuideRequest):
         # What earlier users of the extension saw on this site: a hint for finding the form, not an instruction.
         'untrusted_known_route': known_route(request.page.url, request.service_id),
         # Wajhah's own routing data (not from the page or the user): the service the complaint was routed to.
-        **({'target_service': target_service(request.service_id)} if request.service_id else {}),
+        **({'target_service': target_service(request.service_id, request.form_type)} if request.service_id else {}),
     }, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -423,18 +430,31 @@ def known_route(url: str, service_id: str | None = None) -> str:
     return observations.describe(observations.form_knowledge({key[0]}, service_id or '')) if key else ''
 
 
-def target_service(service_id: str | None) -> dict:
+def _type_place(form_type) -> list[str]:
+    """«sector ← service» from a routed form type (HRSD), as the presses on the page; [] when there is none."""
+    group = getattr(form_type, 'group', '') or ''
+    return [part.strip() for part in group.split('←') if part.strip()] if '←' in group else []
+
+
+def target_service(service_id: str | None, form_type=None) -> dict:
     service = SERVICES.get(service_id or '') or {}
+    place = _type_place(form_type)
+    if place:
+        # A routed type inside a wide service (HRSD): name the service on the page and the type under it.
+        return {'name': place[-1], 'where': f"ضمن الشكاوى > {' > '.join(place[:-1])}: {form_type.name}"[:400]}
     return {'name': service.get('name_ar') or '', 'where': (service.get('scope_description') or '')[:400]}
 
 
-def service_path(service_id: str | None) -> list[str]:
+def service_path(service_id: str | None, form_type=None) -> list[str]:
     """Where the service sits on the authority's site, from Wajhah's routing data: its `site_path` (the presses in
     order, the last one the service's own card), or else «… ضمن الشكاوى > العمل: …» in its scope, then its name."""
+    place = _type_place(form_type)
+    if place:
+        return ['الشكاوى', *place]
     service = SERVICES.get(service_id or '') or {}
     if isinstance(service.get('site_path'), list):
         return [str(step).strip() for step in service['site_path'] if str(step).strip()]
-    place = target_service(service_id)
+    place = target_service(service_id, form_type)
     found = SERVICE_PLACE.search(place['where'])
     steps = [step.strip() for step in found.group(1).split('>')] if found else []
     return [step for step in steps if step] + ([place['name']] if place['name'] else [])
@@ -467,12 +487,12 @@ def _names(text: str, name: str) -> bool:
     return text == name or text.endswith('— ' + name) or (len(name) >= 6 and name in text)
 
 
-def point_at_service(result: dict, snapshot: PageSnapshot, service_id: str | None) -> dict:
+def point_at_service(result: dict, snapshot: PageSnapshot, service_id: str | None, form_type=None) -> dict:
     """On the way to the form, point at the deepest step of the service's place that is on the page, whatever the
     model picked. selfservice.hrsd.gov.sa (28 Nov): a 19911 call-centre complaint was steered to «شكاوى سلوكية» under
     the general staff report, and live Gemini still varied between that and «الشكاوى» once told the service.
     e.gmedia.gov.sa (30 Nov): two «تقديم طلب» cards, «افاداتي» and «بلاغ إعلامي»; the guide sent the user to the first."""
-    path = service_path(service_id)
+    path = service_path(service_id, form_type)
     if result.get('page_type') != 'NAVIGATION' or not path or len(path[-1]) < 4:
         return result
     name = path[-1]
@@ -533,7 +553,7 @@ def _same_page(key: tuple[str, str] | None) -> tuple[str, str] | None:
     return re.sub(r'^www\.', '', host.lower()), path
 
 
-def check_destination(result: dict, snapshot: PageSnapshot, service_id: str | None) -> dict:
+def check_destination(result: dict, snapshot: PageSnapshot, service_id: str | None, form_type=None) -> dict:
     """On a page called the complaint form, check in code that it is the form of the service Wajhah routed to: its
     official link, or the form earlier users of that same service confirmed. A form elsewhere on the same site is
     another service's (e.gmedia.gov.sa, 30 Nov: «افاداتي» beside «بلاغ إعلامي»; selfservice.hrsd.gov.sa, 28 Nov: the
@@ -551,7 +571,7 @@ def check_destination(result: dict, snapshot: PageSnapshot, service_id: str | No
     expected = ({home} | confirmed) - {None}
     if not here or here in expected or here[0] not in {host for host, _ in expected}:
         return result  # the service's own form, or another site (the panel names another authority's site itself)
-    name = target_service(service_id)['name'] or 'الخدمة المقترحة'
+    name = target_service(service_id, form_type)['name'] or 'الخدمة المقترحة'
     # Stopped only when users confirmed the form at the official link itself: a form someone reached first by mistake
     # can never make the right one look wrong.
     if home not in confirmed:
@@ -571,8 +591,8 @@ async def page_guide(request: GuideRequest):
     result = sanitize(answer, request.page, has_complaint=bool(complaint.strip()), complaint=complaint,
                       language=request.language)
     result = follow_known_route(result, request.page, observations.presses_here(request.page.url, request.service_id or ''))
-    result = point_at_service(result, request.page, request.service_id)
-    result = check_destination(result, request.page, request.service_id)
+    result = point_at_service(result, request.page, request.service_id, request.form_type)
+    result = check_destination(result, request.page, request.service_id, request.form_type)
     if request.share and request.contributor:
         came_from = request.came_from.model_dump() if request.came_from else None
         branch = request.branch.model_dump() if request.branch else None

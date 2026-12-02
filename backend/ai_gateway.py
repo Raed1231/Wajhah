@@ -117,8 +117,11 @@ async def _generate(schema, system_instruction, contents, stage):
             if not response.text:
                 raise ValueError('Empty structured response')
             result = schema.model_validate_json(response.text)
-        except (ValidationError, ValueError, TypeError, AttributeError, json.JSONDecodeError):
-            logger.warning('ai_invalid_response request_id=%s stage=%s', request_id(), stage)
+        except (ValidationError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as error:
+            # Which rule broke (field path and error type), never the values: they can hold the user's words.
+            where = ','.join(f"{'.'.join(str(part) for part in item['loc'])}:{item['type']}" for item in error.errors()[:3]) \
+                if isinstance(error, ValidationError) else type(error).__name__
+            logger.warning('ai_invalid_response request_id=%s stage=%s where=%s', request_id(), stage, where[:200])
             raise ServiceError('AI_INVALID_RESPONSE', 502, 'وصلت نتيجة تحليل غير مكتملة. حاول مجددًا.', True) from None
         return result
     raise AssertionError('Unreachable retry state')

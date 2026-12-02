@@ -33,7 +33,10 @@ _TAXONOMY = _index(KB["taxonomy_values"])
 # The complaint types on each covered service's official form, read by the team (authority_maps/). A type of a
 # service the KB does not have is never loaded as evidence.
 OFFICIAL_TYPES = {type_id: item for type_id, item in official_types.load().items() if item["service_id"] in SERVICES}
-KNOWN_EVIDENCE_IDS = frozenset(_SCENARIOS) | frozenset(_RULES) | frozenset(OFFICIAL_TYPES)
+import routing_cards  # noqa: E402  (needs OFFICIAL_TYPES' loader only)
+# A service whose map carries the authority's own scope statement may be matched on that statement.
+OFFICIAL_SCOPE_IDS = frozenset(routing_cards.scope_id(service_id) for service_id in official_types.scopes() if service_id in SERVICES)
+KNOWN_EVIDENCE_IDS = frozenset(_SCENARIOS) | frozenset(_RULES) | frozenset(OFFICIAL_TYPES) | OFFICIAL_SCOPE_IDS
 
 # Pilot routing coverage is not production validation.
 _COVERAGE = {"DOCUMENTED_LIMITED_SCOPE"}
@@ -120,6 +123,8 @@ def evidence_ids_for(service_id):
     identifiers.extend(service.get("related_route_distinction_rule_ids", []))
     identifiers.extend(rule["id"] for rule in _RULES.values() if service_id in _rule_service_ids(rule))
     identifiers.extend(type_id for type_id, item in OFFICIAL_TYPES.items() if item["service_id"] == service_id)
+    if routing_cards.scope_id(service_id) in OFFICIAL_SCOPE_IDS:
+        identifiers.append(routing_cards.scope_id(service_id))
     return list(dict.fromkeys(identifiers))
 
 
@@ -144,6 +149,7 @@ def _prompt_knowledge():
         "routing_rules": [],
         "complaint_scenarios": [],
     }
+    official_scopes = official_types.scopes()
     for service in SERVICES.values():
         try:
             validate_service(service["id"])
@@ -154,6 +160,9 @@ def _prompt_knowledge():
             for key, value in service.items()
             if key not in {"provenance", "entry_channel_id", "platform_channel_id", "observed_scope_option_ids"}
         }
+        if service["id"] in official_scopes:
+            # The authority's own words, read on its site; next to the research report's narrower description.
+            projected["official_scope"] = official_scopes[service["id"]]
         if service.get("observed_scope_option_ids"):
             projected["observed_scope_options"] = [
                 _without_provenance(_TAXONOMY[identifier]) for identifier in service["observed_scope_option_ids"]
@@ -180,8 +189,24 @@ def _prompt_knowledge():
         for scenario in _SCENARIOS.values()
         if scenario["service_id"] in eligible_ids
     ]
-    projection["official_complaint_types"] = official_types.for_prompt(OFFICIAL_TYPES, [s["id"] for s in projection["services"]])
+    projection["official_complaint_types"] = official_types.for_prompt(
+        OFFICIAL_TYPES, [s["id"] for s in projection["services"]], official_scopes)
     return projection
 
 
 PROMPT_KNOWLEDGE = _prompt_knowledge()
+
+
+def _routing_cards():
+    valid = []
+    for service in SERVICES.values():
+        try:
+            validate_service(service["id"])
+        except ValueError:
+            continue
+        valid.append(service)
+    return routing_cards.build(valid, AUTHORITIES, _SCENARIOS, OFFICIAL_TYPES)
+
+
+# What the routing model is shown: one short card per covered service (routing_cards.py).
+ROUTING_CARDS = _routing_cards()

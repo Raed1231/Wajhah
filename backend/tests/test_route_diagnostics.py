@@ -104,7 +104,7 @@ class KnowledgeRouteDiagnosticTests(unittest.TestCase):
 
     def test_known_evidence_is_immutable_exact_source_union(self):
         self.assertIsInstance(kb.KNOWN_EVIDENCE_IDS, frozenset)
-        self.assertEqual(kb.KNOWN_EVIDENCE_IDS, frozenset(kb._SCENARIOS) | frozenset(kb._RULES) | frozenset(kb.OFFICIAL_TYPES))
+        self.assertEqual(kb.KNOWN_EVIDENCE_IDS, frozenset(kb._SCENARIOS) | frozenset(kb._RULES) | frozenset(kb.OFFICIAL_TYPES) | kb.OFFICIAL_SCOPE_IDS)
         self.assertNotIn(PRIVATE, kb.KNOWN_EVIDENCE_IDS)
 
     def test_success_returns_identical_source_objects_and_preserves_knowledge(self):
@@ -247,3 +247,44 @@ class OfficialFormTypeTests(RouteDiagnosticIntegrationTests):
         response = self.call()
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('complaint_type', response.json())
+
+
+class OfficialScopeAndRejectionLogTests(unittest.TestCase):
+    def test_the_authoritys_own_scope_reaches_the_model_next_to_its_types(self):
+        entries = {entry['service_id']: entry for entry in kb.PROMPT_KNOWLEDGE['official_complaint_types']}
+        self.assertIn('كافة قطاعات الوزارة والجامعات', entries['svc.education.complaint']['official_scope'])
+        self.assertIn('official_scope', entries['svc.media.report'])
+        import main
+        self.assertIn('official_scope', main.SYSTEM_INSTRUCTION)
+
+    def test_a_rejected_model_answer_logs_which_rule_broke_without_its_words(self):
+        import asyncio
+        import ai_gateway
+        from contracts import RoutingDecision
+        answer = json.dumps({'status': 'MATCHED', 'service_id': SERVICE, 'reason': PRIVATE, 'evidence_ids': ['scn.education.moe_001'] * 9}, ensure_ascii=False)
+        response = SimpleNamespace(text=answer)
+
+        class Models:
+            async def generate_content(self, **_kwargs):
+                return response
+        client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
+        with patch.object(ai_gateway, 'get_client', return_value=client), self.assertLogs('wajhah', level='WARNING') as logs:
+            with self.assertRaises(Exception):
+                asyncio.run(ai_gateway.generate(RoutingDecision, 'policy', 'complaint', 'offline_probe'))
+        line = '\n'.join(logs.output)
+        self.assertIn('where=evidence_ids:too_long', line)
+        self.assertNotIn(PRIVATE, line)
+
+
+class FormTypeAsEvidenceTests(unittest.TestCase):
+    def test_a_match_with_only_its_form_type_uses_the_type_as_evidence(self):
+        from contracts import RoutingDecision
+        type_id = next(iter(kb.OFFICIAL_TYPES))
+        decision = RoutingDecision.model_validate({'status': 'MATCHED', 'service_id': kb.OFFICIAL_TYPES[type_id]['service_id'], 'reason': 'x', 'complaint_type_id': type_id})
+        self.assertEqual(decision.evidence_ids, [type_id])
+        with self.assertRaises(ValueError):
+            RoutingDecision.model_validate({'status': 'MATCHED', 'service_id': SERVICE, 'reason': 'x'})
+
+    def test_the_official_scope_sits_with_its_service(self):
+        education = next(s for s in kb.PROMPT_KNOWLEDGE['services'] if s['id'] == SERVICE)
+        self.assertIn('كافة قطاعات الوزارة', education['official_scope'])

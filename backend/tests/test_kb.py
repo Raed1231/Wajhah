@@ -99,7 +99,12 @@ class KnowledgeBaseTests(unittest.TestCase):
         self.assertIsNone(rule["conditions"]["exact_integrity_type_list"])
 
     def test_education_evidence_retains_actual_source_ids(self):
-        self.assertEqual(routing.evidence_ids_for(self.EDUCATION), ["scn.education.moe_001", "rr.education.001"])
+        evidence = routing.evidence_ids_for(self.EDUCATION)
+        self.assertEqual(evidence[:2], ["scn.education.moe_001", "rr.education.001"])
+        # Then the types on Tawasul's own complaint form (authority_maps/svc.education.complaint.json).
+        self.assertTrue(all(identifier.startswith("otype.svc.education.complaint.") for identifier in evidence[2:-1]))
+        # Last, the ministry's own scope statement (routing_cards.scope_id).
+        self.assertEqual(evidence[-1], "oscope.svc.education.complaint")
 
     def test_projection_keeps_policy_limits_and_evidence_caveats(self):
         projection = routing.PROMPT_KNOWLEDGE
@@ -123,7 +128,12 @@ class KnowledgeBaseTests(unittest.TestCase):
         self.assertNotIn('"keywords_en"', serialized)
         self.assertNotIn("https://", serialized)
         current = {key: routing.KB[key] for key in ("services", "routing_rules", "complaint_scenarios", "decision_policy")}
-        self.assertLess(len(serialized), len(json.dumps(current, ensure_ascii=False)))
+        # The KB part is a trimmed copy; the official form types are added on top, each with an id, name and description only.
+        kb_part = {key: value for key, value in routing.PROMPT_KNOWLEDGE.items() if key != "official_complaint_types"}
+        self.assertLess(len(json.dumps(kb_part, ensure_ascii=False)), len(json.dumps(current, ensure_ascii=False)))
+        for entry in routing.PROMPT_KNOWLEDGE["official_complaint_types"]:
+            for group in entry["groups"]:
+                self.assertTrue(all(set(item) <= {"id", "name", "about"} for item in group["types"]))
 
     def test_source_records_are_not_modified_by_projection(self):
         before = deepcopy(routing.KB)

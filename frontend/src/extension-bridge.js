@@ -33,7 +33,7 @@ export function watchExtension(onChange, target = window) {
 
 // Resolves {ok, panel}: ok only if the extension confirms it took the handoff (false on timeout or
 // refusal); panel says whether the side panel opened by itself.
-export function sendHandoff({ complaint, serviceId, serviceName, authority, officialUrl }, { target = window, timeout = ACK_TIMEOUT_MS } = {}) {
+export function sendHandoff({ complaint, serviceId, serviceName, authority, officialUrl, formType }, { target = window, timeout = ACK_TIMEOUT_MS } = {}) {
   return new Promise((resolve) => {
     const id = `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
     let timer
@@ -44,6 +44,8 @@ export function sendHandoff({ complaint, serviceId, serviceName, authority, offi
     }
     target.addEventListener('message', listener)
     timer = setTimeout(() => finish({ ok: false, panel: false }), timeout)
-    target.postMessage({ source: PAGE, type: 'handoff', id, payload: { complaint: String(complaint || '').slice(0, 6000), serviceId: String(serviceId || '').slice(0, 100), serviceName: String(serviceName || '').slice(0, 200), authority: String(authority || '').slice(0, 200), officialUrl } }, target.location.origin)
+    target.postMessage({ source: PAGE, type: 'handoff', id, payload: { complaint: String(complaint || '').slice(0, 6000), serviceId: String(serviceId || '').slice(0, 100), serviceName: String(serviceName || '').slice(0, 200), authority: String(authority || '').slice(0, 200), officialUrl,
+      // The type routing named on the authority's form, so the panel points at that exact service and type.
+      ...(formType && formType.group && formType.name ? { formType: { group: String(formType.group).slice(0, 200), name: String(formType.name).slice(0, 300) } } : {}) } }, target.location.origin)
   })
 }

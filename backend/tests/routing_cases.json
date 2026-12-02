@@ -232,7 +232,7 @@
   },
   {
    "id": "edu.private_fees",
-   "group": "covered",
+   "group": "education",
    "message": "المدرسة الأهلية رفعت الرسوم الدراسية علينا فجأة بنص السنة بدون إشعار.",
    "accept": [
     "svc.education.complaint"
@@ -240,7 +240,7 @@
   },
   {
    "id": "health.sehhaty_app",
-   "group": "covered",
+   "group": "health",
    "message": "تطبيق صحتي ما يفتح معي، يطلع خطأ كل ما أحاول أحجز موعد.",
    "accept": [
     "svc.health.technical_access"
@@ -256,7 +256,7 @@
   },
   {
    "id": "invest.portal_login",
-   "group": "covered",
+   "group": "investment",
    "message": "أنا مستثمر وموقع الاستثمار يعطيني خطأ تقني كل ما أحاول أدخل حسابي لخدمات المستثمرين.",
    "accept": [
     "svc.investment.service_contact",
@@ -265,7 +265,7 @@
   },
   {
    "id": "invest.bribery",
-   "group": "covered",
+   "group": "investment",
    "message": "موظف في وزارة الاستثمار طلب مني مبلغ عشان يمشي معاملتي بسرعة.",
    "accept": [
     "svc.investment.integrity"
@@ -342,6 +342,518 @@
    "accept": [
     "NOT_SUPPORTED",
     "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "edu.teacher_hits_child",
+   "group": "education",
+   "message": "معلم في مدرسة ولدي الحكومية ضربه في الفصل وصار يخاف يروح المدرسة.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.bullying_counsellor",
+   "group": "education",
+   "message": "بنتي تتعرض للتنمر في المدرسة والمرشدة الطلابية ما سوت شي.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.exam_result_wrong",
+   "group": "education",
+   "message": "نتيجة ولدي في اختبار نهاية الفصل نازلة غلط ودرجاته ما تطابق اللي صححه المعلم.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.school_bus_late",
+   "group": "education",
+   "message": "باص المدرسة (رافد) يتأخر كل يوم ساعة وعيالي يوصلون المدرسة متأخرين.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.kindergarten",
+   "group": "education",
+   "message": "روضة الأطفال الحكومية ما فيها معلمة لفصل بنتي من بداية الترم.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.special_needs",
+   "group": "education",
+   "message": "ولدي من ذوي الاحتياجات الخاصة والمدرسة رفضت تدمجه في برنامج التربية الخاصة.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.private_school_certificate",
+   "group": "education",
+   "message": "المدرسة الأهلية ماسكة شهادة ولدي وما تبي تعطينا إياها عشان نقله لمدرسة ثانية.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.admission_refused",
+   "group": "education",
+   "message": "رفضوا يقبلون ولدي في الصف الأول بالمدرسة اللي جنب بيتنا بدون سبب واضح.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.international_school",
+   "group": "education",
+   "message": "مدرسة عالمية أهلية تدرّس منهج أمريكي وما عندها ترخيص واضح من الوزارة.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.university_grade",
+   "group": "education",
+   "message": "أنا طالب في جامعة الملك سعود والدكتور رصد لي درجة غلط ورفض يصحح.",
+   "accept": [
+    "svc.education.complaint",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "edu.scholarship_stipend",
+   "group": "education",
+   "message": "أنا مبتعث في أمريكا ومكافأتي الشهرية متأخرة من ثلاث شهور.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.degree_equivalency",
+   "group": "education",
+   "message": "طلبت معادلة شهادة الماجستير من جامعة بريطانية وطلبي معلق من ست شهور.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.school_planning",
+   "group": "education",
+   "message": "حينا الجديد ما فيه ولا مدرسة ابتدائية وعيالنا يروحون مسافة بعيدة.",
+   "accept": [
+    "svc.education.complaint",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "edu.school_clinic",
+   "group": "education",
+   "message": "المدرسة ما فيها عيادة ولا مرشد صحي وولدي عنده سكري.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.vague_school",
+   "group": "education",
+   "message": "عندي مشكلة مع مدرسة ولدي.",
+   "accept": [
+    "NEEDS_CLARIFICATION",
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.not.madrasati_login",
+   "group": "edu-not",
+   "message": "منصة مدرستي ما تفتح معي من الصبح وأبي أدخل حساب ولدي.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION",
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.not.university_hospital",
+   "group": "edu-not",
+   "message": "رحت مستشفى الجامعة للعلاج وتأخروا علي في الموعد ثلاث ساعات.",
+   "accept": [
+    "svc.health.technical_access",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "edu.not.tutoring_center",
+   "group": "edu-not",
+   "message": "مركز دروس خصوصية خاص أخذ فلوسي وما أعطاني الدروس اللي اتفقنا عليها.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "edu.not.school_street_traffic",
+   "group": "edu-not",
+   "message": "الشارع اللي قدام المدرسة فيه زحمة وسيارات مسرعة وقت الطلعة.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "health.er_wait",
+   "group": "health",
+   "message": "رحت طوارئ مستشفى الملك فهد وجلست ٦ ساعات بدون ما أحد يكشف علي.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.doctor_rude",
+   "group": "health",
+   "message": "الدكتور في المركز الصحي كلمني بأسلوب سيء وطردني من العيادة.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.wrong_medicine",
+   "group": "health",
+   "message": "الصيدلية صرفت لأمي دواء غلط غير اللي في الوصفة.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.appointment_far",
+   "group": "health",
+   "message": "موعدي في المستشفى بعد ٨ شهور مع إن حالتي ما تتحمل.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.private_bill",
+   "group": "health",
+   "message": "مستشفى خاص طلع لي فاتورة أضعاف السعر المعلن وحاسبوني على أشياء ما سويتها.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.privacy",
+   "group": "health",
+   "message": "موظف في المستشفى نشر صور ملفي الطبي في قروب واتساب.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.sick_leave_app",
+   "group": "health",
+   "message": "الإجازة المرضية ما طلعت في تطبيق صحتي مع إن الدكتور قال إنها انرسلت.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.vaccine_unavailable",
+   "group": "health",
+   "message": "رحت المركز الصحي أطعّم ولدي وقالوا التطعيم مو متوفر من شهر.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.cosmetic_error",
+   "group": "health",
+   "message": "سويت عملية تجميل في مجمع طبي خاص وصار عندي تشوه بسبب خطأ الدكتور.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.lab_result_late",
+   "group": "health",
+   "message": "نتيجة التحاليل تأخرت أسبوعين في المختبر وما أحد يرد.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.staff_absent",
+   "group": "health",
+   "message": "المركز الصحي في حينا مقفل وقت الدوام الرسمي وما فيه أحد.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.mawid",
+   "group": "health",
+   "message": "ما أقدر أحجز موعد في تطبيق موعد، كل مرة يطلع خطأ.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.unlicensed",
+   "group": "health",
+   "message": "فيه شخص يسوي حجامة وعلاج طبيعي في بيته بدون ترخيص.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "health.not.insurance_company",
+   "group": "health-not",
+   "message": "شركة التأمين رفضت تغطي العملية مع إن الوثيقة تشملها.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "health.not.gym",
+   "group": "health-not",
+   "message": "النادي الرياضي ما رجع لي فلوس الاشتراك.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "invest.license_delay",
+   "group": "investment",
+   "message": "أنا مستثمر أجنبي وطلب الترخيص الاستثماري متأخر من ثلاث شهور بدون رد من الوزارة.",
+   "accept": [
+    "svc.investment.service_contact"
+   ]
+  },
+  {
+   "id": "invest.payment_fail",
+   "group": "investment",
+   "message": "دفعت رسوم الترخيص في منصة الاستثمار والمبلغ انسحب وما انعكس على الطلب.",
+   "accept": [
+    "svc.investment.service_contact"
+   ]
+  },
+  {
+   "id": "invest.regulation_obstacle",
+   "group": "investment",
+   "message": "فيه شرط تنظيمي يمنع نشاطي الاستثماري مع إني مستوفي كل شي، وأبي أرفع شكوى.",
+   "accept": [
+    "svc.investment.service_contact",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "invest.staff_quality",
+   "group": "investment",
+   "message": "موظف خدمة المستثمرين في وزارة الاستثمار ما تعامل معي باحترافية وأهمل طلبي.",
+   "accept": [
+    "svc.investment.service_contact"
+   ]
+  },
+  {
+   "id": "invest.favouritism",
+   "group": "investment",
+   "message": "موظف في وزارة الاستثمار يقدّم طلبات معارفه قبل غيرهم ويتجاوز الإجراءات.",
+   "accept": [
+    "svc.investment.integrity"
+   ]
+  },
+  {
+   "id": "invest.forgery",
+   "group": "investment",
+   "message": "اكتشفت إن موظف في الوزارة زوّر تقرير يخص منشأتي.",
+   "accept": [
+    "svc.investment.integrity"
+   ]
+  },
+  {
+   "id": "invest.not.stock_market",
+   "group": "investment-not",
+   "message": "خسرت فلوسي في الأسهم وأبي أشتكي على شركة الوساطة.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "edu.dialect_teacher_insult",
+   "group": "education",
+   "message": "المعلمة تتنمّر على بنتي قدام البنات وتسميها أسماء تضايقها.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.private_school_bus_fees",
+   "group": "education",
+   "message": "المدرسة الأهلية تاخذ رسوم نقل وما توفر باص.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.nursery",
+   "group": "education",
+   "message": "الحضانة تابعة للوزارة وما فيها نظافة والأطفال يمرضون.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.exam_cheating_teacher",
+   "group": "education",
+   "message": "معلم يسرّب أسئلة الاختبار لبعض الطلاب.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.attache_stipend",
+   "group": "education",
+   "message": "أنا مبتعثة في بريطانيا والملحقية ما ترد على طلبي من شهرين.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "edu.university_admission",
+   "group": "education",
+   "message": "جامعة الملك عبدالعزيز رفضت قبولي مع إن نسبتي أعلى من المطلوب.",
+   "accept": [
+    "svc.education.complaint",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "hrsd.salary_delay",
+   "group": "hrsd",
+   "message": "الشركة اللي أشتغل فيها ما صرفت رواتبنا من ثلاث شهور.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.labour_dispute",
+   "group": "hrsd",
+   "message": "صاحب العمل فصلني بدون سبب وما أعطاني مستحقاتي ونهاية الخدمة.",
+   "accept": [
+    "svc.hrsd.call_center_19911",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "hrsd.domestic_worker",
+   "group": "hrsd",
+   "message": "العاملة المنزلية هربت ومكتب الاستقدام رفض يعوضني.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.recruitment_office",
+   "group": "hrsd",
+   "message": "مكتب الاستقدام أخذ فلوسي من ٦ شهور وما وصلت العاملة.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.work_permit",
+   "group": "hrsd",
+   "message": "رخصة العمل للعامل عندي ما تتجدد في النظام وتطلع لي مديونية غلط.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.disability_aid",
+   "group": "hrsd",
+   "message": "إعانة ولدي من ذوي الإعاقة توقفت فجأة بدون سبب.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.orphans",
+   "group": "hrsd",
+   "message": "أنا أسرة حاضنة ليتيم والإعانة الشهرية متأخرة من شهرين.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.elderly_center",
+   "group": "hrsd",
+   "message": "مركز كبار السن الأهلي يهمل أبوي وما يعطونه أدويته.",
+   "accept": [
+    "svc.hrsd.call_center_19911",
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "hrsd.domestic_violence",
+   "group": "hrsd",
+   "message": "أبي أشتكي على مركز الحماية الأسرية لأنهم ما تعاملوا مع بلاغي بجدية.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.civil_grievance",
+   "group": "hrsd",
+   "message": "أنا موظف حكومي وحرموني من الترقية مع إني أستحقها وأبي أتظلم.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.social_platform",
+   "group": "hrsd",
+   "message": "منصة التنمية الاجتماعية استبعدتني من الإعانة بدون سبب واضح.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.cooperative",
+   "group": "hrsd",
+   "message": "عضو مجلس إدارة الجمعية التعاونية يتصرف بأموالها بدون علمنا.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.daycare_injury",
+   "group": "hrsd",
+   "message": "ولدي انصاب في مركز ضيافة أطفال أهلي والإدارة ما بلّغتنا.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "hrsd.qiwa_transfer",
+   "group": "hrsd",
+   "message": "أبي أنقل خدماتي لصاحب عمل جديد والنظام رافض.",
+   "accept": [
+    "svc.hrsd.call_center_19911",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "hrsd.not.gosi",
+   "group": "hrsd",
+   "message": "التأمينات الاجتماعية ما حسبت لي سنوات خدمتي صح في المعاش.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION",
+    "svc.hrsd.call_center_19911"
    ]
   }
  ]

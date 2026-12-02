@@ -1,0 +1,337 @@
+{
+  "service_id": "svc.health.technical_access",
+  "form_title": "بلاغ / شكوى جديدة (937)",
+  "form_title_en": "New report / complaint (937) (بلاغ / شكوى جديدة)",
+  "mapped_at": "2026-12-02",
+  "source": "قُرئ من منصة 937 (937.moh.gov.sa) مع تسجيل دخول المالك، ومن بطاقة خدمة 937 وأسئلتها الشائعة في moh.gov.sa. اختيرت القوائم فقط لقراءة ما تفتحه، وما كُتب شي، وما أُرسل أي بلاغ.",
+  "source_en": "Read on the 937 platform (937.moh.gov.sa) with the owner signed in, and from the 937 service card and FAQ on moh.gov.sa. Lists were only picked to read what they open; nothing was typed and nothing was sent.",
+  "sources": [
+    {
+      "url": "https://www.moh.gov.sa/eservices/cards/pages/937-services.aspx",
+      "read_on": "2026-12-02",
+      "quote": "تمكّن جميع المستفيدين ... من تقديم اقتراح، أو رفع شكوى أو بلاغ ومتابعتها إلكترونيًّا"
+    },
+    {
+      "url": "https://www.moh.gov.sa/eServices/Documents/937-FAQs-AR.pdf",
+      "read_on": "2026-12-02",
+      "quote": "يمكن ذلك من خلال اختيار خانة (شخص آخر)"
+    },
+    {
+      "url": "https://937.moh.gov.sa/tickets/create",
+      "read_on": "2026-12-02",
+      "quote": "بلاغ / شكوى جديدة"
+    }
+  ],
+  "official_scope": "خدمة إلكترونية يقدمها مركز اتصال الصحة «937» تمكّن جميع المستفيدين من تقديم اقتراح، أو رفع شكوى أو بلاغ ومتابعتها إلكترونيًّا دون الحاجة إلى زيارة مقر الجهة (moh.gov.sa، بطاقة خدمة 937). نموذج البلاغ يشمل المنشآت الصحية الحكومية والخاصة: المستشفيات (ومنها المستشفيات الجامعية والعسكرية والأمنية المدرجة فيه)، والمراكز الصحية، والصيدليات، والمجمعات الطبية، والمختبرات، والمراكز التخصصية، وتطبيقات وزارة الصحة مثل صحتي وموعد.",
+  "official_scope_en": "An e-service of the Health Call Centre «937» that lets every beneficiary submit a suggestion or file a complaint or report and follow it online (moh.gov.sa, 937 service card). The report form covers public and private health facilities: hospitals (including the university, military and security hospitals listed in it), health centres, pharmacies, medical complexes, labs, specialised centres, and Ministry of Health apps such as Sehhaty and Mawid.",
+  "way": [
+    "سجّل دخولك في منصة 937 بنفاذ",
+    "«البلاغات والشكاوي»",
+    "«إضافة بلاغ جديد»"
+  ],
+  "way_en": [
+    "Sign in to the 937 platform with Nafath",
+    "«البلاغات والشكاوي» (Complaints and reports)",
+    "«إضافة بلاغ جديد» (Add a new report)"
+  ],
+  "note": "المنصة فيها كمان «الاقتراحات» و«استفسارات» كخدمات منفصلة. الرد خلال 72 ساعة عمل، والاعتراض على الإجراء يكون بالاتصال على 937.",
+  "note_en": "The platform also has «الاقتراحات» (Suggestions) and «استفسارات» (Inquiries) as separate services. Replies come within 72 working hours; objecting to the action is by calling 937.",
+  "types": {
+    "label": "مقدم الخدمة ← المنشأة ← نوع التذكرة",
+    "label_en": "Provider → facility → ticket type",
+    "help": "اختر نوع المنشأة ثم المنشأة نفسها، وبعدها نوع التذكرة اللي يطابق مشكلتك.",
+    "help_en": "Pick the provider type, then the facility itself, then the ticket type that matches your problem.",
+    "groups": [
+      {
+        "name": "أي منشأة صحية (مستشفى، مركز، صيدلية…)",
+        "name_en": "Any health facility (hospital, centre, pharmacy…)",
+        "items": [
+          "توثيق لقاحات حجاج الداخل المتواجدون خارج المملكة",
+          "متعلقات المالية بالمنشأة الصحية",
+          "ادارة القبول ودعم الوصول للخدمات الصحية مركز الاحالات - ديوان الوزارة",
+          "الأدوية والوصفات الطبية",
+          "المشاكل في الإجراءات العلاجية أو التجميلية",
+          "الملفات والتقارير الطبية للمريض",
+          "انتهاك في خصوصية المريض",
+          "إجراءات متعلقة بفحوصات الاشعة والتحاليل المخبرية",
+          "إستقبال عشوائي للمرضى",
+          "خلل او عطل في جهاز طبي",
+          "خلل في التواصل مع المنشأة الصحية",
+          "سوء في التعامل مع المريض",
+          "عدم تواجد الموظف خلال أوقات العمل الرسمي",
+          "عدم توفر التطعيمات",
+          "مخالفات الامن والسلامة ومرافق المنشأة",
+          "مخالفات في الاطعمة المدرسية",
+          "مخالفات نظامية صحية غير مرخصة",
+          "مشاكل الفواتير و الأسعار",
+          "مشاكل في تحديد أو تأجيل المواعيد",
+          "معاملات وزارة الصحة",
+          "نقص بالأدوات والمستلزمات الطبية"
+        ],
+        "items_en": [
+          "Vaccination records for domestic pilgrims abroad (توثيق لقاحات حجاج الداخل المتواجدون خارج المملكة)",
+          "Financial matters with the health facility (متعلقات المالية بالمنشأة الصحية)",
+          "Admissions and access to care (referral centre, ministry HQ) (ادارة القبول ودعم الوصول للخدمات الصحية مركز الاحالات - ديوان الوزارة)",
+          "Medicines and prescriptions (الأدوية والوصفات الطبية)",
+          "Problems with a treatment or cosmetic procedure (المشاكل في الإجراءات العلاجية أو التجميلية)",
+          "Patient medical files and reports (الملفات والتقارير الطبية للمريض)",
+          "Breach of patient privacy (انتهاك في خصوصية المريض)",
+          "X-ray and lab test procedures (إجراءات متعلقة بفحوصات الاشعة والتحاليل المخبرية)",
+          "Random (unorganised) patient reception (إستقبال عشوائي للمرضى)",
+          "Faulty medical device (خلل او عطل في جهاز طبي)",
+          "Cannot reach the health facility (خلل في التواصل مع المنشأة الصحية)",
+          "Poor treatment of the patient (سوء في التعامل مع المريض)",
+          "Staff absent during official hours (عدم تواجد الموظف خلال أوقات العمل الرسمي)",
+          "Vaccines not available (عدم توفر التطعيمات)",
+          "Safety, security and facility violations (مخالفات الامن والسلامة ومرافق المنشأة)",
+          "School food violations (مخالفات في الاطعمة المدرسية)",
+          "Unlicensed health practice (مخالفات نظامية صحية غير مرخصة)",
+          "Bills and prices (مشاكل الفواتير و الأسعار)",
+          "Booking or postponing appointments (مشاكل في تحديد أو تأجيل المواعيد)",
+          "Ministry of Health transactions (معاملات وزارة الصحة)",
+          "Shortage of medical tools and supplies (نقص بالأدوات والمستلزمات الطبية)"
+        ]
+      },
+      {
+        "name": "تطبيق صحتي",
+        "name_en": "Sehhaty app",
+        "items": [
+          "البيانات الشخصية",
+          "التابعين",
+          "التطعيمات",
+          "المواعيد الحضورية",
+          "الاستشارات الفورية",
+          "المواعيد الافتراضية",
+          "مواعيد مساند",
+          "مواعيد القطاع الخاص",
+          "الوصفات الطبية",
+          "تحديث رقم الجوال",
+          "الأجهزة الطبية",
+          "فحص الزواج",
+          "فحص الاستكشافي المدرسي",
+          "فحص الزواج الموسع",
+          "فحص الموظفين",
+          "فحص الامانات",
+          "فحص الإقامة",
+          "فحص رخصة القيادة",
+          "فحص السلاح",
+          "التبرع بالدم",
+          "تبرعات الدم السابقة",
+          "التوأم الرقمي",
+          "الاجازة المرضية",
+          "استعلام التامين",
+          "بطاقة التامين",
+          "بطاقة ذوي الإعاقة",
+          "بطاقة أولوية لكبار السن",
+          "السجل الصحي",
+          "طبيبي",
+          "صحة المرأة",
+          "الوقاية ومكافحة العدوى",
+          "المحتوى التثقيفي",
+          "الخطوات",
+          "الملف الصحي الموحد (نفيس) - صفحة \"ملفي\"",
+          "اسعفني"
+        ],
+        "items_en": [
+          "Personal details (البيانات الشخصية)",
+          "Dependants (التابعين)",
+          "Vaccinations (التطعيمات)",
+          "In-person appointments (المواعيد الحضورية)",
+          "Instant consultations (الاستشارات الفورية)",
+          "Virtual appointments (المواعيد الافتراضية)",
+          "Musanid appointments (مواعيد مساند)",
+          "Private-sector appointments (مواعيد القطاع الخاص)",
+          "Prescriptions (الوصفات الطبية)",
+          "Updating the mobile number (تحديث رقم الجوال)",
+          "Medical devices (الأجهزة الطبية)",
+          "Pre-marital test (فحص الزواج)",
+          "School screening test (فحص الاستكشافي المدرسي)",
+          "Extended pre-marital test (فحص الزواج الموسع)",
+          "Employee test (فحص الموظفين)",
+          "Municipal (amanat) test (فحص الامانات)",
+          "Residency test (فحص الإقامة)",
+          "Driving licence test (فحص رخصة القيادة)",
+          "Weapon licence test (فحص السلاح)",
+          "Blood donation (التبرع بالدم)",
+          "Past blood donations (تبرعات الدم السابقة)",
+          "Digital twin (التوأم الرقمي)",
+          "Sick leave (الاجازة المرضية)",
+          "Insurance inquiry (استعلام التامين)",
+          "Insurance card (بطاقة التامين)",
+          "Disability card (بطاقة ذوي الإعاقة)",
+          "Priority card for the elderly (بطاقة أولوية لكبار السن)",
+          "Health record (السجل الصحي)",
+          "Tabibi (طبيبي)",
+          "Women's health (صحة المرأة)",
+          "Infection prevention and control (الوقاية ومكافحة العدوى)",
+          "Health education content (المحتوى التثقيفي)",
+          "Steps (الخطوات)",
+          "Unified health file (NPHIES) – «My file» (الملف الصحي الموحد (نفيس) - صفحة \"ملفي\")",
+          "Is'afni (emergency) (اسعفني)"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "name": "المستفيد",
+      "name_en": "Beneficiary (المستفيد)",
+      "fields": [
+        {
+          "label": "هل انت المستفيد من الخدمة ؟",
+          "label_en": "Are you the beneficiary? (هل انت المستفيد من الخدمة ؟)",
+          "required": true,
+          "choices": [
+            "نعم",
+            "لا"
+          ],
+          "choices_en": [
+            "Yes (نعم)",
+            "No (لا)"
+          ],
+          "note": "لو «لا» يطلب بيانات الشخص المستفيد.",
+          "note_en": "If «No», it asks for the beneficiary's details."
+        }
+      ]
+    },
+    {
+      "name": "التفاصيل",
+      "name_en": "Details (التفاصيل)",
+      "fields": [
+        {
+          "label": "مقدم الخدمة",
+          "label_en": "Service provider (مقدم الخدمة)",
+          "required": true,
+          "choices": [
+            "التطبيقات / بوابات وزارة الصحة",
+            "صيدلية",
+            "مجلس/هيئة",
+            "مجمع طبي",
+            "مختبر طبي",
+            "مركز تخصصي",
+            "مركز خدمات طبية",
+            "مركز رعاية عاجلة",
+            "مركز صحي",
+            "مركز صحي مناوب",
+            "مستشفى"
+          ],
+          "choices_en": [
+            "Ministry apps / portals (التطبيقات / بوابات وزارة الصحة)",
+            "Pharmacy (صيدلية)",
+            "Council / authority (مجلس/هيئة)",
+            "Medical complex (مجمع طبي)",
+            "Medical lab (مختبر طبي)",
+            "Specialised centre (مركز تخصصي)",
+            "Medical services centre (مركز خدمات طبية)",
+            "Urgent care centre (مركز رعاية عاجلة)",
+            "Health centre (مركز صحي)",
+            "On-call health centre (مركز صحي مناوب)",
+            "Hospital (مستشفى)"
+          ]
+        },
+        {
+          "label": "القطاع",
+          "label_en": "Sector (القطاع)",
+          "required": true,
+          "choices": [
+            "قطاع عام",
+            "قطاع خاص"
+          ],
+          "choices_en": [
+            "Public (قطاع عام)",
+            "Private (قطاع خاص)"
+          ]
+        },
+        {
+          "label": "المدينة",
+          "label_en": "City (المدينة)",
+          "required": true,
+          "note": "قائمة فيها 497 مدينة.",
+          "note_en": "A list of 497 cities."
+        },
+        {
+          "label": "مشغل الخدمة",
+          "label_en": "Facility / operator (مشغل الخدمة)",
+          "required": true,
+          "note": "اسم المنشأة نفسها، والقائمة حسب النوع والقطاع والمدينة.",
+          "note_en": "The facility itself; the list depends on type, sector and city."
+        },
+        {
+          "label": "نوع التذكرة",
+          "label_en": "Ticket type (نوع التذكرة)",
+          "required": true,
+          "note": "يظهر بعد اختيار المنشأة (شوف الأنواع فوق).",
+          "note_en": "Appears after you pick the facility (see the types above)."
+        },
+        {
+          "label": "وصف المشكلة",
+          "label_en": "Problem description (وصف المشكلة)",
+          "required": true,
+          "note": "اكتب وش صار ومتى واسم المنشأة، بكلامك.",
+          "note_en": "Write what happened, when and the facility's name, in your own words."
+        }
+      ]
+    },
+    {
+      "name": "المرفقات",
+      "name_en": "Attachments (المرفقات)",
+      "fields": [
+        {
+          "label": "ارفاق ملفات",
+          "label_en": "Attach a file (ارفاق ملفات)",
+          "required": false,
+          "note": "ملف واحد، حتى 16 ميجا، مع «وصف الملف».",
+          "note_en": "One file, up to 16 MB, with «وصف الملف» (file description)."
+        }
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "when": "هل انت المستفيد = لا",
+      "when_en": "Are you the beneficiary = No (لا)",
+      "adds": [
+        "تاريخ ميلاد المستفيد",
+        "رقم الهوية / الإقامة",
+        "زر «تحقق»"
+      ],
+      "adds_en": [
+        "The beneficiary's date of birth",
+        "ID / residency number",
+        "A «تحقق» (Verify) button"
+      ]
+    },
+    {
+      "when": "مقدم الخدمة = التطبيقات / بوابات وزارة الصحة (قطاع عام)",
+      "when_en": "Provider = Ministry apps / portals (public)",
+      "adds": [
+        "المشغل: تطبيق صحتي، موعد للموظفين، التذاكر الرقمية، تطبيق أوتار"
+      ],
+      "adds_en": [
+        "Operator: Sehhaty app, Mawid for employees, Digital tickets, Awtar app"
+      ]
+    },
+    {
+      "when": "المشغل = تطبيق صحتي",
+      "when_en": "Operator = Sehhaty app (تطبيق صحتي)",
+      "adds": [
+        "نوع التذكرة من 35 نوعًا خاصة بخدمات صحتي"
+      ],
+      "adds_en": [
+        "Ticket type from 35 Sehhaty-specific types"
+      ]
+    },
+    {
+      "when": "أي منشأة صحية أخرى",
+      "when_en": "Any other health facility",
+      "adds": [
+        "نوع التذكرة من 21 نوعًا عامًا"
+      ],
+      "adds_en": [
+        "Ticket type from 21 general types"
+      ]
+    }
+  ],
+  "checked": "قُرئت كل أنواع مقدمي الخدمة بقطاعيها، والمنشآت لمدينة الرياض (أعداد وعينات)، وأنواع التذاكر لمنشأتين من كل نوع. الصفحة لا توضح الإلزامي، ولم يُجرَّب الإرسال.",
+  "checked_en": "All provider types in both sectors were read, facilities for Riyadh (counts and samples), and ticket types for two facilities of each kind. The page does not mark required fields, and sending was not tried."
+}

@@ -55,6 +55,8 @@ async function handoff(message, sender) {
       complaint: cleanText(payload.complaint, 6000),
       serviceName: cleanText(payload.serviceName, 200),
       serviceId: /^[A-Za-z0-9_.-]{1,100}$/.test(payload.serviceId || '') ? payload.serviceId : '',
+      formType: payload.formType && typeof payload.formType === 'object' && cleanText(payload.formType.group, 200) && cleanText(payload.formType.name, 300)
+        ? { group: cleanText(payload.formType.group, 200), name: cleanText(payload.formType.name, 300) } : null,
       authority: cleanText(payload.authority, 200),
       host: target.hostname,
       url: target.href,

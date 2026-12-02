@@ -1,0 +1,189 @@
+{
+ "_note": "Hidden set: never used while changing routing; only for the final check. Written in different words from routing_cases.json.",
+ "cases": [
+  {
+   "id": "h.media.snap_alcohol",
+   "group": "media",
+   "message": "واحد في السناب يصور نفسه يشرب كحول وينصح متابعينه فيه.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "h.media.radio_insult",
+   "group": "media",
+   "message": "مذيع في إذاعة رياضية شتم لاعبين على الهواء.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "h.media.unlicensed_ads_account",
+   "group": "media",
+   "message": "حساب إعلانات في الانستقرام يعلن لمطاعم بفلوس وهو ما عنده موثوق.",
+   "accept": [
+    "svc.media.report"
+   ]
+  },
+  {
+   "id": "h.media.fake_doctor_content",
+   "group": "media",
+   "message": "حساب في تيك توك يدّعي إنه طبيب وينشر معلومات طبية خاطئة وخطيرة.",
+   "accept": [
+    "svc.media.report",
+    "NEEDS_CLARIFICATION",
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "h.edu.principal",
+   "group": "education",
+   "message": "مدير مدرسة ولدي رفض يستقبلني ويسمع شكواي عن معلم الرياضيات.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "h.edu.grade_transfer",
+   "group": "education",
+   "message": "نقلت بنتي من مدرسة لمدرسة والملف ما انتقل في نظام نور والمدرسة الجديدة ما سجلتها.",
+   "accept": [
+    "svc.education.complaint",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "h.edu.kindergarten_fees",
+   "group": "education",
+   "message": "روضة أهلية رفعت الرسوم وما أعطتنا أي إشعار مسبق.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "h.edu.university_staff",
+   "group": "education",
+   "message": "موظف شؤون الطلاب في الجامعة يعاملنا بقلة احترام ويأخر معاملاتنا.",
+   "accept": [
+    "svc.education.complaint"
+   ]
+  },
+  {
+   "id": "h.edu.school_food",
+   "group": "education",
+   "message": "المقصف المدرسي يبيع أكل منتهي الصلاحية للطلاب.",
+   "accept": [
+    "svc.education.complaint",
+    "svc.health.technical_access",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "h.health.ambulance",
+   "group": "health",
+   "message": "الإسعاف تأخر ساعة ونص على أبوي وهو في حالة حرجة.",
+   "accept": [
+    "svc.health.technical_access",
+    "NEEDS_CLARIFICATION",
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "h.health.nurse",
+   "group": "health",
+   "message": "الممرضة في التنويم أهملت أمي ولا جات لها طول الليل.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "h.health.prescription_app",
+   "group": "health",
+   "message": "الوصفة الطبية ما تطلع في صحتي فما أقدر أصرف الدواء.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "h.health.pharmacy_price",
+   "group": "health",
+   "message": "صيدلية تبيع دواء الضغط بسعر أعلى من السعر المكتوب عليه.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "h.health.referral",
+   "group": "health",
+   "message": "طلب تحويلي لمستشفى تخصصي معلق من شهرين في مركز الإحالات.",
+   "accept": [
+    "svc.health.technical_access"
+   ]
+  },
+  {
+   "id": "h.invest.platform_login",
+   "group": "investment",
+   "message": "ما أقدر أسجل دخول في بوابة المستثمر، يطلع خطأ في الحساب.",
+   "accept": [
+    "svc.investment.service_contact"
+   ]
+  },
+  {
+   "id": "h.invest.bribe",
+   "group": "investment",
+   "message": "طلب مني موظف في الاستثمار هدية عشان يعتمد الرخصة.",
+   "accept": [
+    "svc.investment.integrity"
+   ]
+  },
+  {
+   "id": "h.hrsd.19911",
+   "group": "covered",
+   "message": "موظفة 19911 قفلت الخط في وجهي مرتين.",
+   "accept": [
+    "svc.hrsd.call_center_19911"
+   ]
+  },
+  {
+   "id": "h.out.municipality",
+   "group": "outside",
+   "message": "البلدية ما شالت الزبالة من حينا من أسبوع.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "h.out.electricity",
+   "group": "outside",
+   "message": "فاتورة الكهرباء جتني مرتفعة بشكل غير طبيعي.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "h.out.landlord",
+   "group": "outside",
+   "message": "المؤجر يبي يطلعني من الشقة قبل نهاية العقد.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  },
+  {
+   "id": "h.out.cyber",
+   "group": "outside",
+   "message": "أحد اخترق حسابي في تويتر ويرسل رسائل باسمي.",
+   "accept": [
+    "NOT_SUPPORTED",
+    "NEEDS_CLARIFICATION"
+   ]
+  },
+  {
+   "id": "h.out.car_dealer",
+   "group": "outside",
+   "message": "وكالة السيارات تأخرت في تسليم سيارتي ثلاث شهور.",
+   "accept": [
+    "NOT_SUPPORTED"
+   ]
+  }
+ ]
+}
