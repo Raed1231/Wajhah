@@ -86,7 +86,10 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
             {officialUrl && result.link_verification !== 'VERIFIED' && <p className="quiet-note">{t.unverified}</p>}
           </>}
           {status === 'NEEDS_CLARIFICATION' && <><p className="clarification-question sr-only" dir="auto">{result.question}</p><p className="muted small-copy">{t.replyHint}</p></>}
-          {status === 'NOT_SUPPORTED' && <><p className="unsupported-text">{t.unsupportedText}</p>{result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}</>}
+          {status === 'NOT_SUPPORTED' && <><p className="unsupported-text">{t.unsupportedText}</p>
+            {result.referral && <div className="referral"><h3>{t.referralTitle}</h3><p dir="auto"><strong>{result.referral.authority}</strong>: {result.referral.channel}</p>
+              <p className="muted small-copy">{t.referralNote} <a href={result.referral.url} target="_blank" rel="noreferrer">{t.referralSource}</a></p></div>}
+            {result.reason && <div className="reason"><h3>{t.reason}</h3><p dir="auto">{result.reason}</p></div>}</>}
           {status !== 'NEEDS_CLARIFICATION' && <button className="text-button start-again" type="button" onClick={onReset} disabled={resetDisabled}><Icon name="reset" size={16} />{t.newComplaint}</button>}
         </div>}
     </div><p className="result-disclaimer">{t.resultNotice}</p>

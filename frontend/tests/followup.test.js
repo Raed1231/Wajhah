@@ -208,3 +208,11 @@ test('a match keeps the form type to pick, and drops a malformed or unmatched on
   assert.equal(normalizeResult({ ...matched, complaint_type: 'التعصب الرياضي', conversation }).complaint_type, null)
   assert.equal(normalizeResult({ ...unsupported, complaint_type: type, conversation }).complaint_type, null)
 })
+
+test('an out-of-scope answer keeps an official referral and drops anything else', () => {
+  const referral = { authority: 'وزارة التجارة', channel: 'تطبيق «بلاغ تجاري» أو 1900', url: 'https://mc.gov.sa/ar/x' }
+  assert.deepEqual(normalizeResult({ ...unsupported, referral, conversation }).referral, referral)
+  assert.equal(normalizeResult({ ...unsupported, referral: { ...referral, url: 'https://evil.example/x' }, conversation }).referral, null)
+  assert.equal(normalizeResult({ ...unsupported, referral: { authority: 'x' }, conversation }).referral, null)
+  assert.equal(normalizeResult({ ...matched, referral, conversation }).referral, null)
+})

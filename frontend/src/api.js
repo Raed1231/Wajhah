@@ -91,9 +91,15 @@ export function normalizeResult(payload, attachment = false) {
   const type = routing.complaint_type
   const formType = routing.status === 'MATCHED' && type && typeof type.group === 'string' && typeof type.name === 'string' && type.group.trim() && type.name.trim()
     ? { group: type.group.trim().slice(0, 80), name: type.name.trim().slice(0, 160) } : null
+  // An uncovered government body Wajhah's list names for this complaint, with its official channel (https, .sa only).
+  const ref = routing.referral
+  const referral = routing.status === 'NOT_SUPPORTED' && ref && ['authority', 'channel', 'url'].every((key) => typeof ref[key] === 'string' && ref[key].trim())
+    && /^https:\/\/[a-z0-9.-]+\.(gov\.sa|sa)(\/|$)/i.test(ref.url)
+    ? { authority: ref.authority.trim().slice(0, 120), channel: ref.channel.trim().slice(0, 240), url: ref.url.trim().slice(0, 500) } : null
   return {
     ...routing,
     complaint_type: formType,
+    referral,
     history: routing.status === 'NEEDS_CLARIFICATION' ? routing.history : [],
     attachmentAnalysis: attachment ? payload.attachment_analysis ?? null : null,
     conversation: normalizeConversation(payload?.conversation),

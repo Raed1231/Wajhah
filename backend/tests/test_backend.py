@@ -68,7 +68,7 @@ def model_response(value):
 def without_form_type(value):
     """The decision as the older fixtures wrote it: complaint_type_id (added with the official form types) left out when empty."""
     if isinstance(value, dict):
-        return {key: without_form_type(item) for key, item in value.items() if not (key == 'complaint_type_id' and item is None)}
+        return {key: without_form_type(item) for key, item in value.items() if not (key in ('complaint_type_id', 'referral_id') and item is None)}
     return value
 
 class ScriptedModels:

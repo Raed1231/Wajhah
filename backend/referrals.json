@@ -1,0 +1,136 @@
+{
+ "_note": "Government bodies Wajhah does not guide through yet, each with its official complaint channel and a quote from its own site. Routing may name one when a complaint is outside every covered service; it never invents another. Read on 2 Dec 2026.",
+ "referrals": [
+  {
+   "id": "ref.commerce",
+   "authority_ar": "وزارة التجارة",
+   "authority_en": "Ministry of Commerce",
+   "channel_ar": "تطبيق «بلاغ تجاري» أو الرقم الموحد 1900",
+   "channel_en": "The «Balagh Tijari» app or 1900",
+   "url": "https://mc.gov.sa/ar/mediacenter/News/Pages/09-05-23-01.aspx",
+   "read_on": "2026-12-02",
+   "quote": "تقديم البلاغات التجارية يتم عبر تطبيق \"بلاغ تجاري\" أو الرقم الموحد 1900"
+  },
+  {
+   "id": "ref.sama",
+   "authority_ar": "البنك المركزي السعودي (حماية العملاء)",
+   "authority_en": "Saudi Central Bank (consumer protection)",
+   "channel_ar": "صفحة الشكاوى في موقع البنك المركزي، بعد التواصل مع البنك أو الشركة أولًا",
+   "channel_en": "The complaints page on the Central Bank's site, after contacting the bank or company first",
+   "url": "https://rulebook.sama.gov.sa/en/samacares-announcement-0",
+   "read_on": "2026-12-02",
+   "quote": "the role of SAMA in promoting the concept of consumer protection of financial entities subject to its supervision",
+   "note": "«ساما تهتم» استُبدل بنظام إدارة الشكاوى (تعميم 1185، 1/7/2025). رابط الشكاوى في تذييل دليل أنظمة ساما: https://www.sama.gov.sa/en-US/PortalServices/Pages/contactus.aspx?displaycomplaints=true"
+  },
+  {
+   "id": "ref.cst",
+   "authority_ar": "هيئة الاتصالات والفضاء والتقنية",
+   "authority_en": "Communications, Space and Technology Commission",
+   "channel_ar": "خدمة «تصعيد شكاوى الاتصالات» بعد شكوى مقدم الخدمة (إذا أُغلقت بلا معالجة أو مضت 5 أيام)، الرقم 19966",
+   "channel_en": "«Telecom Complaints Escalation» after complaining to the provider (closed unresolved or 5 days passed), 19966",
+   "url": "https://www.cst.gov.sa/en/services/Telecom-Complaints-Escalation",
+   "read_on": "2026-12-02",
+   "quote": "The service allows the beneficiary to escalate the complaint to CST if the complaint is closed by the service provider without treatment or if 5 days have passed and it has not been resolved"
+  },
+  {
+   "id": "ref.sfda",
+   "authority_ar": "الهيئة العامة للغذاء والدواء",
+   "authority_en": "Saudi Food and Drug Authority",
+   "channel_ar": "مركز الاتصال الموحد 19999",
+   "channel_en": "Unified call centre 19999",
+   "url": "https://www.sfda.gov.sa/en/node/5440",
+   "read_on": "2026-12-02",
+   "quote": "استقبل مركز الاتصال الموّحد (19999) في الهيئة العامة للغذاء والدواء 40 ألف بلاغ واستفسار حول الخدمات التي تقدمها الهيئة في قطاعاتها (الغذاء، الدواء، والأجهزة والمنتجات الطبية)"
+  },
+  {
+   "id": "ref.nazaha",
+   "authority_ar": "هيئة الرقابة ومكافحة الفساد (نزاهة)",
+   "authority_en": "Oversight and Anti-Corruption Authority (Nazaha)",
+   "channel_ar": "خدمة «تقديم بلاغ جديد» في nazaha.gov.sa أو الرقم 980",
+   "channel_en": "«New report» on nazaha.gov.sa or 980",
+   "url": "https://www.nazaha.gov.sa/Services/ServiceDetails/apply-report-details",
+   "read_on": "2026-12-02",
+   "quote": "خدمة تتيح للمستفيد تقديم بلاغ إلى هيئة الرقابة ومكافحة الفساد عن تصرفات منطوية على جرائم فساد أو مخالفات إدارية"
+  },
+  {
+   "id": "ref.chi",
+   "authority_ar": "مجلس الضمان الصحي",
+   "authority_en": "Council of Health Insurance",
+   "channel_ar": "خدمة «تقديم شكوى ضد شركة التأمين» في chi.gov.sa (ومنها شكوى ضد صاحب عمل لم يؤمّن)",
+   "channel_en": "«Complaint against an insurance company» on chi.gov.sa (also against an employer who did not insure)",
+   "url": "https://www.chi.gov.sa/ServicesDirectory/Pages/ComplaintAgaistICFInsured.aspx",
+   "read_on": "2026-12-02",
+   "quote": "يستطيع المؤمن له أو أي طرف من أطراف العلاقة التأمينية تقديم شكوى ضد شركة التأمين بشكل إلكتروني"
+  },
+  {
+   "id": "ref.balady",
+   "authority_ar": "وزارة البلديات والإسكان (منصة بلدي)",
+   "authority_en": "Ministry of Municipalities and Housing (Balady)",
+   "channel_ar": "خدمة «تقديم بلاغ» في تطبيق بلدي، أو 940",
+   "channel_en": "«Submit a report» in the Balady app, or 940",
+   "url": "https://balady.gov.sa/ar/services/%D8%A8%D9%84%D8%A7%D8%BA-%D9%84%D8%AA%D8%AD%D8%B3%D9%8A%D9%86-%D8%A7%D9%84%D9%85%D8%B4%D9%87%D8%AF-%D8%A7%D9%84%D8%AD%D8%B6%D8%B1%D9%8A",
+   "read_on": "2026-12-02",
+   "quote": "تتيح للعميل تسجيل ملاحظة (بلاغ) بهدف معالجتها من قبل جهة الاختصاص في القطاع البلدي، وذلك وفقًا لتصنيفات محددة، بما يسهم في تحسين المشهد الحضري"
+  },
+  {
+   "id": "ref.tga",
+   "authority_ar": "الهيئة العامة للنقل",
+   "authority_en": "Transport General Authority",
+   "channel_ar": "خدمة «البلاغات والشكاوى» في tga.gov.sa (البري والبحري والسككي)",
+   "channel_en": "«Reports and complaints» on tga.gov.sa (land, sea and rail)",
+   "url": "https://tga.gov.sa/ar/activities-services/services/service/reports-and-complaints",
+   "read_on": "2026-12-02",
+   "quote": "إفادة شفهية أو خطية يبين فيها المشتكي بعدم رضاه عن إحدى الخدمات التي تنظمها أو توفرها الهيئة العامة للنقل"
+  },
+  {
+   "id": "ref.cma",
+   "authority_ar": "هيئة السوق المالية",
+   "authority_en": "Capital Market Authority",
+   "channel_ar": "خدمة «تقديم شكوى» في بوابة حماية المستثمر cma.gov.sa",
+   "channel_en": "«File a complaint» on the investor protection portal, cma.gov.sa",
+   "url": "https://cma.gov.sa/InvestorProtection/Pages/HowtoFileaComplaint.aspx",
+   "read_on": "2026-12-02",
+   "quote": "تتيح الخدمة تقديم الشكاوى المتعلقة بالسوق المالية، ودراستها والعمل على تسويتها"
+  },
+  {
+   "id": "ref.gosi",
+   "authority_ar": "المؤسسة العامة للتأمينات الاجتماعية",
+   "authority_en": "General Organization for Social Insurance (GOSI)",
+   "channel_ar": "«اتصل بنا» ← «شكوى» في gosi.gov.sa",
+   "channel_en": "«Contact us» → «Complaint» on gosi.gov.sa",
+   "url": "https://www.gosi.gov.sa/ar/ContactUs",
+   "read_on": "2026-12-02",
+   "quote": "شكوى نعمل لمساعدتك فورًا في حال عدم رضاك عن الخدمة أو تأخر معالجتها"
+  },
+  {
+   "id": "ref.security",
+   "authority_ar": "الأمن العام (وزارة الداخلية)",
+   "authority_en": "Public Security (Ministry of Interior)",
+   "channel_ar": "تطبيق «كلنا أمن»، والطوارئ 911 أو 999 للحالات العاجلة",
+   "channel_en": "The «Kollona Amn» app; 911 or 999 for emergencies",
+   "url": "https://my.gov.sa/ar/faqs",
+   "read_on": "2026-12-02",
+   "quote": "كيف يمكن تقديم البلاغات الأمنية (كلنا أمن)؟ يمكن ذلك من خلال تطبيق كلنا أمن على الهاتف المحمول."
+  },
+  {
+   "id": "ref.traffic_objection",
+   "authority_ar": "الإدارة العامة للمرور (وزارة الداخلية)",
+   "authority_en": "General Department of Traffic (Ministry of Interior)",
+   "channel_ar": "خدمة «الاعتراض على المخالفات المرورية» (أبشر)",
+   "channel_en": "«Objection to traffic violations» (Absher)",
+   "url": "https://my.gov.sa/ar/services/266205",
+   "read_on": "2026-12-02",
+   "quote": "تمكن هذه الخدمة الإلكترونية من الاعتراض على المخالفات المرورية الصادرة من الإدارة العامة للمرور"
+  },
+  {
+   "id": "ref.dga",
+   "authority_ar": "هيئة الحكومة الرقمية (بلاغ رقمي)",
+   "authority_en": "Digital Government Authority (digital report)",
+   "channel_ar": "«بلاغ رقمي» في المنصة الوطنية my.gov.sa",
+   "channel_en": "«Digital report» on the national platform my.gov.sa",
+   "url": "https://my.gov.sa/ar/digital-complaint",
+   "read_on": "2026-12-02",
+   "quote": "خدمة تتيح للمستفيد تقديم شكوى على استجابة الجهات الحكومية للخدمات الرقمية والاعطال التقنية ضمن اشتراطات محددة"
+  }
+ ]
+}

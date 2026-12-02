@@ -171,6 +171,10 @@
    "message": "أكلت في مطعم وطلع الأكل فاسد وتسممت.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.balady",
+    "ref.sfda"
    ]
   },
   {
@@ -179,6 +183,9 @@
    "message": "جتني مخالفة ساهر وأنا ما كنت في المدينة ذاك اليوم.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.traffic_objection"
    ]
   },
   {
@@ -187,6 +194,9 @@
    "message": "شركة الاتصالات تخصم من رصيدي اشتراكات ما طلبتها.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.cst"
    ]
   },
   {
@@ -195,6 +205,9 @@
    "message": "البنك خصم مبلغ من حسابي بدون علمي ورفضوا يرجعونه.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.sama"
    ]
   },
   {
@@ -204,6 +217,9 @@
    "accept": [
     "NOT_SUPPORTED",
     "NEEDS_CLARIFICATION"
+   ],
+   "referral": [
+    "ref.security"
    ]
   },
   {
@@ -212,6 +228,9 @@
    "message": "طلبت من متجر إلكتروني وما وصلني الطلب ولا رجعوا فلوسي.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.commerce"
    ]
   },
   {
@@ -220,6 +239,9 @@
    "message": "محل ملابس كاتب على الواجهة خصم 50% وطلعت الأسعار نفسها قبل الخصم.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.commerce"
    ]
   },
   {
@@ -228,6 +250,11 @@
    "message": "جاري مشغل أغاني بصوت عالي كل ليلة لين الفجر.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    null,
+    "ref.security",
+    "ref.balady"
    ]
   },
   {
@@ -333,6 +360,10 @@
    "message": "مطبعة أخذت فلوسي عشان تطبع كتابي وما سلمتني شي.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.commerce",
+    null
    ]
   },
   {
@@ -615,6 +646,9 @@
    "accept": [
     "NOT_SUPPORTED",
     "NEEDS_CLARIFICATION"
+   ],
+   "referral": [
+    "ref.chi"
    ]
   },
   {
@@ -680,6 +714,9 @@
    "message": "خسرت فلوسي في الأسهم وأبي أشتكي على شركة الوساطة.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.cma"
    ]
   },
   {
@@ -854,6 +891,9 @@
     "NOT_SUPPORTED",
     "NEEDS_CLARIFICATION",
     "svc.hrsd.call_center_19911"
+   ],
+   "referral": [
+    "ref.gosi"
    ]
   }
  ]

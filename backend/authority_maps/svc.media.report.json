@@ -367,6 +367,11 @@
       "url": "https://e.gmedia.gov.sa",
       "read_on": "2026-12-01",
       "quote": "بلاغ إعلامي"
+    },
+    {
+      "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/532f29b6-5422-4f5b-9df3-b08000b06864/1",
+      "read_on": "2026-12-02",
+      "quote": "تنظيم المحتوى الرقمي بكافة أشكاله وصوره، والتنسيق مع هيئة الاتصالات والفضاء والتقنية فيما يخصها"
     }
   ],
   "not_here": [
@@ -376,5 +381,16 @@
   "not_here_en": [
     "Objecting to a fine from the authority, and inquiries, are other services, not the report form.",
     "A shop's own offer or price notice is not a media report unless it is content or an advert published in a media outlet or account."
-  ]
+  ],
+  "legal_basis": {
+    "title": "تنظيم الهيئة العامة لتنظيم الإعلام",
+    "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/532f29b6-5422-4f5b-9df3-b08000b06864/1",
+    "read_on": "2026-12-02",
+    "quotes": [
+      "تهدف الهيئة إلى تنظيم قطاع الإعلام في المملكة وأنشطته المختلفة، ونشاط البث الإعلامي، ومراقبة أدائه وتطويره وتشجيع الاستثمار فيه، ووضع ضوابط للمحتوى الإعلامي، وتنظيم وضع العاملين في مجال الإعلام",
+      "تنظيم المحتوى الرقمي بكافة أشكاله وصوره، والتنسيق مع هيئة الاتصالات والفضاء والتقنية فيما يخصها",
+      "تنظيم نشاط الإعلانات، ومراقبته، والتأكد من التقيد بالأنظمة المعمول بها، وضوابط المحتوى الإعلاني الصادرة من الهيئة",
+      "تلقي الشكاوى المتعلقة باختصاص الهيئة والتحقيق فيها وفقاً لما تقضي به الأنظمة"
+    ]
+  }
 }

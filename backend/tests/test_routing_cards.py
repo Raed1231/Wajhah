@@ -42,7 +42,8 @@ class WhatTheModelSees(unittest.TestCase):
         # Their narrower wording made the model refuse complaints the authority's own form takes (2 Dec 2026).
         for marker in ('routing_readiness', 'limitations', 'coverage_status', 'لا يثبت الملف'):
             self.assertNotIn(marker, main.SYSTEM_INSTRUCTION)
-        self.assertLess(len(main.SYSTEM_INSTRUCTION), 40000)
+        # Cards + other bodies; the old prompt was about 61,000 characters.
+        self.assertLess(len(main.SYSTEM_INSTRUCTION), 45000)
 
     def test_cards_carry_the_authoritys_words_and_boundaries(self):
         cards = {card['service_id']: card for card in kb.ROUTING_CARDS}
@@ -51,6 +52,8 @@ class WhatTheModelSees(unittest.TestCase):
         self.assertIn('النزاهة', cards['svc.investment.integrity']['official_scope'])
         self.assertIn('Invest Saudi', ' '.join(cards['svc.investment.integrity']['not_here']))
         self.assertIn('صحتي', cards['svc.health.technical_access']['official_scope'])
+        # The media authority's own law: digital content and advertising are its remit.
+        self.assertTrue(any('المحتوى الرقمي' in quote for quote in cards['svc.media.report']['legal_mandate']))
         types = {item['name'] for group in cards['svc.health.technical_access']['form_types'] for item in group['types']}
         self.assertIn('سوء في التعامل مع المريض', types)
         self.assertTrue(all(re.match(r'^otype\.svc\.', item['id']) for card in cards.values()

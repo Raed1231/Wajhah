@@ -49,6 +49,10 @@ def build(services, authorities, scenarios, official):
         }
         if data.get('not_here'):
             card['not_here'] = data['not_here']
+        legal = data.get('legal_basis') or {}
+        if legal.get('quotes'):
+            # The authority's mandate in its own law (laws.boe.gov.sa), quoted.
+            card['legal_mandate'] = [quote[:240] for quote in legal['quotes'][:4]]
         if sum(len(items) for items in groups.values()) > CARD_TYPE_LIMIT:
             # Too many to show in every request (HRSD: 477): the card names the form's areas, and the type is picked
             # in a second, small step within this service only (type_picker.py).

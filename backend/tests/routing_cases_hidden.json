@@ -150,6 +150,9 @@
    "message": "البلدية ما شالت الزبالة من حينا من أسبوع.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.balady"
    ]
   },
   {
@@ -158,6 +161,9 @@
    "message": "فاتورة الكهرباء جتني مرتفعة بشكل غير طبيعي.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    null
    ]
   },
   {
@@ -166,6 +172,9 @@
    "message": "المؤجر يبي يطلعني من الشقة قبل نهاية العقد.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    null
    ]
   },
   {
@@ -175,6 +184,9 @@
    "accept": [
     "NOT_SUPPORTED",
     "NEEDS_CLARIFICATION"
+   ],
+   "referral": [
+    "ref.security"
    ]
   },
   {
@@ -183,6 +195,9 @@
    "message": "وكالة السيارات تأخرت في تسليم سيارتي ثلاث شهور.",
    "accept": [
     "NOT_SUPPORTED"
+   ],
+   "referral": [
+    "ref.commerce"
    ]
   }
  ]

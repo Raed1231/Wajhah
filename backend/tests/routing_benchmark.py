@@ -6,6 +6,7 @@ and scores each answer against what is right. Real model calls; nothing personal
 import argparse
 from collections import Counter, defaultdict
 import json
+import sys
 from pathlib import Path
 import time
 from urllib.parse import urlsplit
@@ -13,6 +14,8 @@ from urllib.parse import urlsplit
 import httpx
 
 CASES = Path(__file__).with_name('routing_cases.json')
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from referrals import REFERRALS  # noqa: E402
 
 
 def outcome(result):
@@ -45,6 +48,7 @@ def main():
         for sample in range(1, args.samples + 1):
             for case in cases:
                 started = time.perf_counter()
+                payload = {}
                 try:
                     for wait in (0, 30, 60):  # the provider's per-minute limit is not a routing answer: wait and ask again
                         time.sleep(wait or args.pause)
@@ -56,7 +60,10 @@ def main():
                     reason = payload.get('reason') or payload.get('question') or ''
                 except (httpx.HTTPError, ValueError) as error:
                     got, reason = type(error).__name__, ''
-                row = {'id': case['id'], 'group': case['group'], 'sample': sample, 'got': got, 'ok': got in case['accept'],
+                referral = (payload.get('referral') or {}).get('authority') if isinstance(payload, dict) else None
+                ref_id = next((key for key, item in REFERRALS.items() if item['authority_ar'] == referral), None)
+                row = {'id': case['id'], 'group': case['group'], 'sample': sample, 'got': got, 'referral': ref_id,
+                       'ref_ok': (ref_id in case['referral']) if 'referral' in case else None, 'ok': got in case['accept'],
                        'best': got == case['accept'][0], 'seconds': round(time.perf_counter() - started, 2), 'reason': reason[:300]}
                 rows.append(row)
                 print(('✔' if row['ok'] else '✘'), case['id'], '→', got, '' if row['ok'] else f"(want {case['accept']}) {reason[:140]}", flush=True)
@@ -69,6 +76,9 @@ def main():
     print(f'\n== {args.label} ==')
     for group, count in sorted(by_group.items()):
         print(f"{group:8} right {count['ok']}/{count['n']}  best {count['best']}/{count['n']}")
+    referred = [row for row in rows if row['ref_ok'] is not None]
+    if referred:
+        print(f"referral right {sum(row['ref_ok'] for row in referred)}/{len(referred)}")
     total = sum(row['ok'] for row in rows)
     print(f'all      right {total}/{len(rows)}  → {output}')
 

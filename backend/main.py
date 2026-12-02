@@ -26,6 +26,7 @@ from google.genai import types
 from kb_routing import KNOWN_EVIDENCE_IDS, OFFICIAL_TYPES, ROUTING_CARDS, RouteValidationError, evidence_ids_for, validate_service
 from observability import current_request, logger, measure, request_id
 from service_errors import ServiceError
+import referrals
 import type_picker
 import production
 
@@ -39,7 +40,8 @@ INSTRUCTIONS = '''أنت مساعد توجيه الشكاوى في وجهة. ت�
 
 كل بطاقة تصف خدمة شكاوى لجهة حكومية كما تصفها الجهة نفسها في موقعها الرسمي:
 official_scope نطاق الخدمة بكلام الجهة، وform_types أنواع البلاغ في نموذجها الرسمي (مع وصف الجهة لبعضها)،
-وform_areas أقسام النموذج حين تكثر أنواعه (اختيار النوع فيها يتم لاحقًا)، وnot_here ما تقول الجهة إنه ليس هنا.
+وform_areas أقسام النموذج حين تكثر أنواعه (اختيار النوع فيها يتم لاحقًا)، وnot_here ما تقول الجهة إنه ليس هنا،
+وlegal_mandate نصوص من نظام الجهة نفسه عن اختصاصها.
 
 القرار:
 - MATCHED: موضوع الشكوى نفسه داخل official_scope لبطاقة، أو هو ما يصفه نوع من form_types أو قسم من form_areas فيها، ولا ينطبق عليه
@@ -56,10 +58,13 @@ official_scope نطاق الخدمة بكلام الجهة، وform_types أنو
 - في الاستثمار: بلاغات النزاهة والفساد والرشوة على موظفي الوزارة لبطاقة النزاهة، والشكاوى الخدمية للمستثمرين
   (تأخير، جودة خدمة، مشاكل المنصة، عوائق تنظيمية) لبطاقة Invest Saudi.
 - المطاعم والمرور والبنوك والاتصالات والمتاجر خارج هذه البطاقات ما لم يذكر نطاق بطاقة غير ذلك.
+- مع NOT_SUPPORTED: إذا كان ما تقول جهة في other_bodies إنها تستقبله (takes) يشمل موضوع الشكوى بوضوح، ضع معرّفها في
+  referral_id؛ وإلا اتركه null. لا تضع referral_id مع MATCHED أو NEEDS_CLARIFICATION، ولا تذكر جهة ليست في القائمة.
 - service_id يكون null لغير MATCHED. لا تولّد روابط؛ يحلّها الخادم. الأسئلة التوضيحية إرشادات، لا شروط رسمية.
 أجب بالعربية.
 '''
-SYSTEM_INSTRUCTION = INSTRUCTIONS + '\nبطاقات الخدمات:\n' + json.dumps(ROUTING_CARDS, ensure_ascii=False, separators=(',', ':'))
+SYSTEM_INSTRUCTION = (INSTRUCTIONS + '\nبطاقات الخدمات:\n' + json.dumps(ROUTING_CARDS, ensure_ascii=False, separators=(',', ':'))
+                      + '\nother_bodies (جهات لا تغطيها وجهة، للإحالة فقط):\n' + json.dumps(referrals.for_prompt(), ensure_ascii=False, separators=(',', ':')))
 # Default to extraction then routing until the combined flow passes live checks.
 USE_COMBINED_ATTACHMENTS = os.getenv('WAJHAH_COMBINED_ATTACHMENTS', 'false').lower() == 'true'
 
@@ -191,7 +196,12 @@ def render_routing(decision: RoutingDecision, conversation):
         if decision.status == 'NEEDS_CLARIFICATION':
             return {'status': decision.status, 'question': decision.question.strip(),
                     'history': bounded_history([*conversation, {'role': 'assistant', 'text': decision.question.strip()}])}
-        return {'status': 'NOT_SUPPORTED', 'reason': decision.reason}
+        result = {'status': 'NOT_SUPPORTED', 'reason': decision.reason}
+        referral = referrals.public(decision.referral_id)
+        if referral:
+            # A body outside Wajhah's coverage, from referrals.json only: its own channel, never a model-made link.
+            result['referral'] = referral
+        return result
 
 
 @app.post('/route')

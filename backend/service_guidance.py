@@ -378,7 +378,7 @@ def form_guide(service_id: str, language: str = 'ar') -> dict | None:
     data = {**data, 'types': {**data['types'], 'groups': [{key: item for key, item in group.items() if key != 'details'}
                                                          for group in data['types'].get('groups', [])]}} if isinstance(data.get('types'), dict) else data
     # Sources and boundaries are for routing and audits (official_types.py, kb_routing.py), not page text.
-    data = {key: item for key, item in data.items() if key not in ('sources',)}
+    data = {key: item for key, item in data.items() if key not in ('sources', 'legal_basis')}
     if language == 'en':
         return _english(data)
     return _arabic(data)
