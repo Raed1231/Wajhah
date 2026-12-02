@@ -1,7 +1,7 @@
 # Wajhah — state of the project (hand-off, 27 Nov 2026)
 
 Written at the end of a long working session so the next session (Claude Code or anyone) can continue
-without the chat history. Rules are in `/CLAUDE.md`.
+without the chat history.
 
 ## What exists and works
 
@@ -274,7 +274,7 @@ Fields now come in page order. This site has no required markers at all, so noth
    the AI is called. Counts live in memory per process: on Vercel each instance counts alone, so production
    needs a shared store (Redis/Upstash) and WAJHAH_TRUST_PROXY=1. Proven on the dev server: 20 × 422, then 429.
    Production settings are in (28 Nov): `backend/production.py` stops the server with WAJHAH_ENV=production while
-   any setting is unsafe (list in CLAUDE.md). Not switched on for the current wajhah-app.vercel.app deployment:
+   any setting is unsafe (the list is in `backend/production.py`). Not switched on for the current wajhah-app.vercel.app deployment:
    set WAJHAH_ENV=production there only together with the settings it asks for. Found on the way: the
    conversation signing key was random per process (on Vercel follow-ups would fail between instances; now
    WAJHAH_SESSION_KEY), and without SMTP the verification code is written to the log (now blocked in production).

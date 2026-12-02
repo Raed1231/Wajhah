@@ -40,3 +40,9 @@ backend/data/
 
 # extension store builds (extension/dev/build_release.py)
 build/
+
+# The owner's own instructions for Claude Code; kept on his machine, not shared
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+Claude outputs/
