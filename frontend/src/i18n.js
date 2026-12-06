@@ -202,7 +202,7 @@ export const translations = {
     confirmDeleteRecord: 'تأكيد الحذف', recordDeleted: 'حُذفت الشكوى المحفوظة.', backToList: 'العودة إلى القائمة',
     recordNotFound: 'لم نجد هذه الشكوى المحفوظة.', tooManyRecords: 'وصلت إلى الحد الأعلى من الشكاوى المحفوظة (200). احذف ما لا تحتاجه.',
     dateInvalid: 'اختر تاريخًا صحيحًا لا يتجاوز اليوم.', referenceInvalid: 'الرقم المرجعي حتى 100 حرف: حروف وأرقام و - / # . : فقط.',
-    savedOn: 'حُفظت في', lastUpdate: 'آخر تحديث', notEntered: 'لم يُدخل', openRecord: 'افتح',
+    savedOn: 'حُفظت في', lastUpdate: 'آخر تحديث', notEntered: 'لم يُدخل', noDraftCreated: 'لم يُنشأ نص رسمي', openRecord: 'افتح',
     skip: 'انتقل إلى نموذج الشكوى', characters: 'حرف',
   },
   en: {
@@ -408,7 +408,7 @@ export const translations = {
     confirmDeleteRecord: 'Confirm deletion', recordDeleted: 'The saved complaint was deleted.', backToList: 'Back to the list',
     recordNotFound: 'This saved complaint was not found.', tooManyRecords: 'You reached the limit of saved complaints (200). Delete the ones you no longer need.',
     dateInvalid: 'Choose a valid date, no later than today.', referenceInvalid: 'Up to 100 characters: letters, numbers and - / # . : only.',
-    savedOn: 'Saved on', lastUpdate: 'Last update', notEntered: 'Not entered', openRecord: 'Open',
+    savedOn: 'Saved on', lastUpdate: 'Last update', notEntered: 'Not entered', noDraftCreated: 'No formal text was created', openRecord: 'Open',
     skip: 'Skip to the complaint form', characters: 'characters',
   },
 }

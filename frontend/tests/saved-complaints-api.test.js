@@ -91,6 +91,6 @@ test('FR-44 only an https tracking link is shown, in the page language', () => {
 test('every new message and status has Arabic and English text', () => {
   const keys = ['forgotPassword', 'resetTitle', 'resetCodeSent', 'passwordResetDone', 'changePasswordTitle', 'passwordChanged', 'passwordSame',
     'savedTitle', 'savedEmpty', 'saveRequest', 'savePreviewTitle', 'saveNote', 'savedDone', 'updateStatusTitle', 'trackingTitle', 'trackingNote',
-    'deleteRecordWarning', 'recordNotFound', 'tooManyRecords', 'dateInvalid', 'referenceInvalid', ...COMPLAINT_STATUSES.map((status) => `status_${status}`)]
+    'deleteRecordWarning', 'noDraftCreated', 'recordNotFound', 'tooManyRecords', 'dateInvalid', 'referenceInvalid', ...COMPLAINT_STATUSES.map((status) => `status_${status}`)]
   for (const language of ['ar', 'en']) for (const key of keys) assert.ok(translations[language][key], `${language}.${key}`)
 })

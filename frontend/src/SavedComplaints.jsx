@@ -163,7 +163,7 @@ function RecordDetail({ id, session, language, t, onSignedOut }) {
     </div>
     <dl className="record-fields">
       <div><dt>{t.saveDescription}</dt><dd><p className="saved-text" dir="auto">{record.description}</p></dd></div>
-      <div><dt>{t.saveDraft}</dt><dd>{record.draft ? <p className="saved-text" dir="auto">{record.draft}</p> : <span className="muted">{t.notEntered}</span>}</dd></div>
+      <div><dt>{t.saveDraft}</dt><dd>{record.draft ? <p className="saved-text" dir="auto">{record.draft}</p> : <span className="muted">{t.noDraftCreated}</span>}</dd></div>
       {record.status !== 'not_submitted' && <>
         <div><dt>{t.submittedOn}</dt><dd>{record.submitted_on ? formatDate(record.submitted_on, language) : t.notEntered}</dd></div>
         <div><dt>{t.referenceNumber}</dt><dd dir="ltr" className="reference">{record.reference || <span className="muted">{t.notEntered}</span>}</dd></div>

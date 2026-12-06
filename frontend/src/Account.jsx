@@ -189,11 +189,11 @@ export default function Account({ language, t, session, onSession, onClose }) {
     {mode === 'login' && <form onSubmit={submitSignIn} noValidate>
       <TextInput id="login-email" label={t.email} value={form.email} onChange={edit(setForm, 'email')} error={errors.email} t={t} type="email" autoComplete="email" dir="ltr" disabled={pending} />
       <TextInput id="login-password" label={t.password} value={form.password} onChange={edit(setForm, 'password')} error={errors.password} t={t} type="password" autoComplete="current-password" dir="ltr" disabled={pending} />
+      <p className="forgot-link"><button className="text-button" type="button" onClick={() => go('forgot')} disabled={pending}>{t.forgotPassword}</button></p>
       <div className="account-actions">
         <button className="button primary" type="submit" disabled={pending}>{pending ? <><span className="spinner" />{t.accountPending}</> : t.signIn}</button>
         <button className="text-button" type="button" onClick={() => go('register')} disabled={pending}>{t.noAccount}</button>
         <button className="text-button" type="button" onClick={() => go('verify')} disabled={pending}>{t.haveCode}</button>
-        <button className="text-button" type="button" onClick={() => go('forgot')} disabled={pending}>{t.forgotPassword}</button>
       </div>
     </form>}
 
