@@ -9,6 +9,8 @@ import unittest
 
 import production
 
+RECORDS_KEY = 'a2tr' * 10 + 'a2s='  # 32 bytes in base64
+
 READY = {'WAJHAH_ENV': 'production', 'GEMINI_API_KEY': 'k', 'WAJHAH_TEST_HOSTS': '', 'WAJHAH_RATE_LIMITS': 'on',
          'WAJHAH_SESSION_KEY': 'ab' * 32,
          'WAJHAH_OBSERVATIONS_MIN_CONTRIBUTORS': '3', 'WAJHAH_OBSERVATIONS_SALT': 'a-private-random-value'}
@@ -36,13 +38,17 @@ class ProblemsTests(unittest.TestCase):
     def test_conversations_and_accounts_need_their_production_settings(self):
         for change, name in (({'WAJHAH_SESSION_KEY': ''}, 'WAJHAH_SESSION_KEY'), ({'WAJHAH_SESSION_KEY': 'not-hex'}, 'WAJHAH_SESSION_KEY'),
                              ({'WAJHAH_SESSION_KEY': 'ab' * 8}, 'WAJHAH_SESSION_KEY'),
-                             ({'MONGODB_URI': 'mongodb+srv://cluster.example/db'}, 'SMTP_HOST'),
-                             ({'MONGODB_URI': 'mongodb://127.0.0.1:27017', 'SMTP_HOST': 'smtp.example'}, 'MONGODB_URI')):
+                             ({'MONGODB_URI': 'mongodb+srv://cluster.example/db', 'WAJHAH_RECORDS_KEY': RECORDS_KEY}, 'SMTP_HOST'),
+                             ({'MONGODB_URI': 'mongodb://127.0.0.1:27017', 'SMTP_HOST': 'smtp.example', 'WAJHAH_RECORDS_KEY': RECORDS_KEY}, 'MONGODB_URI'),
+                             # Saved complaints are encrypted with this key (saved_complaints.py).
+                             ({'MONGODB_URI': 'mongodb+srv://cluster.example/db', 'SMTP_HOST': 'smtp.example'}, 'WAJHAH_RECORDS_KEY'),
+                             ({'MONGODB_URI': 'mongodb+srv://cluster.example/db', 'SMTP_HOST': 'smtp.example', 'WAJHAH_RECORDS_KEY': 'c2hvcnQ='}, 'WAJHAH_RECORDS_KEY')):
             with self.subTest(name=name, change=change):
                 found = production.problems({**READY, **change})
                 self.assertEqual(len(found), 1, found)
                 self.assertIn(name, found[0])
-        self.assertEqual(production.problems({**READY, 'MONGODB_URI': 'mongodb+srv://cluster.example/db', 'SMTP_HOST': 'smtp.example'}), [])
+        self.assertEqual(production.problems({**READY, 'MONGODB_URI': 'mongodb+srv://cluster.example/db', 'SMTP_HOST': 'smtp.example',
+                                              'WAJHAH_RECORDS_KEY': RECORDS_KEY}), [])
 
     def test_defaults_are_not_production_ready(self):
         found = ' '.join(production.problems({'WAJHAH_ENV': 'production', 'GEMINI_API_KEY': 'k'}))

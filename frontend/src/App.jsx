@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ACCEPTED_FILES, MAX_MESSAGE_LENGTH, checkHealth, fileError, messageError, safeOfficialUrl, sendComplaint, sendFollowup, generateComplaintDraft, ApiError } from './api'
 import { translations } from './i18n'
 import { startRequestProgress } from './request-state'
@@ -7,6 +7,7 @@ import ComplaintDraft from './ComplaintDraft.jsx'
 import { draftContextChanged } from './draft-state.js'
 import { canHandOff, sendHandoff, watchExtension } from './extension-bridge.js'
 import Account from './Account.jsx'
+import SavedComplaints, { SaveComplaint } from './SavedComplaints.jsx'
 import { getProfile, loadSession, saveSession } from './account-api.js'
 import './App.css'
 
@@ -41,7 +42,7 @@ function AnalysisValue({ value }) {
   return <span dir="auto">{String(value)}</span>
 }
 
-function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled, complaintText, draftText }) {
+function ResultCard({ result, pending, processingMessage, t, onReset, resetDisabled, complaintText, draftText, session, onSignIn, onSignedOut }) {
   const status = result?.status
   const officialUrl = safeOfficialUrl(result?.official_url)
   const [extensionHosts, setExtensionHosts] = useState(null)
@@ -84,6 +85,7 @@ function ResultCard({ result, pending, processingMessage, t, onReset, resetDisab
               {canAssist && assistState === 'failed' && <p className="notice" role="status">{t.assistFailed}</p>}{canAssist && assistState === 'openPanel' && <p className="notice" role="status">{t.assistOpenPanel}</p>}
             </> : <p className="notice">{t.unavailableLink}</p>}
             {officialUrl && result.link_verification !== 'VERIFIED' && <p className="quiet-note">{t.unverified}</p>}
+            <SaveComplaint key={`${result.service_id}:${complaintText}`} result={result} complaintText={complaintText} draftText={draftText} session={session} t={t} onSignIn={onSignIn} onSignedOut={onSignedOut} />
           </>}
           {status === 'NEEDS_CLARIFICATION' && <><p className="clarification-question sr-only" dir="auto">{result.question}</p><p className="muted small-copy">{t.replyHint}</p></>}
           {status === 'NOT_SUPPORTED' && <><p className="unsupported-text">{t.unsupportedText}</p>
@@ -100,9 +102,12 @@ function BrandMark() {
   return <svg className="brand-mark" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--primary)" /><path d="M12 27 L20 11 L28 27 L20 22.5 Z" fill="var(--on-primary)" /></svg>
 }
 
-// Pages by address: #/ (home and the complaint journey), #/authority/<service>, #/extension.
+// Pages by address: #/ (home and the complaint journey), #/authority/<service>, #/extension,
+// #/complaints and #/complaints/<id> (the signed-in user's saved complaints).
 function readRoute() {
-  const [name, id] = (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#\/?/, '').split('/')
+  const [path, query = ''] = (typeof window === 'undefined' ? '' : window.location.hash).replace(/^#\/?/, '').split('?')
+  const [name, id] = path.split('/')
+  if (name === 'complaints') return { name: 'complaints', id: id ? decodeURIComponent(id) : '', deleted: new URLSearchParams(query).has('deleted') }
   if (name === 'authority' && id) return { name: 'authority', id: decodeURIComponent(id) }
   if (name === 'extension') return { name: 'extension' }
   return { name: 'home' }
@@ -215,6 +220,13 @@ function App() {
     setSession(next)
     saveSession(next)
   }
+
+  // A session that ended while a saved-complaints page was open: back to sign-in.
+  const sessionEnded = useCallback(() => {
+    setSession(null)
+    saveSession(null)
+    setAccountOpen(true)
+  }, [])
 
   function reset() {
     if (busyRef.current) return
@@ -382,7 +394,7 @@ function App() {
       </form>
     </section>
   const historyPanel = transcript.length > 0 && <details className="history-panel"><summary>{t.history}<span>{transcript.length / 2}</span></summary><ol>{transcript.map((entry, index) => <li key={index} className={`message message-${entry.role}`}><strong>{entry.role === 'user' ? t.you : t.assistant}</strong>{entry.text && <p dir="auto">{entry.text}</p>}{entry.status && entry.status !== 'NEEDS_CLARIFICATION' && <span className="transcript-status">{statusText[entry.status]}</span>}{entry.filename && <small>{t.fileAttached}: <bdi>{entry.filename}</bdi></small>}</li>)}</ol></details>
-  const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} draftText={draftText} />
+  const resultCard = <ResultCard result={result} pending={pending} processingMessage={t[progressPhase]} t={t} onReset={reset} resetDisabled={busy} complaintText={transcript.filter((turn) => turn.role === 'user').map((turn) => turn.text).join('\n\n')} draftText={draftText} session={session} onSignIn={() => setAccountOpen(true)} onSignedOut={sessionEnded} />
   const followupCard = result && conversation && <section className="followup-card" aria-labelledby="followup-heading">
     <h2 id="followup-heading">{t.conversationTitle}</h2><p className="followup-help" id="followup-help">{t.conversationHelp}</p>
     {followupTrimmed && <p className="small-copy muted">{t.recentMessages}</p>}
@@ -407,6 +419,8 @@ function App() {
   let page
   if (accountOpen) {
     page = <div className="page-width"><Account language={language} t={t} session={session} onSession={updateSession} onClose={() => setAccountOpen(false)} /></div>
+  } else if (route.name === 'complaints') {
+    page = <SavedComplaints id={route.id} deleted={route.deleted} session={session} language={language} t={t} onSignIn={() => setAccountOpen(true)} onSignedOut={sessionEnded} />
   } else if (route.name === 'authority') {
     const [name, covers] = t.authorities[route.id] || []
     page = <div className="page-width narrow page-pad">{name ? <>
@@ -474,7 +488,7 @@ function App() {
 
   return <div className="app-shell">
     <a className="skip-link" href="#complaint">{t.skip}</a>
-    <header className={`site-header ${onBrand ? 'is-brand' : ''}`}><div className="page-width header-inner"><a className="brand" href="#/" onClick={goHome} aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span>{result && !finished && <span className="brand-note">{t.stepOf(2, 3)}</span>}</a><div className="header-actions"><span className="beta-badge">{t.beta}</span><button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button theme-button" type="button" onClick={() => setTheme((current) => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length])} aria-label={`${t.themeLabel}: ${theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}`}><Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'contrast'} size={16} /><span>{theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}</span></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
+    <header className={`site-header ${onBrand ? 'is-brand' : ''}`}><div className="page-width header-inner"><a className="brand" href="#/" onClick={goHome} aria-label={t.brand}><BrandMark /><span className="brand-name">{t.brand}</span>{result && !finished && <span className="brand-note">{t.stepOf(2, 3)}</span>}</a><div className="header-actions"><span className="beta-badge">{t.beta}</span>{session && <a className="header-button saved-link" href="#/complaints" onClick={() => setAccountOpen(false)} aria-label={t.myComplaints}><Icon name="file" size={16} /><span>{t.myComplaints}</span></a>}<button className="header-button account-button" type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen}><Icon name="user" size={16} /><bdi>{session?.user?.name || t.signIn}</bdi></button><button className="header-button theme-button" type="button" onClick={() => setTheme((current) => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length])} aria-label={`${t.themeLabel}: ${theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}`}><Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'contrast'} size={16} /><span>{theme === 'light' ? t.themeLight : theme === 'dark' ? t.themeDark : t.themeAuto}</span></button><button className="header-button" type="button" onClick={() => { setLanguage((current) => current === 'ar' ? 'en' : 'ar'); setLanguageRevision((value) => value + 1) }} aria-label={t.switchLanguage}><Icon name="globe" size={16} /><span lang={language === 'ar' ? 'en' : 'ar'}>{t.language}</span></button></div></div></header>
     <main>{page}</main>
     <footer className="site-footer"><div className="page-width footer-inner"><span>{t.footer}</span><a href="#/extension">{t.extTitle}</a>{transcript.length > 0 && <button className="text-button" type="button" onClick={() => { reset(); goHome() }} disabled={busy}>{t.newComplaint}</button>}</div></footer>
   </div>

@@ -44,6 +44,16 @@ def problems(env=None) -> list[str]:
     if mongo and not env.get('SMTP_HOST', '').strip():
         found.append('SMTP_HOST is not set while accounts are on (MONGODB_URI): verification codes would be written '
                      'to the log instead of sent')
+    if mongo:
+        try:
+            import base64
+            records_key = base64.b64decode(env.get('WAJHAH_RECORDS_KEY', '').strip(), validate=True)
+        except ValueError:
+            records_key = b''
+        if len(records_key) != 32:
+            found.append('WAJHAH_RECORDS_KEY must be 32 random bytes in base64 (python3 -c "import base64, secrets; '
+                         'print(base64.b64encode(secrets.token_bytes(32)).decode())"): saved complaints are encrypted with it; '
+                         'keep it safe, a lost key makes them unreadable')
     if mongo and ('127.0.0.1' in mongo or 'localhost' in mongo):
         found.append('MONGODB_URI points at this machine: accounts need a hosted database')
     if not _on(env, 'WAJHAH_RATE_LIMITS', 'on'):

@@ -21,12 +21,20 @@
 **ما يُرسل عند تحليل شكواك:** نص الشكوى الذي تكتبه، والمحادثة التي تلحقها، وأي ملف ترفقه (صورة أو PDF). تذهب إلى خادم وجهة ثم إلى
 مزوّد الذكاء الاصطناعي (الفقرة 5) لتحديد الجهة والخدمة المناسبة.
 
-**ما يُحفظ:** لا تحفظ وجهة نص شكواك ولا ملفاتك على خوادمها. سياق المحادثة يبقى في صفحة متصفحك فقط (في رمز موقَّع)، ويضيع عند
-إغلاق الصفحة. الملفات تُقرأ في الذاكرة وقت التحليل ولا تُخزَّن.
+**ما يُحفظ:** لا تحفظ وجهة نص شكواك ولا ملفاتك على خوادمها، إلا إذا اخترت أنت حفظ الطلب في حسابك (الفقرة التالية). سياق المحادثة
+يبقى في صفحة متصفحك فقط (في رمز موقَّع)، ويضيع عند إغلاق الصفحة. الملفات تُقرأ في الذاكرة وقت التحليل ولا تُخزَّن أبدًا.
 
 **الحساب (اختياري):** إذا أنشأت حسابًا نحفظ: الاسم، البريد الإلكتروني، رقم الجوال، الفئة (مواطن، مقيم، زائر، حاج)، وكلمة المرور
 **مشفّرة تشفيرًا لا يُعكس** (scrypt). رمز التحقق يُرسل إلى بريدك، ويُحفظ مشفّرًا وينتهي بعد 10 دقائق. تستطيع تعديل بياناتك، وحذف
-حسابك نهائيًا من صفحة الحساب (بكلمة المرور)؛ الحذف يزيل الحساب وكل جلسات الدخول.
+حسابك نهائيًا من صفحة الحساب (بكلمة المرور)؛ الحذف يزيل الحساب وكل جلسات الدخول وكل الشكاوى المحفوظة فيه.
+
+**كلمة المرور:** تستطيع إعادة تعيينها برمز من 6 أرقام يُرسل إلى بريدك المسجل (صالح 10 دقائق ولمرة واحدة، و5 محاولات كحد أعلى)،
+وإعادة التعيين تُنهي كل جلسات الدخول. وتستطيع تغييرها من صفحة الحساب بكلمة المرور الحالية، فتُنهى جلساتك على الأجهزة الأخرى.
+
+**حفظ الطلب في حسابك (اختياري، بضغطة منك فقط):** بعد التوجيه تستطيع حفظ الطلب لمتابعته، وتُعرض عليك قبل الحفظ كل البيانات التي
+ستُحفظ: وصف الشكوى، والنص الرسمي إن أنشأته، والجهة والخدمة، وتاريخ الحفظ، والحالة. **المرفقات لا تُحفظ.** يُحفظ الوصف والنص الرسمي
+**مشفّرين** (AES-256) ولا يراهما غيرك. تستطيع لاحقًا تسجيل تاريخ تقديم الشكوى لدى الجهة ورقمها المرجعي وتحديث حالتها بنفسك؛ وجهة لا
+تتصل بموقع الجهة ولا تطّلع على حالة طلبك هناك. تستطيع حذف أي شكوى محفوظة في أي وقت، فتُحذف بكل ما فيها.
 
 ## 2. إضافة المتصفح «وجهة — مرشد تعبئة النموذج»
 
@@ -101,8 +109,12 @@ Wajhah finds the right Saudi government authority for a complaint and guides you
 anything for you.**
 
 - **Website:** your complaint text, follow-up messages and attachments are sent to Wajhah's server and to the AI provider for analysis.
-  They are not stored on Wajhah's servers; the conversation lives in a signed token in your browser page. Optional account: name,
-  e-mail, phone, user type, scrypt-hashed password; you can delete the account (and all sessions) from the account page.
+  They are not stored on Wajhah's servers unless you choose to save a request to your account; the conversation lives in a signed
+  token in your browser page. Optional account: name, e-mail, phone, user type, scrypt-hashed password; you can delete the account
+  (with all sessions and saved complaints) from the account page. Password reset uses a 6-digit e-mail code (10 minutes, single use,
+  5 attempts) and signs out every session. **Saved requests (opt-in, one press, after seeing what is stored):** the complaint
+  description, the formal text if made, the authority and service, the save date and a status you update yourself; the description
+  and text are encrypted (AES-256); attachments are never saved; you can delete a saved complaint at any time.
 - **Extension:** runs only on the covered authorities' sites and the Wajhah site. After your consent, when you press «حلّل» (or
   automatically on a new page after the first analysis), it sends field labels and types, required/filled flags (never values), list
   choices, visible headings, button/link/alert texts, the page address without query or fragment, and your complaint text and

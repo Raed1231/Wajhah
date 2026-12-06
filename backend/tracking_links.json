@@ -1,0 +1,25 @@
+{
+ "_note": "Official tracking links for saved complaints (FR-44). Each one was read on the authority's own site on the date given; saved_complaints.load_tracking keeps only VERIFIED_OFFICIAL links on that authority's own host from wajhah_routing_kb.json. Not found on 6 Dec 2026, so no link is shown: Media Regulation (e.gmedia.gov.sa shows no public tracking page), HRSD (selfservice.hrsd.gov.sa opens only after Nafath sign-in, no public statement found), Investment.",
+ "links": [
+  {
+   "service_id": "svc.health.technical_access",
+   "url": "https://937.moh.gov.sa/tickets/",
+   "label_ar": "تابع بلاغك في منصة 937 (بعد تسجيل الدخول بالنفاذ الوطني)",
+   "label_en": "Track your ticket on the 937 platform (after signing in with Nafath)",
+   "verification_state": "VERIFIED_OFFICIAL",
+   "verified_on": "2026-12-06",
+   "source_url": "https://www.moh.gov.sa/eServices/cards/Pages/937-Services.aspx",
+   "quote": "لمتابعة الطلب ( اضغط هنا ) — the link on the Ministry of Health's 937 service card points to 937.moh.gov.sa/tickets/"
+  },
+  {
+   "service_id": "svc.education.complaint",
+   "url": "https://tawasul.moe.gov.sa/",
+   "label_ar": "تابع تذكرتك في منصة تواصل (بعد تسجيل الدخول)",
+   "label_en": "Track your ticket on Tawasul (after signing in)",
+   "verification_state": "VERIFIED_OFFICIAL",
+   "verified_on": "2026-12-06",
+   "source_url": "https://tawasul.moe.gov.sa/",
+   "quote": "تواصل هي خدمة إلكترونية ميسرة للتواصل مع مسؤولي الوزارة و كافة قطاعاتها ... وتتيح الخدمة إمكانية متابعة التذاكر إلكترونياً."
+  }
+ ]
+}

@@ -7,10 +7,13 @@ const errorKeys = {
   ALREADY_VERIFIED: 'alreadyVerified', INVALID_CREDENTIALS: 'invalidCredentials', ACCOUNT_NOT_VERIFIED: 'notVerified',
   NOT_SIGNED_IN: 'signedOut', DATABASE_UNAVAILABLE: 'accountUnavailable', INVALID_REQUEST: 'invalidRequest',
   REQUEST_TOO_LARGE: 'invalidRequest',
+  RECORD_NOT_FOUND: 'recordNotFound', TOO_MANY_RECORDS: 'tooManyRecords', RECORDS_UNAVAILABLE: 'accountUnavailable',
 }
 const fieldKeys = {
   INVALID_NAME: 'nameInvalid', INVALID_EMAIL: 'emailInvalid', INVALID_PHONE: 'phoneInvalid', WEAK_PASSWORD: 'passwordWeak',
   INVALID_USER_TYPE: 'userTypeInvalid', EMAIL_TAKEN: 'emailTaken', PHONE_TAKEN: 'phoneTaken', WRONG_PASSWORD: 'passwordWrong',
+  SAME_PASSWORD: 'passwordSame', REQUIRED: 'fieldRequired', INVALID_SERVICE: 'invalidRequest', INVALID_DATE: 'dateInvalid',
+  INVALID_REFERENCE: 'referenceInvalid',
 }
 
 export class AccountError extends Error {
@@ -146,4 +149,75 @@ export function updateProfile(token, form, fetcher) {
 
 export function deleteAccount(token, password, fetcher) {
   return request('/profile', { method: 'DELETE', token, body: { password } }, fetcher)
+}
+
+// Password management (FR-39, FR-40) --------------------------------------------------------------------------------
+
+export function requestPasswordReset(email, language, fetcher) {
+  return request('/auth/password-reset/request', { body: { email: email.trim(), language } }, fetcher)
+}
+
+export function confirmPasswordReset(email, code, newPassword, fetcher) {
+  return request('/auth/password-reset/confirm', { body: { email: email.trim(), code: code.trim(), new_password: newPassword } }, fetcher)
+}
+
+export function changePassword(token, currentPassword, newPassword, fetcher) {
+  return request('/auth/change-password', { token, body: { current_password: currentPassword, new_password: newPassword } }, fetcher)
+}
+
+// Saved complaints (FR-41 to FR-45) ---------------------------------------------------------------------------------
+
+export const COMPLAINT_STATUSES = ['not_submitted', 'submitted', 'under_review', 'resolved', 'closed']
+export const MAX_REFERENCE_LENGTH = 100
+
+export function referenceError(reference) {
+  const value = reference.trim()
+  if (!value) return ''
+  return value.length <= MAX_REFERENCE_LENGTH && /^[\p{L}\p{N}_\-/#.: ]+$/u.test(value) ? '' : 'referenceInvalid'
+}
+
+export function todayIso(now = new Date()) {
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 10)
+}
+
+export function submittedOnError(value, now = new Date()) {
+  if (!value) return 'fieldRequired'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'dateInvalid'
+  const day = new Date(`${value}T00:00:00Z`)
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) return 'dateInvalid'
+  return value >= '2020-01-01' && value <= todayIso(now) ? '' : 'dateInvalid'
+}
+
+export function trackingLink(record, language) {
+  const link = record?.tracking
+  if (!link || typeof link.url !== 'string') return null
+  try {
+    const url = new URL(link.url)
+    if (url.protocol !== 'https:' || url.username || url.password) return null
+    return { url: url.href, label: (language === 'en' ? link.label_en : link.label_ar) || url.hostname }
+  } catch {
+    return null
+  }
+}
+
+export function saveComplaint(token, { serviceId, description, draft }, fetcher) {
+  return request('/complaints', { token, body: { service_id: serviceId, description, draft: draft || null } }, fetcher)
+}
+
+export function listComplaints(token, fetcher) {
+  return request('/complaints', { method: 'GET', token }, fetcher)
+}
+
+export function getComplaint(token, id, fetcher) {
+  return request(`/complaints/${encodeURIComponent(id)}`, { method: 'GET', token }, fetcher)
+}
+
+export function updateComplaint(token, id, { status, submittedOn, reference }, fetcher) {
+  const body = status === 'not_submitted' ? { status } : { status, submitted_on: submittedOn, reference: reference.trim() || null }
+  return request(`/complaints/${encodeURIComponent(id)}`, { method: 'PATCH', token, body }, fetcher)
+}
+
+export function deleteComplaint(token, id, fetcher) {
+  return request(`/complaints/${encodeURIComponent(id)}`, { method: 'DELETE', token }, fetcher)
 }

@@ -431,3 +431,24 @@ The owner asked for a structural change, not colours. Designs on the canvas page
 - **Site:** pages by hash: home (hero with the complaint box, what happens next, do / never do, authorities), the
   clarifying question on its own, the result in a brand band with tabs (prepare · tidied text · ask; all kept mounted),
   `#/authority/<service>` (uses the service guidance) and `#/extension`.
+
+## Password management and saved complaints (FR-39 to FR-45, added 6 Dec 2026)
+
+- Backend: `backend/password_management.py` (FR-39 reset by e-mail code: own fields, 10 min, 5 attempts, single use, ends every
+  session, never says whether an e-mail is registered; FR-40 change with the current password, other sessions ended) and
+  `backend/saved_complaints.py` (FR-41 save after a preview, FR-42 own records newest first, FR-43 submitted date, reference and
+  status by hand, FR-44 tracking link only from `backend/tracking_links.json` when verified on the authority's own host, FR-45
+  delete). Description and draft are encrypted at rest (AES-256-GCM, `WAJHAH_RECORDS_KEY`, required in production), bound to the
+  owner's id. Deleting the account deletes its saved complaints. Changes to old code: router wiring in `main.py`, the request-size
+  limit for `/complaints` in `body_limits.py`, one line in `accounts.delete_account`, the key check in `production.py`.
+- Tracking links verified on 6 Dec 2026: Health (937 service card «لمتابعة الطلب» → 937.moh.gov.sa/tickets/) and Education
+  (Tawasul's own page: «وتتيح الخدمة إمكانية متابعة التذاكر إلكترونياً»). None found for Media, HRSD (Nafath sign-in first) and
+  Investment, so none is shown for them.
+- Site: «نسيت كلمة المرور؟» on sign-in, «تغيير كلمة المرور» and «شكاواي المحفوظة» on the profile, «احفظ الطلب في حسابي» on a matched
+  result (preview first), pages `#/complaints` and `#/complaints/<id>`, «شكاواي» in the header when signed in.
+- Requirements note: NFR-7 («no stored record contains complaint text») needs a line for FR-41: the user's own saved complaints
+  are kept on purpose, encrypted, and deleted with the record or the account.
+- Try it without MongoDB: `cd backend && .venv/bin/python dev/accounts_dev_server.py` (real API, in-memory database, e-mail codes in
+  the log). Proven in the browser on 6 Dec with test accounts: register, verify, reset (wrong code refused, old password refused,
+  new accepted), change password, save with draft, list order, status and reference, tracking link, delete, another user gets 404.
+  Not proven: a real MongoDB server and real e-mail delivery (SMTP not set up here).

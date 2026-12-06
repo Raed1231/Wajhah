@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChangePassword, ForgotPassword } from './PasswordForms.jsx'
 import { USER_TYPES, deleteAccount, emailError, profileErrors, register, registrationErrors, resendCode, signIn, signOut, updateProfile, verifyAccount } from './account-api.js'
 
 const emptyForm = { name: '', email: '', phone: '', password: '', confirm: '', user_type: '' }
@@ -16,7 +17,7 @@ function Field({ id, label, hint, error, t, children }) {
   </div>
 }
 
-function TextInput({ id, label, hint, value, onChange, error, t, type = 'text', autoComplete, dir, disabled, inputMode, maxLength }) {
+export function TextInput({ id, label, hint, value, onChange, error, t, type = 'text', autoComplete, dir, disabled, inputMode, maxLength }) {
   const described = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return <Field id={id} label={label} hint={hint} error={error} t={t}>
     <input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} dir={dir} disabled={disabled}
@@ -174,7 +175,7 @@ export default function Account({ language, t, session, onSession, onClose }) {
     })
   }
 
-  const title = { login: t.signIn, register: t.registerTitle, verify: t.verifyTitle, profile: t.profileTitle }[mode]
+  const title = { login: t.signIn, register: t.registerTitle, verify: t.verifyTitle, profile: t.profileTitle, forgot: t.resetTitle }[mode]
   const intro = { login: t.signInIntro, register: t.registerIntro, verify: t.verifyIntro, profile: '' }[mode]
 
   return <section className="form-card account-card" aria-labelledby="account-heading" aria-busy={pending}>
@@ -192,8 +193,12 @@ export default function Account({ language, t, session, onSession, onClose }) {
         <button className="button primary" type="submit" disabled={pending}>{pending ? <><span className="spinner" />{t.accountPending}</> : t.signIn}</button>
         <button className="text-button" type="button" onClick={() => go('register')} disabled={pending}>{t.noAccount}</button>
         <button className="text-button" type="button" onClick={() => go('verify')} disabled={pending}>{t.haveCode}</button>
+        <button className="text-button" type="button" onClick={() => go('forgot')} disabled={pending}>{t.forgotPassword}</button>
       </div>
     </form>}
+
+    {mode === 'forgot' && <ForgotPassword language={language} t={t} initialEmail={form.email} onCancel={() => go('login')}
+      onDone={(email) => { setForm((current) => ({ ...current, email })); go('login', 'passwordResetDone') }} />}
 
     {mode === 'register' && <form onSubmit={submitRegister} noValidate>
       <TextInput id="register-name" label={t.fullName} value={form.name} onChange={edit(setForm, 'name')} error={errors.name} t={t} autoComplete="name" dir="auto" disabled={pending} maxLength={100} />
@@ -229,6 +234,11 @@ export default function Account({ language, t, session, onSession, onClose }) {
           <button className="button secondary" type="button" onClick={submitSignOut} disabled={pending}>{t.signOut}</button>
         </div>
       </form>
+      <div className="account-section">
+        <h3>{t.savedTitle}</h3>
+        <a className="text-button" href="#/complaints" onClick={onClose}>{t.openSaved}</a>
+      </div>
+      <ChangePassword t={t} session={session} onSignedOut={() => { onSession(null); go('login', 'signedOut') }} />
       <div className="account-danger">
         {!deleting ? <button className="text-button danger-button" type="button" onClick={() => { setDeleting(true); setNotice(''); setError('') }} disabled={pending}>{t.deleteAccount}</button>
           : <form onSubmit={submitDelete} noValidate>

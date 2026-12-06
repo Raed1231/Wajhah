@@ -344,5 +344,7 @@ async def delete_account(request: DeleteRequest, authorization: str | None = Hea
     if not await asyncio.to_thread(password_matches, request.password, user['password_hash']):
         raise FieldsError('INVALID_CREDENTIALS', 401, 'كلمة المرور غير صحيحة.', {'password': 'WRONG_PASSWORD'})
     await db.sessions.delete_many({'user_id': user['_id']})
+    import saved_complaints  # FR-45/FR-7: the saved complaints go with the account
+    await saved_complaints.delete_all(db, user['_id'])
     await db.users.delete_one({'_id': user['_id']})
     return {'deleted': True}

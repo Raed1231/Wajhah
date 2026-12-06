@@ -14,9 +14,12 @@ class RequestBodyLimit:
         path = scope.get('path')
         multipart = path in {'/attachments', '/analyze-attachment', '/route-with-attachment'}
         account = path.startswith('/auth/') or path == '/profile'
+        # Saved complaints (saved_complaints.py): description and draft, every method that sends a body.
+        records = path == '/complaints' or path.startswith('/complaints/')
+        account = account or records
         if not account and (scope.get('method') != 'POST' or not (multipart or path in {'/route', '/follow-up', '/complaint-draft', '/page-guide'})):
             return await self.app(scope, receive, send)
-        limit = 16 * 1024 if account else 6 * 1024 * 1024 if multipart else 512 * 1024 if path in {'/follow-up', '/complaint-draft'} else 256 * 1024
+        limit = (64 * 1024 if records else 16 * 1024) if account else 6 * 1024 * 1024 if multipart else 512 * 1024 if path in {'/follow-up', '/complaint-draft'} else 256 * 1024
         buffer, total = bytearray(), 0
         headers = dict(scope.get('headers', []))
         declared = headers.get(b'content-length', b'')

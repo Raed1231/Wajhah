@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from accounts import close_database, router as accounts_router
+from password_management import router as password_router
+from saved_complaints import router as saved_complaints_router
 from body_limits import RequestBodyLimit
 from conversation import attach_conversation, install_follow_up
 from complaint_drafts import router as drafts_router
@@ -237,6 +239,8 @@ app.include_router(guidance_router)
 app.include_router(drafts_router)
 app.include_router(page_guide_router)
 app.include_router(accounts_router)
+app.include_router(password_router)
+app.include_router(saved_complaints_router)
 
 
 @app.post('/route-with-attachment')
