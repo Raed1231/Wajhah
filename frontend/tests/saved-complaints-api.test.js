@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  AccountError, COMPLAINT_STATUSES, changePassword, confirmPasswordReset, deleteComplaint, listComplaints, referenceError,
+  AccountError, COMPLAINT_STATUSES, MAX_SAVED_DESCRIPTION, MAX_SAVED_DRAFT, changePassword, codeDigits, confirmPasswordReset, deleteComplaint, listComplaints, referenceError,
   requestPasswordReset, saveComplaint, submittedOnError, todayIso, trackingLink, updateComplaint,
 } from '../src/account-api.js'
 import { translations } from '../src/i18n.js'
@@ -91,6 +91,25 @@ test('FR-44 only an https tracking link is shown, in the page language', () => {
 test('every new message and status has Arabic and English text', () => {
   const keys = ['forgotPassword', 'resetTitle', 'resetCodeSent', 'passwordResetDone', 'changePasswordTitle', 'passwordChanged', 'passwordSame',
     'savedTitle', 'savedEmpty', 'saveRequest', 'savePreviewTitle', 'saveNote', 'savedDone', 'updateStatusTitle', 'trackingTitle', 'trackingNote',
-    'deleteRecordWarning', 'noDraftCreated', 'recordNotFound', 'tooManyRecords', 'dateInvalid', 'referenceInvalid', ...COMPLAINT_STATUSES.map((status) => `status_${status}`)]
+    'deleteRecordWarning', 'noDraftCreated', 'tooLongToSave', 'recordNotFound', 'tooManyRecords', 'dateInvalid', 'referenceInvalid', ...COMPLAINT_STATUSES.map((status) => `status_${status}`)]
   for (const language of ['ar', 'en']) for (const key of keys) assert.ok(translations[language][key], `${language}.${key}`)
+})
+
+test('FR-39 a reset code typed with Arabic digits is the same code', () => {
+  assert.equal(codeDigits('١٢٣٤٥٦'), '123456')
+  assert.equal(codeDigits('۱۲۳۴۵۶'), '123456')
+  assert.equal(codeDigits(' 12-34 56 '), '123456')
+  assert.equal(codeDigits('١٢٣ ٤٥٦٧٨'), '123456')
+  assert.equal(codeDigits('abc'), '')
+})
+
+test('FR-41 the site offers saving only what the server accepts (saved_complaints.py limits)', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const server = await readFile(new URL('../../backend/saved_complaints.py', import.meta.url), 'utf8')
+  const contracts = await readFile(new URL('../../backend/contracts.py', import.meta.url), 'utf8')
+  const drafts = await readFile(new URL('../../backend/complaint_drafts.py', import.meta.url), 'utf8')
+  const history = Number(contracts.match(/^MAX_HISTORY_TOTAL = (\d+)/m)[1])
+  const extra = Number(server.match(/^MAX_DESCRIPTION = MAX_HISTORY_TOTAL \+ (\d+)/m)[1])
+  assert.equal(MAX_SAVED_DESCRIPTION, history + extra)
+  assert.equal(MAX_SAVED_DRAFT, Number(drafts.match(/^MAX_DRAFT_TEXT = (\d+)/m)[1]))
 })

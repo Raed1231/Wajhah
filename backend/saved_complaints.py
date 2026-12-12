@@ -13,6 +13,7 @@ FR-45 A user deletes their own record, with everything stored in it.
 The description and the draft are encrypted at rest (AES-256-GCM, WAJHAH_RECORDS_KEY), so no stored record holds
 readable complaint text (NFR-7); they are decrypted only for their owner."""
 import base64
+import binascii
 from datetime import date, timedelta
 import json
 import os
@@ -25,20 +26,24 @@ from urllib.parse import urlsplit
 
 from bson import ObjectId
 from bson.errors import InvalidId
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import APIRouter, Header
 from pydantic import Field
 
 import kb_routing
 from accounts import current_user, invalid_details
-from contracts import StrictModel
+from complaint_drafts import MAX_DRAFT_TEXT
+from contracts import MAX_HISTORY_TOTAL, StrictModel
+from observability import logger
 from service_errors import ServiceError
 
 router = APIRouter()
 
 STATUSES = ('not_submitted', 'submitted', 'under_review', 'resolved', 'closed')
-MAX_DESCRIPTION = 8000
-MAX_DRAFT = 12000
+# As long as anything the site can hand over: the user's turns of one conversation, and a draft (complaint_drafts.py).
+MAX_DESCRIPTION = MAX_HISTORY_TOTAL + 8000
+MAX_DRAFT = MAX_DRAFT_TEXT
 MAX_REFERENCE = 100
 MAX_RECORDS = 200
 REFERENCE = re.compile(r'[\w\-/#.: ]+')
@@ -61,21 +66,40 @@ class UpdateRequest(StrictModel):
 
 # Encryption of what the user wrote ------------------------------------------------------------------------------------
 
+def _unavailable(reason):
+    logger.warning('saved_complaints_unavailable reason=%s', reason)
+    return ServiceError('RECORDS_UNAVAILABLE', 503, 'حفظ الشكاوى غير متاح حاليًا.', True)
+
+
+def _decode_key(value):
+    try:
+        key = base64.b64decode(value, validate=True)
+    except (binascii.Error, ValueError):
+        key = b''
+    if len(key) != 32:
+        raise _unavailable('bad_key')
+    return key
+
+
 def _key():
     value = os.getenv('WAJHAH_RECORDS_KEY', '').strip()
     if value:
-        key = base64.b64decode(value)
-        if len(key) != 32:
-            raise ServiceError('RECORDS_UNAVAILABLE', 503, 'حفظ الشكاوى غير متاح حاليًا.')
-        return key
-    # Development only (production.py refuses to start without WAJHAH_RECORDS_KEY): a key kept beside the local data.
-    if KEY_FILE.exists():
-        return base64.b64decode(KEY_FILE.read_text().strip())
-    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    key = AESGCM.generate_key(bit_length=256)
-    KEY_FILE.write_text(base64.b64encode(key).decode())
-    os.chmod(KEY_FILE, 0o600)
-    return key
+        return _decode_key(value)
+    if os.getenv('VERCEL') or os.getenv('WAJHAH_ENV') == 'production':
+        # Each server instance would make its own key and nothing saved could be read again: refuse instead.
+        raise _unavailable('no_key')
+    # Development only: a key kept beside the local data, made once (two first requests never make two keys).
+    try:
+        KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with open(KEY_FILE, 'x', encoding='utf-8') as file:
+                file.write(base64.b64encode(AESGCM.generate_key(bit_length=256)).decode())
+            os.chmod(KEY_FILE, 0o600)
+        except FileExistsError:
+            pass
+        return _decode_key(KEY_FILE.read_text(encoding='utf-8').strip())
+    except OSError:
+        raise _unavailable('key_file') from None
 
 
 def seal(text, user_id):
@@ -90,8 +114,12 @@ def seal(text, user_id):
 def unseal(value, user_id):
     if not value:
         return ''
-    raw = base64.b64decode(value)
-    return AESGCM(_key()).decrypt(raw[:12], raw[12:], str(user_id).encode()).decode()
+    try:
+        raw = base64.b64decode(value)
+        return AESGCM(_key()).decrypt(raw[:12], raw[12:], str(user_id).encode()).decode()
+    except (InvalidTag, binascii.Error, ValueError):
+        # A changed or lost key: say so plainly instead of failing with a server error.
+        raise _unavailable('cannot_decrypt') from None
 
 
 # Tracking links (FR-44) ---------------------------------------------------------------------------------------------

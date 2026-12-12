@@ -182,6 +182,64 @@ class PasswordTests(unittest.TestCase):
         self.change(here, USER['password'], 'newpass456')
         self.assertEqual(self.confirm(self.reset_codes[-1], 'third789x').json()['detail']['code'], 'INVALID_CODE')
 
+    # Hard cases -----------------------------------------------------------------------------------------------------
+
+    def test_the_email_is_matched_in_any_case_and_spaces_around_the_code_are_ignored(self):
+        self.account()
+        self.request_reset('  KHALED@example.COM ')
+        self.assertEqual(len(self.reset_codes), 1)
+        self.assertEqual(self.confirm(f' {self.reset_codes[-1]} ', email='khaled@EXAMPLE.com').status_code, 200)
+
+    def test_a_code_that_is_not_six_digits_counts_as_a_wrong_try(self):
+        self.account()
+        self.request_reset()
+        for bad in ('abcdef', '12345', '1234567', '', '١٢٣٤٥٦'):
+            self.assertEqual(self.confirm(bad).json()['detail']['code'], 'INVALID_CODE', bad)
+        self.assertEqual(self.confirm(self.reset_codes[-1]).json()['detail']['code'], 'TOO_MANY_ATTEMPTS')
+
+    def test_a_new_code_after_the_limit_starts_again(self):
+        self.account()
+        self.request_reset()
+        for _ in range(5):
+            self.confirm('000000' if self.reset_codes[-1] != '000000' else '111111')
+        self.db.db.users.update_one({'email': USER['email'].lower()}, {'$set': {'reset_sent_at': int(time.time()) - 61}})
+        self.request_reset()
+        self.assertEqual(self.confirm(self.reset_codes[-1]).status_code, 200)
+
+    def test_one_users_reset_does_not_touch_another_user(self):
+        self.account()
+        other = {**USER, 'name': 'Sara Ahmed', 'email': 'sara@example.com', 'phone': '0507654321'}
+        self.client.post('/auth/register', json=other)
+        self.client.post('/auth/verify', json={'email': other['email'], 'code': self.codes[-1]})
+        theirs = self.client.post('/auth/login', json={'email': other['email'], 'password': other['password']}).json()['token']
+        self.request_reset()
+        self.assertEqual(self.confirm(self.reset_codes[-1]).status_code, 200)
+        self.assertEqual(self.client.get('/profile', headers={'Authorization': f'Bearer {theirs}'}).status_code, 200)
+        self.assertIsNotNone(self.client.post('/auth/login', json={'email': other['email'], 'password': other['password']}).json().get('token'))
+
+    def test_a_code_for_one_email_does_not_reset_another(self):
+        self.account()
+        other = {**USER, 'name': 'Sara Ahmed', 'email': 'sara@example.com', 'phone': '0507654321'}
+        self.client.post('/auth/register', json=other)
+        self.client.post('/auth/verify', json={'email': other['email'], 'code': self.codes[-1]})
+        self.request_reset()          # code for Khaled
+        self.request_reset(other['email'])
+        self.assertEqual(self.confirm(self.reset_codes[0], email=other['email']).json()['detail']['code'], 'INVALID_CODE')
+
+    def test_an_email_that_fails_to_send_still_answers_the_same(self):
+        self.account()
+        with patch.object(password_management, 'send_reset_code', side_effect=OSError('smtp down')):
+            response = self.request_reset()
+        self.assertEqual((response.status_code, response.json()), (200, {'code_sent': True}))
+
+    def test_requests_with_unexpected_fields_are_refused(self):
+        self.account()
+        self.assertEqual(self.client.post('/auth/password-reset/request', json={'email': USER['email'], 'admin': True}).status_code, 422)
+        self.assertEqual(self.client.post('/auth/password-reset/confirm', json={'email': USER['email'], 'code': '1', 'new_password': 'x1x1x1x1', 'verified': True}).status_code, 422)
+        here = self.sign_in()
+        self.assertEqual(self.client.post('/auth/change-password', headers=here, json={'current_password': USER['password'], 'new_password': 'newpass456', 'email': 'x@y.z'}).status_code, 422)
+        self.assertEqual(self.client.post('/auth/password-reset/request', json={'email': {'$ne': None}}).status_code, 422)
+
 
 if __name__ == '__main__':
     unittest.main()

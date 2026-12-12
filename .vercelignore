@@ -10,3 +10,6 @@ _backups
 
 # local knowledge base of observed forms (SQLite)
 backend/data/
+
+# development-only server (in-memory database), never part of a deployment
+backend/dev/

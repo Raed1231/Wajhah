@@ -452,3 +452,8 @@ The owner asked for a structural change, not colours. Designs on the canvas page
   the log). Proven in the browser on 6 Dec with test accounts: register, verify, reset (wrong code refused, old password refused,
   new accepted), change password, save with draft, list order, status and reference, tracking link, delete, another user gets 404.
   Not proven: a real MongoDB server and real e-mail delivery (SMTP not set up here).
+- Checked again on 12 Dec: `cryptography` is now declared in both requirement files (it only arrived through google-genai,
+  so dropping Gemini would have stopped the server; `tests/test_requirements.py` guards this), a clean install from
+  `requirements.txt` loads every route, a changed or malformed key and a missing key on Vercel give RECORDS_UNAVAILABLE (503)
+  instead of a crash, and the save limits match what the site can produce (40 000 / 60 000 characters). Routing benchmark
+  on DeepSeek: 102/103 (the miss was one malformed model reply, right on two re-runs); referrals 12/12.

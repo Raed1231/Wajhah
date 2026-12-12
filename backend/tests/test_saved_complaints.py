@@ -122,7 +122,7 @@ class SavedComplaintTests(unittest.TestCase):
         self.assertEqual(self.save(me, service_id='svc.fabricated').json()['detail']['fields'], {'service_id': 'INVALID_SERVICE'})
         self.assertEqual(self.save(me, authority='Fake').status_code, 422)
         self.assertEqual(self.save(me, description='   ').json()['detail']['fields'], {'description': 'REQUIRED'})
-        self.assertEqual(self.save(me, description='x' * 8001).status_code, 422)
+        self.assertEqual(self.save(me, description='x' * (saved_complaints.MAX_DESCRIPTION + 1)).status_code, 422)
 
     def test_fr41_needs_a_signed_in_user(self):
         self.assertEqual(self.save({}).status_code, 401)
@@ -249,7 +249,7 @@ class SavedComplaintTests(unittest.TestCase):
 
     def test_request_size_and_record_count_are_bounded(self):
         me = self.signed_in()
-        big = self.client.post('/complaints', headers=me, json={'service_id': 'svc.media.report', 'description': 'x' * 70000})
+        big = self.client.post('/complaints', headers=me, json={'service_id': 'svc.media.report', 'description': 'x' * 600000})
         self.assertEqual(big.status_code, 413)
         with patch.object(saved_complaints, 'MAX_RECORDS', 2):
             self.save(me)
@@ -266,6 +266,93 @@ class SavedComplaintTests(unittest.TestCase):
         env = {'MONGODB_URI': 'mongodb+srv://cluster.example.net', 'SMTP_HOST': 'smtp.example.net'}
         self.assertTrue(any('WAJHAH_RECORDS_KEY' in problem for problem in production.problems(env)))
         self.assertFalse(any('WAJHAH_RECORDS_KEY' in problem for problem in production.problems({**env, 'WAJHAH_RECORDS_KEY': KEY})))
+
+    # Hard cases -----------------------------------------------------------------------------------------------------
+
+    def test_anything_the_site_can_hand_over_can_be_saved(self):
+        """The description holds every turn of one conversation; the draft is as long as complaint_drafts allows."""
+        import complaint_drafts
+        from contracts import MAX_HISTORY_TOTAL
+        self.assertGreaterEqual(saved_complaints.MAX_DESCRIPTION, MAX_HISTORY_TOTAL)
+        self.assertEqual(saved_complaints.MAX_DRAFT, complaint_drafts.MAX_DRAFT_TEXT)
+        me = self.signed_in()
+        long_text, long_draft = 'ش' * saved_complaints.MAX_DESCRIPTION, 'م' * saved_complaints.MAX_DRAFT
+        saved = self.save(me, description=long_text, draft=long_draft)
+        self.assertEqual(saved.status_code, 201)
+        opened = self.client.get(f"/complaints/{saved.json()['id']}", headers=me).json()
+        self.assertEqual((len(opened['description']), len(opened['draft'])), (len(long_text), len(long_draft)))
+
+    def test_text_comes_back_exactly_as_written(self):
+        me = self.signed_in()
+        text = 'سطر أول\n\nسطر «ثانٍ» — مع رقم ١٢٣ و emoji 🙂 و <b>وسم</b> و "اقتباس"\tوتبويب'
+        record = self.save(me, description=text, draft=text[::-1]).json()
+        opened = self.client.get(f"/complaints/{record['id']}", headers=me).json()
+        self.assertEqual((opened['description'], opened['draft']), (text, text[::-1]))
+
+    def test_a_changed_key_gives_a_clear_error_not_a_crash_and_the_list_still_works(self):
+        me = self.signed_in()
+        record_id = self.save(me).json()['id']
+        other_key = base64.b64encode(b'z' * 32).decode()
+        with patch.dict(os.environ, {'WAJHAH_RECORDS_KEY': other_key}):
+            opened = self.client.get(f'/complaints/{record_id}', headers=me)
+            self.assertEqual((opened.status_code, opened.json()['detail']['code']), (503, 'RECORDS_UNAVAILABLE'))
+            self.assertEqual(len(self.client.get('/complaints', headers=me).json()['complaints']), 1)
+            self.assertEqual(self.client.delete(f'/complaints/{record_id}', headers=me).status_code, 200)  # still deletable
+
+    def test_a_malformed_key_gives_a_clear_error(self):
+        for bad in ('not base64 at all!!', base64.b64encode(b'short').decode()):
+            with self.subTest(key=bad), patch.dict(os.environ, {'WAJHAH_RECORDS_KEY': bad}):
+                me = self.signed_in({**OTHER, 'email': f'{len(bad)}@example.com', 'phone': f'05000000{len(bad):02d}'})
+                response = self.save(me)
+                self.assertEqual((response.status_code, response.json()['detail']['code']), (503, 'RECORDS_UNAVAILABLE'))
+
+    def test_without_a_key_vercel_and_production_refuse_instead_of_making_one(self):
+        me = self.signed_in()
+        with tempfile.TemporaryDirectory() as folder, patch.object(saved_complaints, 'KEY_FILE', Path(folder) / 'records.key'):
+            for env in ({'VERCEL': '1'}, {'WAJHAH_ENV': 'production'}):
+                with self.subTest(env=env), patch.dict(os.environ, env):
+                    os.environ.pop('WAJHAH_RECORDS_KEY', None)
+                    response = self.save(me)
+                    self.assertEqual((response.status_code, response.json()['detail']['code']), (503, 'RECORDS_UNAVAILABLE'))
+                    self.assertFalse((Path(folder) / 'records.key').exists())
+
+    def test_in_development_one_key_file_is_made_once_and_kept_private(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(saved_complaints, 'KEY_FILE', Path(folder) / 'data' / 'records.key'):
+            os.environ.pop('WAJHAH_RECORDS_KEY', None)
+            first = saved_complaints.seal('نص', 'u1')
+            key_file = Path(folder) / 'data' / 'records.key'
+            self.assertTrue(key_file.exists())
+            self.assertEqual(oct(key_file.stat().st_mode & 0o777), '0o600')
+            created = key_file.read_text()
+            second = saved_complaints.seal('نص آخر', 'u1')
+            self.assertEqual(key_file.read_text(), created)  # not replaced
+            self.assertEqual((saved_complaints.unseal(first, 'u1'), saved_complaints.unseal(second, 'u1')), ('نص', 'نص آخر'))
+
+    def test_odd_ids_and_operator_shaped_values_are_refused(self):
+        me = self.signed_in()
+        for record_id in ('$where', '{"$ne":null}', '0' * 24, 'z' * 24, '..%2F..'):
+            with self.subTest(record_id=record_id):
+                self.assertEqual(self.client.get(f'/complaints/{record_id}', headers=me).status_code, 404)
+        self.assertEqual(self.save(me, service_id={'$ne': None}).status_code, 422)
+        self.assertEqual(self.save(me, description={'$gt': ''}).status_code, 422)
+        record_id = self.save(me).json()['id']
+        self.assertEqual(self.patch_record(me, record_id, status='submitted', submitted_on=date.today().isoformat(), user_id='x').status_code, 422)
+        self.assertEqual(self.patch_record(me, record_id, status={'$ne': 1}).status_code, 422)
+
+    def test_reference_numbers_in_arabic_digits_are_kept(self):
+        me = self.signed_in()
+        record_id = self.save(me).json()['id']
+        updated = self.patch_record(me, record_id, status='submitted', submitted_on=date.today().isoformat(), reference='بلاغ-١٢٣٤')
+        self.assertEqual(updated.json()['reference'], 'بلاغ-١٢٣٤')
+
+    def test_an_ended_session_cannot_reach_saved_complaints(self):
+        me = self.signed_in()
+        record_id = self.save(me).json()['id']
+        self.client.post('/auth/logout', headers=me)
+        for call in (lambda: self.client.get('/complaints', headers=me), lambda: self.client.get(f'/complaints/{record_id}', headers=me),
+                     lambda: self.save(me), lambda: self.client.delete(f'/complaints/{record_id}', headers=me)):
+            self.assertEqual(call().status_code, 401)
+        self.assertEqual(self.db.db.saved_complaints.count_documents({}), 1)  # nothing was deleted by the attempt
 
 
 if __name__ == '__main__':

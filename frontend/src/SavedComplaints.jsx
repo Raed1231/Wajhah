@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { COMPLAINT_STATUSES, MAX_REFERENCE_LENGTH, deleteComplaint, getComplaint, listComplaints, referenceError, saveComplaint, submittedOnError, todayIso, trackingLink, updateComplaint } from './account-api.js'
+import { COMPLAINT_STATUSES, MAX_REFERENCE_LENGTH, MAX_SAVED_DESCRIPTION, MAX_SAVED_DRAFT, deleteComplaint, getComplaint, listComplaints, referenceError, saveComplaint, submittedOnError, todayIso, trackingLink, updateComplaint } from './account-api.js'
 import { TextInput } from './Account.jsx'
 
 function formatDate(value, language) {
@@ -27,6 +27,7 @@ export function SaveComplaint({ result, complaintText, draftText, session, t, on
   const draft = (draftText || '').trim()
   if (result?.status !== 'MATCHED' || typeof result.service_id !== 'string' || !description) return null
   if (!session) return <p className="save-request quiet-note"><button className="text-button" type="button" onClick={onSignIn}>{t.signInToSave}</button></p>
+  if (description.length > MAX_SAVED_DESCRIPTION || draft.length > MAX_SAVED_DRAFT) return <p className="save-request quiet-note">{t.tooLongToSave}</p>
   if (saved) return <div className="save-request"><p className="notice" role="status">{t.savedDone} <a href={`#/complaints/${encodeURIComponent(saved.id)}`}>{t.openSaved}</a></p></div>
 
   async function save() {

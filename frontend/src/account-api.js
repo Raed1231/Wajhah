@@ -153,6 +153,11 @@ export function deleteAccount(token, password, fetcher) {
 
 // Password management (FR-39, FR-40) --------------------------------------------------------------------------------
 
+// A code typed on an Arabic keyboard (١٢٣٤٥٦ or ۱۲۳۴۵۶) is the same code: keep its digits, drop anything else.
+export function codeDigits(value) {
+  return value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0)).replace(/\D/g, '').slice(0, 6)
+}
+
 export function requestPasswordReset(email, language, fetcher) {
   return request('/auth/password-reset/request', { body: { email: email.trim(), language } }, fetcher)
 }
@@ -168,6 +173,9 @@ export function changePassword(token, currentPassword, newPassword, fetcher) {
 // Saved complaints (FR-41 to FR-45) ---------------------------------------------------------------------------------
 
 export const COMPLAINT_STATUSES = ['not_submitted', 'submitted', 'under_review', 'resolved', 'closed']
+// The server's limits (saved_complaints.py): a longer text is not offered for saving rather than refused after a press.
+export const MAX_SAVED_DESCRIPTION = 40000
+export const MAX_SAVED_DRAFT = 60000
 export const MAX_REFERENCE_LENGTH = 100
 
 export function referenceError(reference) {

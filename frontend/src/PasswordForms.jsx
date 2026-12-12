@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { changePassword, confirmPasswordReset, emailError, passwordError, requestPasswordReset } from './account-api.js'
+import { changePassword, codeDigits, confirmPasswordReset, emailError, passwordError, requestPasswordReset } from './account-api.js'
 import { TextInput } from './Account.jsx'
 
 function useRunner() {
@@ -78,7 +78,7 @@ export function ForgotPassword({ language, t, initialEmail = '', onDone, onCance
     </form> : <form onSubmit={submitReset} noValidate>
       <p className="account-hint">{t.resetIntro}</p>
       <TextInput id="reset-email-fixed" label={t.email} value={email} onChange={() => {}} t={t} dir="ltr" disabled />
-      <TextInput id="reset-code" label={t.verificationCode} value={code} onChange={(value) => { setCode(value.replace(/\D/g, '')); clear('code') }} error={errors.code} t={t} autoComplete="one-time-code" dir="ltr" inputMode="numeric" maxLength={6} disabled={pending} />
+      <TextInput id="reset-code" label={t.verificationCode} value={code} onChange={(value) => { setCode(codeDigits(value)); clear('code') }} error={errors.code} t={t} autoComplete="one-time-code" dir="ltr" inputMode="numeric" maxLength={12} disabled={pending} />
       <TextInput id="reset-password" label={t.newPassword} hint={t.passwordHint} value={password} onChange={(value) => { setPassword(value); clear('new_password') }} error={errors.new_password} t={t} type="password" autoComplete="new-password" dir="ltr" disabled={pending} maxLength={128} />
       <TextInput id="reset-confirm" label={t.confirmNewPassword} value={confirm} onChange={(value) => { setConfirm(value); clear('confirm') }} error={errors.confirm} t={t} type="password" autoComplete="new-password" dir="ltr" disabled={pending} maxLength={128} />
       <p className="account-hint">{t.resetResendHint}</p>
